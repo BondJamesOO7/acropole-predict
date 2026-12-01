@@ -1,0 +1,77 @@
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import path from 'path'
+import { nodePolyfills } from 'vite-plugin-node-polyfills'
+import { getZerionWallet } from './server/zerion.js'
+import { dripTestUsdc, getFaucetStatus } from './server/faucet.js'
+
+/** Serves /api/zerion-wallet and /api/faucet in the dev server, with the same code the Vercel functions run. */
+function zerionDevApi(): Plugin {
+  return {
+    name: 'zerion-dev-api',
+    configureServer(server) {
+      server.middlewares.use('/api/faucet', (req, res) => {
+        const url = new URL(req.url ?? '', 'http://localhost')
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        const send = (status: number, body: unknown) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(body))
+        }
+        if (req.method === 'POST') {
+          const ip = req.socket.remoteAddress ?? 'unknown'
+          void dripTestUsdc(url.searchParams.get('address') ?? undefined, ip, env).then((r) => send(r.status, r.body))
+          return
+        }
+        send(200, getFaucetStatus(env))
+      })
+      server.middlewares.use('/api/zerion-wallet', (req, res) => {
+        const url = new URL(req.url ?? '', 'http://localhost')
+        // Read .env on every call, so a new key works without restarting the dev server.
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        void getZerionWallet(url.searchParams.get('address') ?? undefined, env).then((result) => {
+          res.statusCode = result.status
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(result.body))
+        })
+      })
+    },
+  }
+}
+
+export default defineConfig({
+  plugins: [react(), nodePolyfills(), zerionDevApi()],
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+    },
+    dedupe: ['react', 'react-dom'],
+  },
+  optimizeDeps: {
+    include: [
+      'react',
+      'react-dom',
+      'react-dom/client',
+      'react/jsx-runtime',
+      '@tanstack/react-query',
+      'wagmi',
+      'wagmi/chains',
+      'wagmi/connectors',
+      'viem',
+      'viem/chains',
+      'connectkit',
+      'framer-motion',
+      'lucide-react',
+      'sonner',
+      'clsx',
+      'tailwind-merge',
+      'vite-plugin-node-polyfills/shims/buffer',
+      'vite-plugin-node-polyfills/shims/global',
+      'vite-plugin-node-polyfills/shims/process',
+    ],
+  },
+  server: {
+    allowedHosts: true,
+    cors: true,
+  },
+})

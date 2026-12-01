@@ -1,0 +1,342 @@
+import { toast } from 'sonner'
+import { Clock, Loader2, Timer, Users } from 'lucide-react'
+import { useWallet } from '@/lib/wallet'
+import { formatUsdc } from '@/onchain-money'
+import { useTx } from '@/hooks/useTx'
+import { T, localeTag, useI18n } from '@/lib/i18n'
+import {
+  CATEGORY_LABELS,
+  RESOLUTION_WINDOW_SECONDS,
+  formatClock,
+  formatCountdown,
+  getStatus,
+  marketFor,
+  parseQuestion,
+  shortAddress,
+  type MarketStatus,
+  type MarketView,
+} from '@/lib/market'
+import { OddsBlock } from './OddsBlock'
+import type { MarketRoles } from '@/hooks/useMarkets'
+import { SourceNote } from './SourceNote'
+import { ResolveHelper } from './ResolveHelper'
+import { EvidencePanel } from './EvidencePanel'
+import { OutcomeChip, outcomeOf } from './OutcomeChip'
+import { useEvidence } from '@/lib/evidence'
+
+interface MarketCardProps {
+  data: MarketView
+  now: number
+  roles?: MarketRoles
+  bettors?: number
+  highlight?: boolean
+  onBet: (m: MarketView, isYes: boolean) => void
+  onChanged: () => void
+}
+
+const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
+  open: { label: T('Open'), color: 'var(--success)' },
+  awaiting: { label: T('Awaiting resolution'), color: 'var(--accent)' },
+  proposed: { label: T('Result proposed'), color: 'var(--accent)' },
+  resolved: { label: T('Settled'), color: 'var(--subtle)' },
+  refund: { label: T('Refund available'), color: 'var(--accent)' },
+}
+
+export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChanged }: MarketCardProps) {
+  const { t, lang } = useI18n()
+  const dateFormat = new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' })
+  const { address } = useWallet()
+  const status = getStatus(data, now)
+  const meta = parseQuestion(data.question)
+  const resultTime = data.resultTime ?? meta.resultTime
+  const deadline = (data.resultTime ?? data.closeTime) + RESOLUTION_WINDOW_SECONDS
+  const secondsLeft = data.closeTime - now
+
+  const me = address?.toLowerCase()
+  const resultReady = resultTime === null || now >= resultTime
+  const isOwner = !!me && me === roles?.owner?.toLowerCase()
+  const isResolver =
+    !!me && (me === data.creator.toLowerCase() || isOwner || (data.version === 2 && me === roles?.resolver?.toLowerCase()))
+  const canResolve = status === 'awaiting' && isResolver && resultReady
+  const canCorrect = status === 'proposed' && isOwner
+
+  const resolveTx = useTx(() => {
+    toast.success(t('Result saved'))
+    onChanged()
+  })
+  const claimTx = useTx(() => {
+    toast.success(t('USDC sent to your wallet'))
+    onChanged()
+  })
+
+  const resolve = (yesWins: boolean) => {
+    const contract = marketFor(data.version)
+    if (!contract.address) return
+    void resolveTx.send({
+      ...contract,
+      functionName: status === 'proposed' ? 'overrideResult' : 'resolve',
+      args: [BigInt(data.id), yesWins],
+    })
+  }
+  const claim = () => {
+    const contract = marketFor(data.version)
+    if (!contract.address) return
+    void claimTx.send({
+      ...contract,
+      functionName: 'claim',
+      args: [BigInt(data.id)],
+    })
+  }
+
+  const hasPosition = data.yesStake > 0n || data.noStake > 0n
+  // The result is checked against the public source once the result time (or, for older markets, the close) has passed.
+  const evidenceReady = now >= (resultTime ?? data.closeTime) && status !== 'open'
+  const evidence = useEvidence(meta.description, evidenceReady && hasPosition && status !== 'resolved' && status !== 'refund')
+  const yesOutcome = hasPosition && data.yesStake > 0n ? outcomeOf({ status, isYes: true, yesWins: data.yesWins, sourceYesWins: evidence.data?.yesWins }) : null
+  const noOutcome = hasPosition && data.noStake > 0n ? outcomeOf({ status, isYes: false, yesWins: data.yesWins, sourceYesWins: evidence.data?.yesWins }) : null
+  const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
+  const claimBusy = claimTx.isPending || claimTx.isConfirming
+  const canClaim = data.payout > 0n && !data.claimed
+  const urgent = status === 'open' && secondsLeft < 3600
+
+  let timeLabel: string
+  let timeColor = 'var(--ink)'
+  if (status === 'open') {
+    timeLabel = t('Closes in {time}', { time: formatCountdown(secondsLeft) })
+    if (urgent) timeColor = 'var(--danger)'
+  } else if (status === 'awaiting') {
+    timeLabel =
+      resultTime !== null && now < resultTime
+        ? t('Waiting for the result in {time}', { time: formatCountdown(resultTime - now) })
+        : t('Result due, refund in {time}', { time: formatCountdown(deadline - now) })
+  } else if (status === 'proposed') {
+    timeLabel = t('Proposed result: {side}. It becomes final in {time}.', {
+      side: data.yesWins ? t('YES') : t('NO'),
+      time: formatCountdown(Math.max(0, data.finalizesAt - now)),
+    })
+    timeColor = 'var(--accent)'
+  } else if (status === 'resolved') {
+    timeLabel = data.yesWins ? t('Result: YES won') : t('Result: NO won')
+    timeColor = data.yesWins ? 'var(--success)' : 'var(--danger)'
+  } else {
+    timeLabel = t('Refund available')
+  }
+
+  return (
+    <article
+      id={`market-${data.uid}`}
+      className="glass group rounded-3xl p-5 card-lift sm:p-6"
+      style={highlight ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 3px var(--surface-strong)' } : undefined}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]"
+            style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}
+          >
+            {t(CATEGORY_LABELS[meta.category])}
+          </span>
+          <span
+            className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]"
+            style={{ border: '1px solid var(--border)', color: STATUS_STYLE[status].color }}
+          >
+            {t(STATUS_STYLE[status].label)}
+          </span>
+        </div>
+        <span className="flex items-center gap-1.5 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
+          <Users className="size-3.5" />
+          {bettors === undefined ? '-' : bettors === 1 ? t('1 bettor') : t('{n} bettors', { n: bettors })}
+        </span>
+      </div>
+
+      <h3 className="display mt-4 text-balance text-2xl font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
+        {meta.title}
+      </h3>
+      {meta.description && (
+        <p className="mt-1.5 line-clamp-2 text-pretty text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+          {meta.description}
+        </p>
+      )}
+      {meta.coinGeckoSource && <SourceNote />}
+      {meta.defiLlamaSource && <SourceNote kind="defillama" />}
+      <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
+        {t('Market #{id} by', { id: data.id + 1 })} <span className="mono">{shortAddress(data.creator)}</span>
+        {data.version === 1 && <span className="mono"> · v1</span>}
+      </p>
+
+      <div className="glass-inner mt-4 flex items-center justify-between gap-3 rounded-2xl px-4 py-3">
+        <span className="flex items-center gap-2 text-base font-semibold tabular-nums" style={{ color: timeColor }}>
+          <Clock className="size-4 shrink-0" />
+          {timeLabel}
+        </span>
+        <span className="hidden text-xs tabular-nums sm:block" style={{ color: 'var(--subtle)' }}>
+          {dateFormat.format(new Date(data.closeTime * 1000))}
+        </span>
+      </div>
+
+      {resultTime !== null && (status === 'open' || status === 'awaiting') ? (
+        <div
+          className="mt-2 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs tabular-nums"
+          style={{ border: '1px solid var(--border)', color: 'var(--ink-2)' }}
+        >
+          <span className="flex items-center gap-1.5 font-semibold">
+            <Timer className="size-3.5 shrink-0" />
+            {now < resultTime
+              ? t('Result in {time}', { time: formatClock(resultTime - now) })
+              : t('Result time reached')}
+          </span>
+          <span style={{ color: 'var(--subtle)' }}>
+            {resultTime % 86400 === 0 ? '00:00 UTC · ' : ''}
+            {dateFormat.format(new Date(resultTime * 1000))}
+          </span>
+        </div>
+      ) : resultTime !== null ? (
+        <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>
+          {t('Result time: {date}', { date: dateFormat.format(new Date(resultTime * 1000)) })}
+        </p>
+      ) : null}
+
+      <div className="mt-5">
+        <OddsBlock totalYes={data.totalYes} totalNo={data.totalNo} />
+      </div>
+
+      {status !== 'open' && (
+        <EvidencePanel
+          description={meta.description}
+          ready={evidenceReady}
+          onchain={{ proposedOrFinal: status === 'proposed' || status === 'resolved', yesWins: data.yesWins }}
+        />
+      )}
+
+      {hasPosition && (
+        <div className="glass-inner mt-4 rounded-2xl px-4 py-3 text-sm tabular-nums">
+          <span style={{ color: 'var(--subtle)' }}>{t('Your bets:')} </span>
+          {data.yesStake > 0n && (
+            <span className="font-semibold" style={{ color: 'var(--success)' }}>
+              {t('{amount} on YES', { amount: formatUsdc(data.yesStake) })}
+              {yesOutcome && (
+                <>
+                  {' '}
+                  <OutcomeChip outcome={yesOutcome} />
+                </>
+              )}
+            </span>
+          )}
+          {data.yesStake > 0n && data.noStake > 0n && <span style={{ color: 'var(--subtle)' }}> · </span>}
+          {data.noStake > 0n && (
+            <span className="font-semibold" style={{ color: 'var(--danger)' }}>
+              {t('{amount} on NO', { amount: formatUsdc(data.noStake) })}
+              {noOutcome && (
+                <>
+                  {' '}
+                  <OutcomeChip outcome={noOutcome} />
+                </>
+              )}
+            </span>
+          )}
+          {data.claimed && <span style={{ color: 'var(--subtle)' }}> · {t('claimed')}</span>}
+        </div>
+      )}
+
+      <div className="mt-5 space-y-2">
+        {status === 'open' && (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={() => onBet(data, true)}
+              className="min-h-12 rounded-2xl text-sm font-bold transition-all hover:brightness-110 active:scale-[0.98]"
+              style={{ background: 'var(--success-bg)', color: 'var(--success)', border: '1px solid var(--success-border)' }}
+            >
+              {t('Bet YES')}
+            </button>
+            <button
+              onClick={() => onBet(data, false)}
+              className="min-h-12 rounded-2xl text-sm font-bold transition-all hover:brightness-110 active:scale-[0.98]"
+              style={{ background: 'var(--danger-bg)', color: 'var(--danger)', border: '1px solid var(--danger-border)' }}
+            >
+              {t('Bet NO')}
+            </button>
+          </div>
+        )}
+
+        {canResolve && <ResolveHelper description={meta.description} />}
+
+        {canResolve && (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              disabled={resolveBusy}
+              onClick={() => resolve(true)}
+              className="btn-primary flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40"
+            >
+              {resolveBusy && <Loader2 className="size-4 animate-spin" />}
+              {resolveTx.isPending ? t('Confirm in wallet...') : t('YES happened')}
+            </button>
+            <button
+              disabled={resolveBusy}
+              onClick={() => resolve(false)}
+              className="min-h-12 rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+              style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
+            >
+              {t('NO happened')}
+            </button>
+          </div>
+        )}
+
+        {canCorrect && (
+          <div className="space-y-2">
+            <ResolveHelper description={meta.description} />
+            <p className="text-xs font-semibold" style={{ color: 'var(--ink-2)' }}>
+              {t('Owner: correct the result before it becomes final')}
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                disabled={resolveBusy}
+                onClick={() => resolve(true)}
+                className="min-h-12 rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+                style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
+              >
+                {resolveTx.isPending ? t('Confirm in wallet...') : t('YES happened')}
+              </button>
+              <button
+                disabled={resolveBusy}
+                onClick={() => resolve(false)}
+                className="min-h-12 rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+                style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
+              >
+                {t('NO happened')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {status === 'awaiting' && isResolver && !resultReady && (
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>
+            {t('You can set the result once the result time has passed.')}
+          </p>
+        )}
+
+        {status === 'awaiting' && !canResolve && !(isResolver && !resultReady) && (
+          <p className="text-xs" style={{ color: 'var(--subtle)' }}>
+            {t('The market creator has to set the result. If they do not, everyone can take a refund after 3 days.')}
+          </p>
+        )}
+
+        {canClaim && (
+          <button
+            disabled={claimBusy}
+            onClick={claim}
+            className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-all active:scale-[0.99] disabled:opacity-40"
+          >
+            {claimBusy && <Loader2 className="size-4 animate-spin" />}
+            {claimTx.isPending
+              ? t('Confirm in wallet...')
+              : claimTx.isConfirming
+                ? t('Confirming...')
+                : data.refundable
+                  ? t('Take refund {amount} USDC', { amount: formatUsdc(data.payout) })
+                  : t('Claim {amount} USDC', { amount: formatUsdc(data.payout) })}
+          </button>
+        )}
+      </div>
+    </article>
+  )
+}

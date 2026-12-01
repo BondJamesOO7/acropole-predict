@@ -1,0 +1,19 @@
+# Dependencies and build output
+node_modules
+dist
+.vercel
+
+# Secrets. Never commit these.
+.env
+.env.*
+!.env.example
+.circle/
+recovery_file*
+
+# Local logs written by the Arc Studio preview
+traces.jsonl
+console.jsonl
+
+# Foundry
+contracts/out
+contracts/cache
