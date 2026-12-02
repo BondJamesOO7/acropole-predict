@@ -413,4 +413,5 @@ export const sw: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "USDC {amount} ya majaribio imetumwa. Itafika baada ya sekunde chache.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "Faucet ina kikomo kwa sasa. Jaribu tena baadaye au tumia Circle Faucet.",
   "You already have test USDC, so the faucet sent nothing.": "Tayari una USDC ya majaribio, kwa hivyo faucet haikutuma chochote.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "Thamani ya kufunga: {value}. Chanzo: {source}, 00:00 UTC tarehe {date}.",
 }

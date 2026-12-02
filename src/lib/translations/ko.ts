@@ -413,4 +413,5 @@ export const ko: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "테스트 USDC {amount}를 보냈습니다. 몇 초 안에 도착합니다.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "현재 파우셋이 제한되어 있습니다. 나중에 다시 시도하거나 Circle 파우셋을 사용하세요.",
   "You already have test USDC, so the faucet sent nothing.": "이미 테스트 USDC가 있어 파우셋이 아무것도 보내지 않았습니다.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "마감 값: {value}. 출처: {source}, {date} 00:00 UTC.",
 }

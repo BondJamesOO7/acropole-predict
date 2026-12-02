@@ -413,4 +413,5 @@ export const tr: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "{amount} test USDC gönderildi. Birkaç saniyede ulaşır.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "Faucet şu anda sınırlı. Daha sonra tekrar deneyin veya Circle Faucet'i kullanın.",
   "You already have test USDC, so the faucet sent nothing.": "Zaten test USDC'niz var, bu yüzden faucet bir şey göndermedi.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "Kapanış değeri: {value}. Kaynak: {source}, {date} 00:00 UTC.",
 }

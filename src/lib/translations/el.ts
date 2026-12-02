@@ -411,4 +411,5 @@ export const el: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "Στάλθηκαν {amount} δοκιμαστικά USDC. Φτάνουν σε λίγα δευτερόλεπτα.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "Το faucet είναι περιορισμένο αυτή τη στιγμή. Δοκιμάστε αργότερα ή χρησιμοποιήστε το Circle Faucet.",
   "You already have test USDC, so the faucet sent nothing.": "Έχετε ήδη δοκιμαστικά USDC, οπότε το faucet δεν έστειλε τίποτα.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "Τιμή κλεισίματος: {value}. Πηγή: {source}, 00:00 UTC στις {date}.",
 }

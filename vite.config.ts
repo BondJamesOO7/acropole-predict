@@ -4,12 +4,23 @@ import path from 'path'
 import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import { getZerionWallet } from './server/zerion.js'
 import { dripTestUsdc, getFaucetStatus } from './server/faucet.js'
+import { getHistoricalUsd } from './server/prices.js'
 
 /** Serves /api/zerion-wallet and /api/faucet in the dev server, with the same code the Vercel functions run. */
 function zerionDevApi(): Plugin {
   return {
     name: 'zerion-dev-api',
     configureServer(server) {
+      server.middlewares.use('/api/price-history', (req, res) => {
+        const url = new URL(req.url ?? '', 'http://localhost')
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        void getHistoricalUsd(url.searchParams.get('id') ?? undefined, url.searchParams.get('date') ?? undefined, env).then((r) => {
+          res.statusCode = r.status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', r.cache)
+          res.end(JSON.stringify(r.body))
+        })
+      })
       server.middlewares.use('/api/faucet', (req, res) => {
         const url = new URL(req.url ?? '', 'http://localhost')
         const env = loadEnv(server.config.mode, process.cwd(), '')

@@ -413,4 +413,5 @@ export const ur: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "{amount} ٹیسٹ USDC بھیجے گئے۔ چند سیکنڈ میں پہنچ جائیں گے۔",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "فاؤسیٹ فی الحال محدود ہے۔ بعد میں دوبارہ کوشش کریں یا Circle فاؤسیٹ استعمال کریں۔",
   "You already have test USDC, so the faucet sent nothing.": "آپ کے پاس پہلے سے ٹیسٹ USDC ہے، اس لیے فاؤسیٹ نے کچھ نہیں بھیجا۔",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "اختتامی قدر: {value}۔ ماخذ: {source}، {date} کو 00:00 UTC۔",
 }

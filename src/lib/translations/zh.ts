@@ -420,4 +420,5 @@ export const zh: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "已发送 {amount} 测试 USDC，几秒后到账。",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "水龙头暂时受限。请稍后再试，或使用 Circle 水龙头。",
   "You already have test USDC, so the faucet sent nothing.": "你已有测试 USDC，所以水龙头没有发送。",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "收盘值：{value}。来源：{source}，{date} 00:00 UTC。",
 }

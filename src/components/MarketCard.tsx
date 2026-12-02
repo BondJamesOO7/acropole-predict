@@ -20,7 +20,7 @@ import { OddsBlock } from './OddsBlock'
 import type { MarketRoles } from '@/hooks/useMarkets'
 import { SourceNote } from './SourceNote'
 import { ResolveHelper } from './ResolveHelper'
-import { EvidencePanel } from './EvidencePanel'
+import { ClosingNote, EvidencePanel } from './EvidencePanel'
 import { OutcomeChip, outcomeOf } from './OutcomeChip'
 import { useEvidence } from '@/lib/evidence'
 
@@ -337,6 +337,8 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
           </button>
         )}
       </div>
+
+      <ClosingNote description={meta.description} ready={evidenceReady} />
     </article>
   )
 }

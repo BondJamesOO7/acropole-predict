@@ -411,4 +411,5 @@ export const it: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "Inviati {amount} USDC di test. Arrivano in pochi secondi.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "Il faucet è limitato al momento. Riprova più tardi o usa il Circle Faucet.",
   "You already have test USDC, so the faucet sent nothing.": "Hai già USDC di test, quindi il faucet non ha inviato nulla.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "Valore alla chiusura: {value}. Fonte: {source}, 00:00 UTC del {date}.",
 }

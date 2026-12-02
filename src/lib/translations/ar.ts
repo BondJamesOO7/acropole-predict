@@ -413,4 +413,5 @@ export const ar: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "تم إرسال {amount} USDC تجريبي. يصل خلال ثوانٍ.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "الصنبور محدود حاليًا. حاول لاحقًا أو استخدم صنبور Circle.",
   "You already have test USDC, so the faucet sent nothing.": "لديك بالفعل USDC تجريبي، لذلك لم يرسل الصنبور شيئًا.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "قيمة الإغلاق: {value}. المصدر: {source}، الساعة 00:00 UTC بتاريخ {date}.",
 }

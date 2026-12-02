@@ -413,4 +413,5 @@ export const bn: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "{amount} টেস্ট USDC পাঠানো হয়েছে। কয়েক সেকেন্ডে পৌঁছাবে।",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "ফসেট এখন সীমিত। পরে আবার চেষ্টা করুন বা Circle ফসেট ব্যবহার করুন।",
   "You already have test USDC, so the faucet sent nothing.": "আপনার কাছে আগে থেকেই টেস্ট USDC আছে, তাই ফসেট কিছু পাঠায়নি।",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "সমাপনী মান: {value}। উৎস: {source}, {date} 00:00 UTC।",
 }

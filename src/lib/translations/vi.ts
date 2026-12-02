@@ -413,4 +413,5 @@ export const vi: Record<string, string> = {
   "Sent {amount} test USDC. It arrives in a few seconds.": "Đã gửi {amount} USDC thử nghiệm. Sẽ đến sau vài giây.",
   "The faucet is limited right now. Try again later or use the Circle Faucet.": "Faucet đang bị giới hạn. Hãy thử lại sau hoặc dùng Circle Faucet.",
   "You already have test USDC, so the faucet sent nothing.": "Bạn đã có USDC thử nghiệm nên faucet không gửi gì.",
+  "Closing value: {value}. Source: {source}, 00:00 UTC on {date}.": "Giá trị lúc đóng: {value}. Nguồn: {source}, 00:00 UTC ngày {date}.",
 }

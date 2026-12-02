@@ -57,14 +57,81 @@ function coinId(symbol: string): string | null {
   return COINS.find((c) => c.symbol === symbol.toUpperCase())?.id ?? null
 }
 
-/** CoinGecko price (USD) at 00:00 UTC of the given day. */
-async function historicalUsd(id: string, dayStartUnix: number): Promise<number | null> {
+const priceMemory = new Map<string, Promise<number | null>>()
+// CoinGecko limits free calls and a refused call has no CORS header, so direct calls go one at a time.
+let directQueue: Promise<unknown> = Promise.resolve()
+
+function readStored(key: string): number | null {
+  try {
+    const raw = localStorage.getItem(key)
+    const value = raw === null ? NaN : Number(raw)
+    return Number.isFinite(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+function writeStored(key: string, value: number) {
+  try {
+    localStorage.setItem(key, String(value))
+  } catch {
+    // Storage can be full or blocked. The price is simply fetched again next time.
+  }
+}
+
+async function direct(id: string, date: string): Promise<number | null> {
+  const run = async (): Promise<number | null> => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const data = obj(await getJson(`${COINGECKO}/coins/${id}/history?date=${date}&localization=false`))
+        const market = data ? obj(data.market_data) : null
+        const price = market ? obj(market.current_price) : null
+        return price ? num(price.usd) : null
+      } catch {
+        await new Promise((resolve) => setTimeout(resolve, 1500 * (attempt + 1)))
+      }
+    }
+    return null
+  }
+  const next = directQueue.then(run, run)
+  directQueue = next.then(() => new Promise((resolve) => setTimeout(resolve, 1200)))
+  return next
+}
+
+/**
+ * CoinGecko price (USD) at 00:00 UTC of the given day. Past prices never change, so they are kept in this browser,
+ * shared between markets, and read through the site's own cached route when it exists.
+ */
+function historicalUsd(id: string, dayStartUnix: number): Promise<number | null> {
   const d = new Date(dayStartUnix * 1000)
   const date = `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`
-  const data = obj(await getJson(`${COINGECKO}/coins/${id}/history?date=${date}&localization=false`))
-  const market = data ? obj(data.market_data) : null
-  const price = market ? obj(market.current_price) : null
-  return price ? num(price.usd) : null
+  const key = `acropole-px:${id}:${date}`
+  const stored = readStored(key)
+  if (stored !== null) return Promise.resolve(stored)
+  const pending = priceMemory.get(key)
+  if (pending) return pending
+
+  const job = (async () => {
+    let value: number | null = null
+    try {
+      const res = await fetch(`/api/price-history?id=${id}&date=${date}`)
+      if ((res.headers.get('content-type') ?? '').includes('application/json')) {
+        const body = obj(await res.json())
+        value = body ? num(body.usd) : null
+      } else {
+        value = await direct(id, date)
+      }
+    } catch {
+      value = await direct(id, date)
+    }
+    if (value !== null && dayStartUnix * 1000 < Date.now() - 60 * 60 * 1000) writeStored(key, value)
+    return value
+  })()
+  priceMemory.set(key, job)
+  void job.then((value) => {
+    if (value === null) priceMemory.delete(key)
+  })
+  return job
 }
 
 /** Price of base/quote (quote is USD or BTC) at 00:00 UTC of the day. */

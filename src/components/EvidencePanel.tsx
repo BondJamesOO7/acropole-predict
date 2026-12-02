@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, ShieldCheck } from 'lucide-react'
+import { ExternalLink, Flag, Loader2, ShieldCheck } from 'lucide-react'
 import { localeTag, useI18n } from '@/lib/i18n'
 import { evidenceLinks, useEvidence, type EvidenceData } from '@/lib/evidence'
 import { formatCompactUsd, formatUsdPrice } from '@/lib/marketData'
@@ -107,5 +107,41 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
         ))}
       </div>
     </div>
+  )
+}
+
+/**
+ * Footer note of a market card: the value the market closed at, in one line, with the source and the time it was read.
+ * It reads the same data as the evidence panel (one request is shared), so it never shows a different number.
+ */
+export function ClosingNote({ description, ready }: { description: string; ready: boolean }) {
+  const { t, lang } = useI18n()
+  const { rule, data, isLoading } = useEvidence(description, ready)
+  if (!rule || !ready) return null
+
+  const day = (unix: number) =>
+    new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(unix * 1000))
+
+  let text: string
+  if (data) {
+    const value =
+      data.kind === 'price'
+        ? `${data.base}/${data.quote} ${priceText(data.end, data.quote)}`
+        : `${data.kind === 'arc-tvl' ? t('Arc TVL') : t('Arc stablecoins')} ${formatCompactUsd(data.value)}`
+    const when = data.kind === 'price' ? data.endDay : data.day
+    text = t('Closing value: {value}. Source: {source}, 00:00 UTC on {date}.', {
+      value,
+      source: rule.kind === 'price' ? 'CoinGecko' : 'DefiLlama',
+      date: day(when),
+    })
+  } else {
+    text = isLoading ? t('Loading the source data...') : t('The source data is not available yet. We check again every minute.')
+  }
+
+  return (
+    <footer className="mt-4 flex items-start gap-2 border-t pt-3 text-xs font-medium" style={{ borderColor: 'var(--border)', color: 'var(--ink-2)' }}>
+      <Flag className="mt-0.5 size-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+      <span>{text}</span>
+    </footer>
   )
 }
