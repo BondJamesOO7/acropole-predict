@@ -143,7 +143,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
             {t(STATUS_STYLE[status].label)}
           </span>
         </div>
-        <span className="flex items-center gap-1.5 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
+        <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
           <Users className="size-3.5" />
           {bettors === undefined ? '-' : bettors === 1 ? t('1 bettor') : t('{n} bettors', { n: bettors })}
         </span>

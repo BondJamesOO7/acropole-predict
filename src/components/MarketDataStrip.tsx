@@ -13,7 +13,7 @@ export function MarketDataStrip() {
     <section className="glass mb-4 rounded-3xl p-4 sm:p-5" aria-label={t('Live market data')}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="display text-base font-semibold">{t('Live market data')}</h2>
-        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]" style={{ color: 'var(--subtle)' }}>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-bold" style={{ color: 'var(--ink-2)' }}>
           <a href={COINGECKO_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 underline">
             CoinGecko <ExternalLink className="size-3" />
           </a>

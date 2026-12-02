@@ -94,7 +94,7 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold underline"
+            className="inline-flex min-h-8 items-center gap-1 text-xs font-bold underline"
             style={{ color: 'var(--accent)' }}
           >
             {link.key === 'coingecko'

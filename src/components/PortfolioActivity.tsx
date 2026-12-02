@@ -87,8 +87,8 @@ export function PortfolioActivity({ address, usdcBalance }: { address: string; u
           href="https://zerion.io"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[11px] underline"
-          style={{ color: 'var(--subtle)' }}
+          className="text-xs font-bold underline"
+          style={{ color: 'var(--ink-2)' }}
         >
           {t('Data by Zerion')}
         </a>
