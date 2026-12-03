@@ -465,4 +465,5 @@ export const ar: Record<string, string> = {
   "{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.": "سعر {pair} على CoinGecko عند 00:00 UTC في {end} أعلى من {level}.",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).": "سعر {pair} على CoinGecko عند 00:00 UTC في {end} أعلى من سعره عند 00:00 UTC في {start} (المرجع: {ref}).",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.": "سعر {pair} على CoinGecko عند 00:00 UTC في {end} أعلى من سعره عند 00:00 UTC في {start}.",
+  "Betting ends in {time}": "ينتهي موعد المراهنة خلال {time}",
 }

@@ -107,7 +107,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
   let timeLabel: string
   let timeColor = 'var(--ink)'
   if (status === 'open') {
-    timeLabel = t('Closes in {time}', { time: formatCountdown(secondsLeft) })
+    timeLabel = t('Betting ends in {time}', { time: formatCountdown(secondsLeft) })
     if (urgent) timeColor = 'var(--danger)'
   } else if (status === 'awaiting') {
     timeLabel =

@@ -463,4 +463,5 @@ export const el: Record<string, string> = {
   "{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.": "Η τιμή του {pair} στο CoinGecko στις 00:00 UTC της {end} είναι πάνω από {level}.",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).": "Η τιμή του {pair} στο CoinGecko στις 00:00 UTC της {end} είναι μεγαλύτερη από αυτή των 00:00 UTC της {start} (αναφορά: {ref}).",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.": "Η τιμή του {pair} στο CoinGecko στις 00:00 UTC της {end} είναι μεγαλύτερη από αυτή των 00:00 UTC της {start}.",
+  "Betting ends in {time}": "Η προθεσμία για στοιχήματα λήγει σε {time}",
 }

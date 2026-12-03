@@ -201,7 +201,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
           </p>
           <p className="mt-1 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
             {t('Market #{id}', { id: m.id + 1 })}
-            {status === 'open' && ` · ${t('closes in {time}', { time: formatCountdown(m.closeTime - now) })}`}
+            {status === 'open' && ` · ${t('Betting ends in {time}', { time: formatCountdown(m.closeTime - now) })}`}
           </p>
         </div>
         <span

@@ -465,4 +465,5 @@ export const ko: Record<string, string> = {
   "{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.": "CoinGecko의 {pair} 가격이 {end} 00:00 UTC에 {level}보다 높습니다.",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).": "CoinGecko의 {pair} 가격이 {end} 00:00 UTC에 {start} 00:00 UTC 가격보다 높습니다(기준가: {ref}).",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.": "CoinGecko의 {pair} 가격이 {end} 00:00 UTC에 {start} 00:00 UTC 가격보다 높습니다.",
+  "Betting ends in {time}": "베팅 마감까지 {time}",
 }

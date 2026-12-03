@@ -465,4 +465,5 @@ export const vi: Record<string, string> = {
   "{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.": "Giá {pair} trên CoinGecko lúc 00:00 UTC ngày {end} cao hơn {level}.",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).": "Giá {pair} trên CoinGecko lúc 00:00 UTC ngày {end} cao hơn giá lúc 00:00 UTC ngày {start} (tham chiếu: {ref}).",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.": "Giá {pair} trên CoinGecko lúc 00:00 UTC ngày {end} cao hơn giá lúc 00:00 UTC ngày {start}.",
+  "Betting ends in {time}": "Hạn đặt cược kết thúc sau {time}",
 }

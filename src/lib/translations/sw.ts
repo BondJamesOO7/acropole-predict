@@ -465,4 +465,5 @@ export const sw: Record<string, string> = {
   "{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.": "Bei ya {pair} kwenye CoinGecko saa 00:00 UTC tarehe {end} iko juu ya {level}.",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).": "Bei ya {pair} kwenye CoinGecko saa 00:00 UTC tarehe {end} ni kubwa kuliko ya saa 00:00 UTC tarehe {start} (rejea: {ref}).",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.": "Bei ya {pair} kwenye CoinGecko saa 00:00 UTC tarehe {end} ni kubwa kuliko ya saa 00:00 UTC tarehe {start}.",
+  "Betting ends in {time}": "Muda wa kuweka dau unaisha baada ya {time}",
 }

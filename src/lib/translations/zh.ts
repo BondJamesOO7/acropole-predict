@@ -472,4 +472,5 @@ export const zh: Record<string, string> = {
   "{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.": "CoinGecko 上 {pair} 在 {end} 00:00 UTC 的价格高于 {level}。",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).": "CoinGecko 上 {pair} 在 {end} 00:00 UTC 的价格高于 {start} 00:00 UTC 的价格（参考价：{ref}）。",
   "{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.": "CoinGecko 上 {pair} 在 {end} 00:00 UTC 的价格高于 {start} 00:00 UTC 的价格。",
+  "Betting ends in {time}": "投注截止还剩 {time}",
 }
