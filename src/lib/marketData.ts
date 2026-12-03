@@ -5,6 +5,8 @@ export const COINS = [
   { symbol: 'ETH', id: 'ethereum' },
   { symbol: 'SOL', id: 'solana' },
   { symbol: 'HYPE', id: 'hyperliquid' },
+  { symbol: 'PAXG', id: 'pax-gold' },
+  { symbol: 'ONDO', id: 'ondo-finance' },
 ] as const
 
 const COINGECKO = 'https://api.coingecko.com/api/v3'
@@ -203,7 +205,8 @@ export function parseRuleDay(text: string): number | null {
 }
 
 export type ParsedRule =
-  | { kind: 'price'; base: string; quote: string; endDay: number; startDay: number }
+  | { kind: 'price'; base: string; quote: string; endDay: number; startDay: number; reference: number | null }
+  | { kind: 'price-level'; base: string; day: number; level: number }
   | { kind: 'arc-tvl'; day: number; threshold: number }
   | { kind: 'arc-stable'; day: number; threshold: number }
 
@@ -215,7 +218,17 @@ export function parseRule(description: string): ParsedRule | null {
   if (price) {
     const endDay = parseRuleDay(price[3])
     const startDay = parseRuleDay(price[4])
-    if (endDay !== null && startDay !== null) return { kind: 'price', base: price[1], quote: price[2], endDay, startDay }
+    if (endDay !== null && startDay !== null) {
+      const ref = /\(reference: ([^)]+)\)/.exec(description)
+      const reference = ref ? Number(ref[1].replace(/[$,\sA-Z]/g, '')) : NaN
+      return { kind: 'price', base: price[1], quote: price[2], endDay, startDay, reference: Number.isFinite(reference) && reference > 0 ? reference : null }
+    }
+  }
+  const level = /([A-Z]{2,6})\/USD price on CoinGecko at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4}) is above \$([\d,]+(?:\.\d+)?)/.exec(description)
+  if (level) {
+    const day = parseRuleDay(level[2])
+    const value = Number(level[3].replace(/,/g, ''))
+    if (day !== null && Number.isFinite(value)) return { kind: 'price-level', base: level[1], day, level: value }
   }
   const tvl = /Arc chain TVL on DefiLlama at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4}) is above \$([\d,]+)/.exec(description)
   if (tvl) {

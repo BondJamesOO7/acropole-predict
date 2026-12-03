@@ -5,11 +5,12 @@ import { ConnectKitButton } from 'connectkit'
 import { erc20Abi, parseEventLogs } from 'viem'
 import { usePublicClient, useReadContract, useSwitchChain } from 'wagmi'
 import { useWallet } from '@/lib/wallet'
+import { DAILY_ASSETS, buildReferenceMarket, tonightWindow } from '@/lib/templates'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
 import { Sheet } from './Sheet'
 import { OddsBlock } from './OddsBlock'
 import { SourceNote } from './SourceNote'
-import { useArcStats } from '@/hooks/useMarketData'
+import { useArcStats, usePrices } from '@/hooks/useMarketData'
 import { useNow } from '@/hooks/useNow'
 import { T, localeTag, useI18n, useT } from '@/lib/i18n'
 import { marketAbi } from '@/lib/marketAbi'
@@ -56,14 +57,17 @@ interface Template {
   note?: string
   /** Chip label. Tickers are not translated. */
   chip: string
+  category: Category
 }
 
 const TEMPLATES: Template[] = [
-  { id: 'btc', pair: 'BTC/USD', chip: 'BTC' },
-  { id: 'eth', pair: 'ETH/USD', chip: 'ETH' },
-  { id: 'sol', pair: 'SOL/USD', note: 'Solana', chip: 'SOL' },
-  { id: 'hype', pair: 'HYPE/USD', note: 'Hyperliquid', chip: 'HYPE' },
-  { id: 'ethbtc', pair: 'ETH/BTC', chip: 'ETH vs BTC' },
+  { id: 'btc', pair: 'BTC/USD', chip: 'BTC', category: 'Crypto' },
+  { id: 'eth', pair: 'ETH/USD', chip: 'ETH', category: 'Crypto' },
+  { id: 'sol', pair: 'SOL/USD', note: 'Solana', chip: 'SOL', category: 'Crypto' },
+  { id: 'hype', pair: 'HYPE/USD', note: 'Hyperliquid', chip: 'HYPE', category: 'Crypto' },
+  { id: 'paxg', pair: 'PAXG/USD', note: 'Gold', chip: 'PAXG', category: 'RWA' },
+  { id: 'ondo', pair: 'ONDO/USD', chip: 'ONDO', category: 'RWA' },
+  { id: 'ethbtc', pair: 'ETH/BTC', chip: 'ETH vs BTC', category: 'Crypto' },
 ]
 
 const DAY_SECONDS = 86400
@@ -96,6 +100,16 @@ function windowFor(nowSeconds: number, mode: TemplateMode) {
   let ref = (Math.floor(nowSeconds / DAY_SECONDS) + 1) * DAY_SECONDS
   if (ref - nowSeconds < 10 * 60) ref += DAY_SECONDS
   return { end: ref + DAY_SECONDS, bufferHours: 24 }
+}
+
+/** A round level near the live price, so a fixed-level market starts close to even odds. */
+function niceLevel(price: number): number {
+  const step = price >= 10000 ? 500 : price >= 1000 ? 50 : price >= 100 ? 5 : price >= 10 ? 0.5 : price >= 1 ? 0.05 : 0.005
+  return Number((Math.round(price / step) * step).toFixed(4))
+}
+
+function levelText(value: number): string {
+  return `$${value.toLocaleString('en-US', { maximumFractionDigits: 4 })}`
 }
 
 function roundUp(value: number, step: number): number {
@@ -246,18 +260,65 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
     setBufferHours(built.bufferHours)
   }
 
-  const applyTemplate = (tpl: Template) => {
+  const [templateBusy, setTemplateBusy] = useState(false)
+  const prices = usePrices()
+  const [levelAsset, setLevelAsset] = useState<string | null>(null)
+  const [levelInput, setLevelInput] = useState('')
+
+  /** A "close above a fixed level" market. The title and the rule are built from the same number. */
+  const applyLevel = (id: string, level: number) => {
+    const tpl = TEMPLATES.find((x) => x.id === id)
+    if (!tpl || !(level > 0)) return
+    const { end, bufferHours: buffer } = windowFor(Math.floor(Date.now() / 1000), templateMode)
+    const [base] = tpl.pair.split('/')
     setUseLlama(false)
-    const built = buildTemplate(tpl, Math.floor(Date.now() / 1000), templateMode)
+    setTitle(`Will ${base} close above ${levelText(level)} on ${utcDay(end)} at 00:00 UTC?`)
+    setDescription('')
+    setCategory(tpl.category)
+    setPriceRule(`${base}/USD price on CoinGecko at 00:00 UTC on ${utcDay(end)} is above ${levelText(level)}.`)
+    setResultAt(toLocalInput(end))
+    setBufferHours(buffer)
+  }
+
+  const pickLevelAsset = (tpl: Template) => {
+    const [base] = tpl.pair.split('/')
+    const live = prices.data?.find((row) => row.symbol === base)?.usd
+    if (live === undefined) {
+      toast.error(t('Market data is unavailable right now.'))
+      return
+    }
+    const level = niceLevel(live)
+    setLevelAsset(tpl.id)
+    setLevelInput(String(level))
+    applyLevel(tpl.id, level)
+  }
+  const applyTemplate = async (tpl: Template) => {
+    setUseLlama(false)
+    const nowSeconds = Math.floor(Date.now() / 1000)
+    let built = buildTemplate(tpl, nowSeconds, templateMode)
+    if (templateMode === 'tonight') {
+      // The starting price is already known, so it is written in the title and in the rule.
+      const asset = DAILY_ASSETS.find((a) => a.id === tpl.id)
+      const window = tonightWindow(nowSeconds, MIN_LEAD_SECONDS, MIN_BUFFER_HOURS)
+      setTemplateBusy(true)
+      const withReference = asset ? await buildReferenceMarket(asset, window.start, window.end) : null
+      setTemplateBusy(false)
+      if (!withReference) {
+        toast.error(t('Could not read the reference price. Try again in a moment.'))
+        return
+      }
+      built = { ...built, title: withReference.title, rule: withReference.rule }
+    }
     setTitle(built.title)
     setDescription('')
-    setCategory('Crypto')
+    setCategory(tpl.category)
     setPriceRule(built.rule)
     setResultAt(toLocalInput(built.resultTime))
     setBufferHours(built.bufferHours)
   }
 
-  const isCrypto = category === 'Crypto'
+  // Crypto and real-world asset markets are both priced by CoinGecko, so both carry the price rule and the source.
+  const isCrypto = category === 'Crypto' || category === 'RWA'
   const ruleOk = !isCrypto || priceRule.trim().length >= 10
   const fullDescription = isCrypto
     ? [priceRule.trim(), description.trim(), CRYPTO_SOURCE_POLICY].filter(Boolean).join(' ')
@@ -390,8 +451,8 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
               <button
                 key={tpl.id}
                 type="button"
-                onClick={() => applyTemplate(tpl)}
-                disabled={running}
+                onClick={() => void applyTemplate(tpl)}
+                disabled={running || templateBusy}
                 className="glass-inner min-h-10 rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
                 style={{ color: 'var(--ink)' }}
               >
@@ -410,6 +471,39 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
                 {t(a.chip)}
               </button>
             ))}
+          </div>
+          <span className={label2 + ' mt-3'} style={{ color: 'var(--subtle)' }}>{t('Price level')}</span>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t('Price level')}>
+            {TEMPLATES.filter((tpl) => tpl.id !== 'ethbtc').map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => pickLevelAsset(tpl)}
+                aria-pressed={levelAsset === tpl.id}
+                disabled={running}
+                className="glass-inner min-h-10 rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+                style={{ color: 'var(--ink)', borderColor: levelAsset === tpl.id ? 'var(--accent)' : undefined }}
+              >
+                {tpl.chip}
+              </button>
+            ))}
+            {levelAsset && (
+              <label className="glass-inner flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold">
+                <span style={{ color: 'var(--subtle)' }}>{t('Level (USD)')}</span>
+                <input
+                  value={levelInput}
+                  inputMode="decimal"
+                  onChange={(e) => {
+                    const value = e.target.value.replace(/[^0-9.]/g, '')
+                    setLevelInput(value)
+                    applyLevel(levelAsset, Number(value))
+                  }}
+                  className="w-24 bg-transparent text-right tabular-nums outline-none"
+                  style={{ color: 'var(--ink)' }}
+                  aria-label={t('Level (USD)')}
+                />
+              </label>
+            )}
           </div>
           <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
             {t('One tap fills the form with a 24 hour market. Check the details, then create it.')}
@@ -435,7 +529,7 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
             onChange={(e) => setDescription(e.target.value)}
             maxLength={200}
             rows={2}
-            placeholder={t('How the result will be decided, source, extra rules...')}
+            placeholder={isCrypto ? t('Extra rules, if any. The source (CoinGecko) is added for you.') : t('How the result will be decided, source, extra rules...')}
             className={`${field} resize-none py-3`}
             style={{ color: 'var(--ink)' }}
           />

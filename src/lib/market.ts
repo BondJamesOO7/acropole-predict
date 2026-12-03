@@ -164,12 +164,15 @@ export function parseTxError(error: unknown): string | null {
 
 /* ---------- Market metadata (stored inside the question text) ---------- */
 
-export const CATEGORIES = ['Crypto', 'Sports', 'Arc Ecosystem', 'Other'] as const
+export const CATEGORIES = ['Crypto', 'RWA', 'Economy', 'Sports', 'Politics', 'Arc Ecosystem', 'Other'] as const
 export type Category = (typeof CATEGORIES)[number]
 
 export const CATEGORY_LABELS: Record<Category, string> = {
   Crypto: T('Crypto'),
+  RWA: T('RWA'),
+  Economy: T('Economy'),
   Sports: T('Sports'),
+  Politics: T('Politics'),
   'Arc Ecosystem': T('Arc Ecosystem'),
   Other: T('Other'),
 }
@@ -209,7 +212,7 @@ export function encodeQuestion(
 export const MIN_BUFFER_HOURS = 2
 
 export function parseQuestion(raw: string): ParsedQuestion {
-  const match = /^\[(Crypto|Sports|Arc Ecosystem|Other)\] ([^\n]*)(?:\n([\s\S]*))?$/.exec(raw)
+  const match = /^\[(Crypto|RWA|Economy|Sports|Politics|Arc Ecosystem|Other)\] ([^\n]*)(?:\n([\s\S]*))?$/.exec(raw)
   if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, resultTime: null }
   let description = (match[3] ?? '').trim()
   let resultTime: number | null = null

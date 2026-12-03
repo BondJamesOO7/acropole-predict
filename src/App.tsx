@@ -6,9 +6,9 @@ import { erc20Abi } from 'viem'
 import { useReadContract } from 'wagmi'
 import { useGetTestUsdc } from './hooks/useGetTestUsdc'
 import { ConnectKitButton } from 'connectkit'
-import { Fingerprint, Moon, Sun, TriangleAlert } from 'lucide-react'
+import { Fingerprint, Moon, Search, Sun, TriangleAlert } from 'lucide-react'
 import { useTheme } from './lib/theme'
-import { T, useT } from './lib/i18n'
+import { T, localeTag, useI18n } from './lib/i18n'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { ActivityFeed } from './components/ActivityFeed'
 import { MarketDataStrip } from './components/MarketDataStrip'
@@ -20,10 +20,13 @@ import { AppLogo } from './components/AppLogo'
 import { usePasskey } from './lib/passkey'
 import { LeaderboardSheet } from './components/LeaderboardSheet'
 import { CreateSheet } from './components/CreateSheet'
+import { DailyBatchSheet } from './components/DailyBatchSheet'
 import { Footer } from './components/Footer'
 import { MarketCard } from './components/MarketCard'
 import { MyBets } from './components/MyBets'
 import { WalletPanel } from './components/WalletPanel'
+import { ASSET_TABS, assetOf, type AssetId } from './lib/assets'
+import { AssetIcon } from './components/AssetIcon'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
 import { countBettorsByMarket, useBetEvents } from './hooks/useBetEvents'
@@ -33,6 +36,8 @@ import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDR
 const BridgeSheet = lazy(() => import('./components/BridgeSheet').then((m) => ({ default: m.BridgeSheet })))
 
 type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
+
+const PAGE_SIZE = 8
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: T('All') },
@@ -56,7 +61,7 @@ function initialFocus(): string | null {
 }
 
 export default function App() {
-  const t = useT()
+  const { t, lang } = useI18n()
   const now = useNow()
   const queryClient = useQueryClient()
   const betEvents = useBetEvents()
@@ -64,6 +69,7 @@ export default function App() {
   const { markets, total, roles, isLoading, isError, refetchAll } = useMarkets()
   const [filter, setFilter] = useState<Filter>('all')
   const [creating, setCreating] = useState(false)
+  const [daily, setDaily] = useState(false)
   const [leaderboard, setLeaderboard] = useState(false)
   const [bridging, setBridging] = useState(false)
   const [passkeyOpen, setPasskeyOpen] = useState(false)
@@ -71,6 +77,9 @@ export default function App() {
   const [view, setView] = useState<'market' | 'roadmap'>('market')
   const passkey = usePasskey()
   const [category, setCategory] = useState<Category | 'all'>('all')
+  const [asset, setAsset] = useState<AssetId | 'all'>('all')
+  const [query, setQuery] = useState('')
+  const [pages, setPages] = useState<{ key: string; n: number }>({ key: '', n: PAGE_SIZE })
   const [focusId, setFocusId] = useState<string | null>(initialFocus)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
 
@@ -151,14 +160,35 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const visible = markets.filter((m) => {
-    const status = getStatus(m, now)
-    if (category !== 'all' && parseQuestion(m.question).category !== category) return false
-    if (filter === 'open') return status === 'open'
-    if (filter === 'pending') return status === 'awaiting' || status === 'proposed'
-    if (filter === 'settled') return status === 'resolved' || status === 'refund'
+  // Topic, then asset (for crypto), then search. The status tabs count what is left after those three.
+  const parsed = markets.map((m) => ({ m, q: parseQuestion(m.question) }))
+  const topicCounts = new Map<Category, number>()
+  for (const { q } of parsed) topicCounts.set(q.category, (topicCounts.get(q.category) ?? 0) + 1)
+  const byTopic = parsed.filter(({ q }) => category === 'all' || q.category === category)
+  const assetOfRow = ({ q }: (typeof parsed)[number]) => assetOf(q.title, q.description)
+  const assetCounts = new Map<AssetId, number>()
+  for (const row of byTopic) {
+    const id = assetOfRow(row)
+    if (id) assetCounts.set(id, (assetCounts.get(id) ?? 0) + 1)
+  }
+  const byAsset = byTopic.filter((row) => (category !== 'Crypto' && category !== 'RWA') || asset === 'all' || assetOfRow(row) === asset)
+  const needle = query.trim().toLowerCase()
+  const bySearch = byAsset.filter(({ q }) => needle === '' || `${q.title} ${q.description}`.toLowerCase().includes(needle))
+  const statusOf = (m: MarketView) => getStatus(m, now)
+  const matchesFilter = (m: MarketView, f: Filter) => {
+    const status = statusOf(m)
+    if (f === 'open') return status === 'open'
+    if (f === 'pending') return status === 'awaiting' || status === 'proposed'
+    if (f === 'settled') return status === 'resolved' || status === 'refund'
+    if (f === 'mine') return m.yesStake > 0n || m.noStake > 0n
     return true
-  })
+  }
+  const filterCounts = Object.fromEntries(FILTERS.map((f) => [f.id, bySearch.filter(({ m }) => matchesFilter(m, f.id)).length])) as Record<Filter, number>
+  // Newest first: the list from the contracts is already in that order.
+  const visible = bySearch.filter(({ m }) => filter !== 'mine' && matchesFilter(m, filter)).map(({ m }) => m)
+  const pageKey = `${filter}|${category}|${asset}|${needle}`
+  const shown = pages.key === pageKey ? pages.n : PAGE_SIZE
+  const shownMarkets = visible.slice(0, shown)
 
   const focusReady = focusId !== null && markets.some((m) => m.uid === focusId)
   useEffect(() => {
@@ -240,6 +270,7 @@ export default function App() {
           markets={markets}
           total={total}
           onCreate={() => setCreating(true)}
+          onDaily={() => setDaily(true)}
           onLeaderboard={() => setLeaderboard(true)}
           onBridge={() => setBridging(true)}
           onSetup={() => setSetupOpen(true)}
@@ -248,6 +279,73 @@ export default function App() {
         <main>
           <MarketDataStrip />
 
+          <div className="mb-3 flex gap-2 overflow-x-auto border-b pb-3" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label={t('Filter by category')}>
+            {(['all', ...CATEGORIES] as const).map((c) => {
+              const count = c === 'all' ? parsed.length : (topicCounts.get(c) ?? 0)
+              const active = category === c
+              return (
+                <button
+                  key={c}
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => {
+                    setCategory(c)
+                    setAsset('all')
+                  }}
+                  className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors"
+                  style={{
+                    background: active ? 'var(--surface-strong)' : 'transparent',
+                    color: active ? 'var(--ink)' : 'var(--subtle)',
+                    border: `1px solid ${active ? 'var(--border-strong)' : 'transparent'}`,
+                  }}
+                >
+                  {c === 'all' ? t('All topics') : t(CATEGORY_LABELS[c])}
+                  <span className="text-xs tabular-nums opacity-70">{count}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          {(category === 'Crypto' || category === 'RWA') && (
+            <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('Filter by asset')}>
+              {([{ id: 'all', name: '' }, ...[...ASSET_TABS].filter((a) => a.topic === category).sort((x, y) => (x.id === 'gold' ? t('Gold') : x.name).localeCompare(y.id === 'gold' ? t('Gold') : y.name, localeTag(lang)))] as const).map((a) => {
+                const count = a.id === 'all' ? byTopic.length : (assetCounts.get(a.id) ?? 0)
+                const active = asset === a.id
+                return (
+                  <button
+                    key={a.id}
+                    onClick={() => setAsset(a.id)}
+                    aria-pressed={active}
+                    className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors"
+                    style={{
+                      background: active ? 'var(--accent)' : 'var(--surface)',
+                      color: active ? 'var(--accent-ink)' : 'var(--ink-2)',
+                      border: '1px solid var(--border)',
+                    }}
+                  >
+                    {a.id !== 'all' && <AssetIcon id={a.id} size={18} />}
+                    {a.id === 'all' ? (category === 'RWA' ? t('All RWA') : t('All Crypto')) : a.id === 'gold' ? t('Gold') : a.name}
+                    <span className="text-xs tabular-nums opacity-70">{count}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
+          {filter !== 'mine' && (
+            <label className="glass-inner mb-3 flex min-h-11 items-center gap-2 rounded-2xl px-3 text-sm" style={{ color: 'var(--subtle)' }}>
+              <Search className="size-4 shrink-0" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('Search markets...')}
+                aria-label={t('Search markets...')}
+                className="w-full bg-transparent outline-none placeholder:text-[color:var(--subtle)]"
+                style={{ color: 'var(--ink)' }}
+              />
+            </label>
+          )}
+
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('Filter markets')}>
             {FILTERS.map((f) => (
               <button
@@ -255,7 +353,7 @@ export default function App() {
                 role="tab"
                 aria-selected={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className="min-h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors"
+                className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors"
                 style={{
                   background: filter === f.id ? 'var(--accent)' : 'var(--surface)',
                   color: filter === f.id ? 'var(--accent-ink)' : 'var(--ink-2)',
@@ -263,6 +361,7 @@ export default function App() {
                 }}
               >
                 {t(f.label)}
+                <span className="text-xs tabular-nums opacity-70">{filterCounts[f.id]}</span>
               </button>
             ))}
           </div>
@@ -271,24 +370,6 @@ export default function App() {
             <MyBets markets={markets} now={now} onChanged={refreshAll} />
           ) : (
             <>
-          <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('Filter by category')}>
-            {(['all', ...CATEGORIES] as const).map((c) => (
-              <button
-                key={c}
-                onClick={() => setCategory(c)}
-                aria-pressed={category === c}
-                className="min-h-9 shrink-0 rounded-full px-3 text-xs font-semibold transition-colors"
-                style={{
-                  background: category === c ? 'var(--surface-strong)' : 'transparent',
-                  color: category === c ? 'var(--ink)' : 'var(--subtle)',
-                  border: `1px solid ${category === c ? 'var(--border-strong)' : 'var(--border)'}`,
-                }}
-              >
-                {c === 'all' ? t('All categories') : t(CATEGORY_LABELS[c])}
-              </button>
-            ))}
-          </div>
-
           {isLoading && (
             <div className="space-y-4" aria-busy="true">
               <p className="sr-only">{t('Loading markets from Arc Testnet...')}</p>
@@ -326,7 +407,7 @@ export default function App() {
           )}
 
           <div className="space-y-4">
-            {visible.map((m, index) => (
+            {shownMarkets.map((m, index) => (
               <motion.div
                 key={m.uid}
                 initial={{ opacity: 0, y: 12 }}
@@ -345,6 +426,16 @@ export default function App() {
               </motion.div>
             ))}
           </div>
+
+          {visible.length > shown && (
+            <button
+              onClick={() => setPages({ key: pageKey, n: shown + PAGE_SIZE })}
+              className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+              style={{ color: 'var(--ink-2)' }}
+            >
+              {t('Show more ({n} left)', { n: visible.length - shown })}
+            </button>
+          )}
             </>
           )}
 
@@ -364,6 +455,7 @@ export default function App() {
       )}
       <LeaderboardSheet open={leaderboard} onClose={() => setLeaderboard(false)} />
       <CreateSheet open={creating} onClose={() => setCreating(false)} onCreated={showCreated} />
+      <DailyBatchSheet open={daily} onClose={() => setDaily(false)} onCreated={showCreated} />
       <BetSheet
         target={bet}
         onClose={() => setBet(null)}

@@ -23,11 +23,11 @@ export function MarketDataStrip() {
         </p>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {prices.data?.map((row) => (
           <div key={row.symbol} className="glass-inner rounded-2xl px-3 py-2.5">
             <dt className="text-xs font-semibold" style={{ color: 'var(--subtle)' }}>
-              {row.symbol}
+              {row.symbol === 'PAXG' ? `PAXG (${t('Gold')})` : row.symbol}
             </dt>
             <dd className="mt-0.5 text-sm font-bold tabular-nums">{formatUsdPrice(row.usd)}</dd>
             {row.change24h !== null && (

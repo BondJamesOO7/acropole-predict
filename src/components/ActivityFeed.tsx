@@ -2,7 +2,8 @@ import { ExternalLink, Loader2 } from 'lucide-react'
 import { buildTxExplorerUrl } from '@/onchain-facts'
 import { formatUsdc } from '@/onchain-money'
 import { useBetEvents } from '@/hooks/useBetEvents'
-import { useT } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
+import { localizeTitle } from '@/lib/questionText'
 import { ARC_CHAIN_ID, formatAgo, parseQuestion, shortAddress, type MarketView } from '@/lib/market'
 
 interface ActivityFeedProps {
@@ -13,7 +14,7 @@ interface ActivityFeedProps {
 const FEED_SIZE = 10
 
 export function ActivityFeed({ markets, now }: ActivityFeedProps) {
-  const t = useT()
+  const { t, lang } = useI18n()
   const { data, isLoading, isError, refetch } = useBetEvents()
   const events = data?.events.slice(0, FEED_SIZE) ?? []
   const questions = new Map(markets.map((m) => [m.uid, m.question]))
@@ -62,13 +63,13 @@ export function ActivityFeed({ markets, now }: ActivityFeedProps) {
                   {shortAddress(e.user)}
                 </span>{' '}
                 {t('bet')}{' '}
-                <span className="font-semibold tabular-nums">{formatUsdc(e.amount)} USDC</span> on{' '}
+                <span className="font-semibold tabular-nums">{formatUsdc(e.amount)} USDC</span> ·{' '}
                 <span className="font-semibold" style={{ color: e.isYes ? 'var(--success)' : 'var(--danger)' }}>
                   {e.isYes ? t('YES') : t('NO')}
                 </span>
               </p>
               <p className="truncate text-xs" style={{ color: 'var(--subtle)' }}>
-                {questions.get(e.uid) ? parseQuestion(questions.get(e.uid) ?? '').title : t('Market #{id}', { id: e.marketId + 1 })}
+                {questions.get(e.uid) ? localizeTitle(parseQuestion(questions.get(e.uid) ?? '').title, lang) : t('Market #{id}', { id: e.marketId + 1 })}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>

@@ -37,6 +37,12 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
         t('Change: {value}%', { value: change.toFixed(2) }),
       ]
     }
+    if (d.kind === 'price-level') {
+      return [
+        t('Price at the end ({date}): {value}', { date: day(d.day), value: priceText(d.value, 'USD') }),
+        t('Limit in the market: {value}', { value: formatUsdPrice(d.level) }),
+      ]
+    }
     return [
       d.kind === 'arc-tvl'
         ? t('Arc TVL at that time: {value}', { value: formatCompactUsd(d.value) })
@@ -45,7 +51,7 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
     ]
   }
 
-  const source = rule.kind === 'price' ? 'CoinGecko' : 'DefiLlama'
+  const source = rule.kind === 'price' || rule.kind === 'price-level' ? 'CoinGecko' : 'DefiLlama'
 
   return (
     <div className="glass-inner mt-3 rounded-2xl p-4 text-sm" aria-live="polite">
@@ -127,11 +133,13 @@ export function ClosingNote({ description, ready }: { description: string; ready
     const value =
       data.kind === 'price'
         ? `${data.base}/${data.quote} ${priceText(data.end, data.quote)}`
-        : `${data.kind === 'arc-tvl' ? t('Arc TVL') : t('Arc stablecoins')} ${formatCompactUsd(data.value)}`
+        : data.kind === 'price-level'
+          ? `${data.base}/USD ${priceText(data.value, 'USD')}`
+          : `${data.kind === 'arc-tvl' ? t('Arc TVL') : t('Arc stablecoins')} ${formatCompactUsd(data.value)}`
     const when = data.kind === 'price' ? data.endDay : data.day
     text = t('Closing value: {value}. Source: {source}, 00:00 UTC on {date}.', {
       value,
-      source: rule.kind === 'price' ? 'CoinGecko' : 'DefiLlama',
+      source: rule.kind === 'price' || rule.kind === 'price-level' ? 'CoinGecko' : 'DefiLlama',
       date: day(when),
     })
   } else {

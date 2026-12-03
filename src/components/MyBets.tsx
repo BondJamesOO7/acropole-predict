@@ -3,7 +3,8 @@ import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { useWallet } from '@/lib/wallet'
-import { T, useT } from '@/lib/i18n'
+import { T, useI18n, useT } from '@/lib/i18n'
+import { localizeTitle } from '@/lib/questionText'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
 import { useEvidence } from '@/lib/evidence'
@@ -152,7 +153,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 }
 
 function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChanged: () => void }) {
-  const t = useT()
+  const { t, lang } = useI18n()
   const { market: m, isYes, stake, status, payout } = row
   const meta = parseQuestion(m.question)
   const evidence = useEvidence(meta.description, (status === 'awaiting') && now >= (m.resultTime ?? meta.resultTime ?? m.closeTime))
@@ -196,7 +197,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-pretty text-sm font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
-            {meta.title}
+            {localizeTitle(meta.title, lang)}
           </p>
           <p className="mt-1 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
             {t('Market #{id}', { id: m.id + 1 })}

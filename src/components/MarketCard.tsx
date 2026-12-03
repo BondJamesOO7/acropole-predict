@@ -1,5 +1,10 @@
 import { toast } from 'sonner'
-import { Clock, Loader2, Timer, Users } from 'lucide-react'
+import { Clock, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
+import { buildShareLink } from '@/lib/share'
+import { MARKET_NOTES } from '@/lib/marketNotes'
+import { localizeDescription, localizeTitle } from '@/lib/questionText'
+import { LiveGauge } from './LiveGauge'
+import { SimulateBet } from './SimulateBet'
 import { useWallet } from '@/lib/wallet'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
@@ -122,6 +127,16 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
     timeLabel = t('Refund available')
   }
 
+  const share = async () => {
+    try {
+      const url = await buildShareLink(`/?market=${data.uid}`)
+      await navigator.clipboard.writeText(url)
+      toast.success(t('Link copied'))
+    } catch {
+      toast.error(t('Could not copy. Select the address and copy it manually.'))
+    }
+  }
+
   return (
     <article
       id={`market-${data.uid}`}
@@ -143,18 +158,33 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
             {t(STATUS_STYLE[status].label)}
           </span>
         </div>
-        <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
-          <Users className="size-3.5" />
-          {bettors === undefined ? '-' : bettors === 1 ? t('1 bettor') : t('{n} bettors', { n: bettors })}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
+            <Users className="size-3.5" />
+            {bettors === undefined ? '-' : bettors === 1 ? t('1 bettor') : t('{n} bettors', { n: bettors })}
+          </span>
+          <button
+            onClick={() => void share()}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors hover:bg-[var(--hover)]"
+            style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}
+          >
+            <Share2 className="size-3.5" /> {t('Share')}
+          </button>
+        </div>
       </div>
 
-      <h3 className="display mt-4 text-balance text-2xl font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
-        {meta.title}
+      <h3 className="display mt-4 text-balance text-2xl font-semibold leading-snug" style={{ color: 'var(--ink)' }} title={meta.title}>
+        {localizeTitle(meta.title, lang)}
       </h3>
       {meta.description && (
-        <p className="mt-1.5 line-clamp-2 text-pretty text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          {meta.description}
+        <p className="mt-1.5 line-clamp-2 text-pretty text-sm leading-relaxed" style={{ color: 'var(--muted)' }} title={meta.description}>
+          {localizeDescription(meta.description, lang)}
+        </p>
+      )}
+      {MARKET_NOTES[data.uid] && (
+        <p className="mt-2 flex items-start gap-1.5 rounded-xl px-3 py-2 text-xs leading-snug" style={{ border: '1px solid var(--border)', color: 'var(--ink-2)' }}>
+          <Info className="mt-0.5 size-3.5 shrink-0" style={{ color: 'var(--accent)' }} />
+          {t(MARKET_NOTES[data.uid])}
         </p>
       )}
       {meta.coinGeckoSource && <SourceNote />}
@@ -196,9 +226,13 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
         </p>
       ) : null}
 
+      {status === 'open' && <LiveGauge description={meta.description} />}
+
       <div className="mt-5">
         <OddsBlock totalYes={data.totalYes} totalNo={data.totalNo} />
       </div>
+
+      {status === 'open' && <SimulateBet market={data} />}
 
       {status !== 'open' && (
         <EvidencePanel

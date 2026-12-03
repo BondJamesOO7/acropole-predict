@@ -1,4 +1,4 @@
-import { ArrowDownToLine, Droplets, ExternalLink, Network, Plus, Trophy } from 'lucide-react'
+import { ArrowDownToLine, Droplets, ExternalLink, Network, Plus, Trophy, CalendarPlus } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { ConnectKitButton } from 'connectkit'
 import { erc20Abi } from 'viem'
@@ -23,12 +23,13 @@ interface WalletPanelProps {
   markets: MarketView[]
   total: number
   onCreate: () => void
+  onDaily: () => void
   onLeaderboard: () => void
   onBridge: () => void
   onSetup: () => void
 }
 
-export function WalletPanel({ markets, total, onCreate, onLeaderboard, onBridge, onSetup }: WalletPanelProps) {
+export function WalletPanel({ markets, total, onCreate, onDaily, onLeaderboard, onBridge, onSetup }: WalletPanelProps) {
   const t = useT()
   const faucet = useGetTestUsdc()
   const { address, isConnected, wrongChain } = useWallet()
@@ -42,6 +43,7 @@ export function WalletPanel({ markets, total, onCreate, onLeaderboard, onBridge,
   })
 
   const pooled = markets.reduce((sum, m) => sum + m.totalYes + m.totalNo, 0n)
+  const staked = markets.reduce((sum, m) => sum + m.yesStake + m.noStake, 0n)
   const isZero = balance.data === 0n
 
   return (
@@ -146,11 +148,24 @@ export function WalletPanel({ markets, total, onCreate, onLeaderboard, onBridge,
             <dd className="display mt-0.5 text-2xl font-semibold tabular-nums">{formatUsdc(pooled)}</dd>
           </div>
         </dl>
+        {isConnected && (
+          <div className="mt-4 flex items-center justify-between border-t pt-3 text-sm" style={{ borderColor: 'var(--border)' }}>
+            <span style={{ color: 'var(--subtle)' }}>{t('Your total staked')}</span>
+            <span className="font-semibold tabular-nums">{formatUsdc(staked)} USDC</span>
+          </div>
+        )}
         <button
           onClick={onCreate}
           className="btn-primary mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-all active:scale-[0.99]"
         >
           <Plus className="size-4" /> {t('Create market')}
+        </button>
+        <button
+          onClick={onDaily}
+          className="glass-inner mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+          style={{ color: 'var(--ink-2)' }}
+        >
+          <CalendarPlus className="size-4" /> {t("Create today's markets")}
         </button>
         <button
           onClick={onLeaderboard}

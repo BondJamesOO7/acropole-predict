@@ -14,7 +14,7 @@ export interface PriceResult {
   cache: string
 }
 
-const COINS = new Set(['bitcoin', 'ethereum', 'solana', 'hyperliquid'])
+const COINS = new Set(['bitcoin', 'ethereum', 'solana', 'hyperliquid', 'pax-gold', 'ondo-finance'])
 const memory = new Map<string, number>()
 
 function isPastDay(date: string): boolean {

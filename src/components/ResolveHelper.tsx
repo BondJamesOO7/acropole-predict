@@ -5,7 +5,7 @@ import {
   fetchArcStablecoinsOn,
   fetchArcTvlOn,
   fetchPairPrice,
-  formatCompactUsd,
+  formatCompactUsd, formatUsdPrice,
   parseRule,
 } from '@/lib/marketData'
 
@@ -44,6 +44,16 @@ export function ResolveHelper({ description }: { description: string }) {
             t('Change: {value}%', { value: change.toFixed(2) }),
           ],
           suggestion: end > start,
+        })
+      } else if (rule.kind === 'price-level') {
+        const value = await fetchPairPrice(rule.base, 'USD', rule.day)
+        if (value === null) throw new Error('missing')
+        setOutcome({
+          lines: [
+            t('End price: {value}', { value: value.toFixed(2) }),
+            t('Limit in the market: {value}', { value: formatUsdPrice(rule.level) }),
+          ],
+          suggestion: value > rule.level,
         })
       } else if (rule.kind === 'arc-tvl') {
         const value = await fetchArcTvlOn(rule.day)
