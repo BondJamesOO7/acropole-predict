@@ -1,7 +1,7 @@
 import { TokenBTC, TokenETH, TokenHYPE, TokenPAXG, TokenSOL } from '@web3icons/react'
 import type { AssetId } from '@/lib/assets'
 
-/** Coin logo for an asset tab. ONDO has no logo in the icon set, so it gets a simple lettered badge. */
+/** Coin logo for an asset tab. ONDO is not in the icon set, so its mark is drawn here. Same size as the others. */
 export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
   switch (id) {
     case 'bitcoin':
@@ -15,14 +15,24 @@ export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
     case 'gold':
       return <TokenPAXG variant="branded" size={size} />
     case 'ondo':
+      // Dark disc with two white arcs and a dot, a monochrome "O" spiral. Drawn here, not downloaded from Ondo.
       return (
-        <span
-          aria-hidden="true"
-          className="inline-flex items-center justify-center rounded-full text-[10px] font-bold"
-          style={{ width: size, height: size, background: '#1f2a44', color: '#ffffff' }}
-        >
-          O
-        </span>
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="11" fill="#0B0F19" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+          <path
+            d="M12 5.5C8.41 5.5 5.5 8.41 5.5 12C5.5 15.59 8.41 18.5 12 18.5C14.76 18.5 17.12 16.77 18.06 14.34"
+            stroke="white"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <path
+            d="M12 8.2C9.9 8.2 8.2 9.9 8.2 12C8.2 14.1 9.9 15.8 12 15.8C13.68 15.8 15.1 14.71 15.6 13.2"
+            stroke="white"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+          <circle cx="12" cy="12" r="1.4" fill="white" />
+        </svg>
       )
   }
 }
