@@ -12,9 +12,9 @@ import { T, localeTag, useI18n } from './lib/i18n'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { ActivityFeed } from './components/ActivityFeed'
 import { MarketDataStrip } from './components/MarketDataStrip'
-import { TrustStrip } from './components/TrustStrip'
 import { StatsBar } from './components/StatsBar'
 import { Transparency } from './components/Transparency'
+import { WelcomeScreen } from './components/WelcomeScreen'
 import { BetSheet } from './components/BetSheet'
 import { NetworkSheet } from './components/NetworkSheet'
 import { PasskeySheet } from './components/PasskeySheet'
@@ -37,7 +37,6 @@ import { useNow } from './hooks/useNow'
 import { countBettorsByMarket, useBetEvents } from './hooks/useBetEvents'
 import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, type Category, type MarketView } from './lib/market'
 
-// The bridge pulls in Circle App Kit, a large bundle, so it loads only when opened.
 const BridgeSheet = lazy(() => import('./components/BridgeSheet').then((m) => ({ default: m.BridgeSheet })))
 
 type Filter = 'all' | 'open' | 'pending' | 'settled' | 'mine'
@@ -52,10 +51,7 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'mine', label: T('My bets') },
 ]
 
-/** A market link carries "<version>-<id>". A plain number is a market from the first contract. */
-/** Refresh this long after a market's result time. */
 const REFRESH_AFTER_RESULT_SECONDS = 5 * 60
-/** Timers longer than this are not set (browsers cap very long timers). */
 const MAX_TIMER_SECONDS = 20 * 24 * 60 * 60
 
 function initialFocus(): string | null {
@@ -80,6 +76,11 @@ export default function App() {
   const [passkeyOpen, setPasskeyOpen] = useState(false)
   const [setupOpen, setSetupOpen] = useState(false)
   const [view, setView] = useState<'market' | 'roadmap' | 'transparency'>('market')
+  const [entered, setEntered] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false
+    if (new URLSearchParams(window.location.search).has('market')) return true
+    return window.sessionStorage.getItem('acropole_entered') === '1'
+  })
   const passkey = usePasskey()
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [asset, setAsset] = useState<AssetId | 'all'>('all')
@@ -90,6 +91,12 @@ export default function App() {
   const [focusId, setFocusId] = useState<string | null>(initialFocus)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
 
+  const enterApp = () => {
+    setEntered(true)
+    try {
+      window.sessionStorage.setItem('acropole_entered', '1')
+    } catch {}
+  }
   const bettors = useMemo(() => countBettorsByMarket(betEvents.data?.events ?? []), [betEvents.data])
   const bettorsReady = !!betEvents.data
 
@@ -98,8 +105,6 @@ export default function App() {
     void queryClient.invalidateQueries({ queryKey: ['bet-events'] })
   }
 
-  // A brand new passkey wallet has no coins, so it gets a small welcome amount of test USDC once, when the
-  // automatic faucet is on. Wallets that already have coins are never touched.
   const faucet = useGetTestUsdc()
   const passkeyBalance = useReadContract({
     address: USDC_ADDRESS,
@@ -120,22 +125,17 @@ export default function App() {
       return
     }
     void faucet.run(address)
-    // faucet.run is recreated on every render, so it is left out on purpose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passkey.address, faucet.auto, passkeyBalance.data])
 
-  // Keep the latest refresh function for timers and listeners that are set up only once.
   const refreshRef = useRef(refreshAll)
   refreshRef.current = refreshAll
 
   const refreshResults = () => {
     refreshRef.current()
-    // Only look again for source data that was missing; numbers already found never change.
     void queryClient.invalidateQueries({ queryKey: ['evidence'], predicate: (q) => !q.state.data })
   }
 
-  // Five minutes after a market reaches its result time, refresh on its own so the result and the outcome of
-  // every bet show up without anyone touching the page.
   const firedRef = useRef(new Set<number>())
   useEffect(() => {
     const nowSec = Math.floor(Date.now() / 1000)
@@ -157,7 +157,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markets])
 
-  // When the person comes back to the tab, load the newest results straight away.
   useEffect(() => {
     const onVisible = () => {
       if (document.visibilityState === 'visible') refreshResults()
@@ -167,8 +166,6 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Topic, then asset (for crypto), then search. The status tabs count what is left after those three.
-  // Markets the admin hid are left out of the lists (and of the duplicate check). The admin can show them again.
   const hiddenState = useHidden()
   const listed = markets.filter((m) => !hiddenState.hidden.has(m.uid) || (hiddenState.isAdmin && showHidden))
   const notHidden = markets.filter((m) => !hiddenState.hidden.has(m.uid))
@@ -195,7 +192,6 @@ export default function App() {
     return true
   }
   const filterCounts = Object.fromEntries(FILTERS.map((f) => [f.id, bySearch.filter(({ m }) => matchesFilter(m, f.id)).length])) as Record<Filter, number>
-  // Newest first: the list from the contracts is already in that order.
   const visible = bySearch.filter(({ m }) => filter !== 'mine' && matchesFilter(m, filter)).map(({ m }) => m)
   const pageKey = `${filter}|${category}|${asset}|${needle}`
   const shown = pages.key === pageKey ? pages.n : PAGE_SIZE
@@ -219,19 +215,30 @@ export default function App() {
     window.history.replaceState(null, '', `?market=${uid}`)
   }
 
+  if (!entered) {
+    return (
+      <MotionConfig reducedMotion="user">
+        <WelcomeScreen onEnter={enterApp} />
+      </MotionConfig>
+    )
+  }
   return (
     <MotionConfig reducedMotion="user">
     <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3 sm:gap-4">
+        <button
+          type="button"
+          onClick={() => setEntered(false)}
+          className="flex items-center gap-3 text-left transition-opacity hover:opacity-90 sm:gap-4"
+        >
           <AppLogo className="size-16 shrink-0 sm:size-[4.5rem]" />
           <div>
-            <h1 className="display text-balance text-3xl font-bold sm:text-4xl">Acropole Predict</h1>
+            <h1 className="display text-balance text-3xl font-bold uppercase tracking-wider sm:text-4xl">Acropole</h1>
             <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>
               {t("Bet USDC on YES or NO. Winners share the losing side's pool.")}
             </p>
           </div>
-        </div>
+        </button>
         <div className="flex items-center gap-2">
           <button
             onClick={toggleTheme}
@@ -255,7 +262,7 @@ export default function App() {
             className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
             style={{ color: 'var(--ink)' }}
           >
-            {t('Transparency')}
+            Proofs
           </button>
           <button
             onClick={() => setView(view === 'roadmap' ? 'market' : 'roadmap')}
@@ -306,9 +313,7 @@ export default function App() {
 
         <main>
           <StatsBar markets={notHidden} />
-          <TrustStrip />
           <MarketDataStrip />
-
           <div className="mb-3 flex gap-2 overflow-x-auto border-b pb-3" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label={t('Filter by category')}>
             {(['all', ...CATEGORIES] as const).map((c) => {
               const count = c === 'all' ? parsed.length : (topicCounts.get(c) ?? 0)
