@@ -206,7 +206,7 @@ export function parseRuleDay(text: string): number | null {
 
 export type ParsedRule =
   | { kind: 'price'; base: string; quote: string; endDay: number; startDay: number; reference: number | null }
-  | { kind: 'price-level'; base: string; day: number; level: number }
+  | { kind: 'price-level'; base: string; day: number; level: number; below: boolean }
   | { kind: 'arc-tvl'; day: number; threshold: number }
   | { kind: 'arc-stable'; day: number; threshold: number }
 
@@ -224,11 +224,11 @@ export function parseRule(description: string): ParsedRule | null {
       return { kind: 'price', base: price[1], quote: price[2], endDay, startDay, reference: Number.isFinite(reference) && reference > 0 ? reference : null }
     }
   }
-  const level = /([A-Z]{2,6})\/USD price on CoinGecko at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4}) is above \$([\d,]+(?:\.\d+)?)/.exec(description)
+  const level = /([A-Z]{2,6})\/USD price on CoinGecko at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4}) is (above|below) \$([\d,]+(?:\.\d+)?)/.exec(description)
   if (level) {
     const day = parseRuleDay(level[2])
-    const value = Number(level[3].replace(/,/g, ''))
-    if (day !== null && Number.isFinite(value)) return { kind: 'price-level', base: level[1], day, level: value }
+    const value = Number(level[4].replace(/,/g, ''))
+    if (day !== null && Number.isFinite(value)) return { kind: 'price-level', base: level[1], day, level: value, below: level[3] === 'below' }
   }
   const tvl = /Arc chain TVL on DefiLlama at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4}) is above \$([\d,]+)/.exec(description)
   if (tvl) {
@@ -261,3 +261,19 @@ export function coingeckoHistoryApiUrl(symbol: string, dayStartUnix: number): st
 
 export const DEFILLAMA_TVL_API_URL = `${LLAMA}/v2/historicalChainTvl/Arc`
 export const DEFILLAMA_STABLES_API_URL = `${LLAMA_STABLES}/stablecoincharts/Arc`
+
+const TITLE_LEVEL =
+  /Will ([A-Z]{2,6})(?: \([A-Za-z ]+\))? (?:close |be |finish )?(above|below) \$?([\d,]+(?:\.\d+)?)(k)?\s+(?:on |at 00:00 UTC on )([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))?/
+
+/**
+ * The text the checks read. When the title itself names a price level ("close above $60,500 on Dec 2"), that is what
+ * bettors saw, so the check follows it. Otherwise the rule written in the description is used.
+ */
+export function evidenceText(title: string, description: string, resultTime: number | null, closeTime: number): string {
+  const m = TITLE_LEVEL.exec(title)
+  if (!m || MONTHS.indexOf(m[5]) < 0) return description
+  const year = m[7] ? Number(m[7]) : new Date((resultTime ?? closeTime) * 1000).getUTCFullYear()
+  const level = Number(m[3].replace(/,/g, '')) * (m[4] ? 1000 : 1)
+  if (!Number.isFinite(level) || level <= 0) return description
+  return `${m[1]}/USD price on CoinGecko at 00:00 UTC on ${m[5]} ${Number(m[6])}, ${year} is ${m[2]} $${level}.`
+}

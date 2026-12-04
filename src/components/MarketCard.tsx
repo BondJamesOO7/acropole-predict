@@ -1,3 +1,4 @@
+import { evidenceText } from '@/lib/marketData'
 import { toast } from 'sonner'
 import { Clock, Eye, EyeOff, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
 import { buildShareLink } from '@/lib/share'
@@ -98,7 +99,8 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
   const hasPosition = data.yesStake > 0n || data.noStake > 0n
   // The result is checked against the public source once the result time (or, for older markets, the close) has passed.
   const evidenceReady = now >= (resultTime ?? data.closeTime) && status !== 'open'
-  const evidence = useEvidence(meta.description, evidenceReady && hasPosition && status !== 'resolved' && status !== 'refund')
+  const ruleText = evidenceText(meta.title, meta.description, data.resultTime ?? meta.resultTime, data.closeTime)
+  const evidence = useEvidence(ruleText, evidenceReady && hasPosition && status !== 'resolved' && status !== 'refund')
   const yesOutcome = hasPosition && data.yesStake > 0n ? outcomeOf({ status, isYes: true, yesWins: data.yesWins, sourceYesWins: evidence.data?.yesWins }) : null
   const noOutcome = hasPosition && data.noStake > 0n ? outcomeOf({ status, isYes: false, yesWins: data.yesWins, sourceYesWins: evidence.data?.yesWins }) : null
   const resolveBusy = resolveTx.isPending || resolveTx.isConfirming
@@ -245,7 +247,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
         </p>
       ) : null}
 
-      {status === 'open' && <LiveGauge description={meta.description} />}
+      {status === 'open' && <LiveGauge description={ruleText} />}
 
       <div className="mt-5">
         <OddsBlock totalYes={data.totalYes} totalNo={data.totalNo} />
@@ -255,7 +257,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
 
       {status !== 'open' && (
         <EvidencePanel
-          description={meta.description}
+          description={ruleText}
           ready={evidenceReady}
           onchain={{ proposedOrFinal: status === 'proposed' || status === 'resolved', yesWins: data.yesWins }}
         />
@@ -311,7 +313,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
           </div>
         )}
 
-        {canResolve && <ResolveHelper description={meta.description} />}
+        {canResolve && <ResolveHelper description={ruleText} />}
 
         {canResolve && (
           <div className="grid grid-cols-2 gap-3">
@@ -336,7 +338,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
 
         {canCorrect && (
           <div className="space-y-2">
-            <ResolveHelper description={meta.description} />
+            <ResolveHelper description={ruleText} />
             <p className="text-xs font-semibold" style={{ color: 'var(--ink-2)' }}>
               {t('Owner: correct the result before it becomes final')}
             </p>
@@ -391,7 +393,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
         )}
       </div>
 
-      <ClosingNote description={meta.description} ready={evidenceReady} />
+      <ClosingNote description={ruleText} ready={evidenceReady} />
     </article>
   )
 }

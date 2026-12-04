@@ -53,7 +53,7 @@ export function ResolveHelper({ description }: { description: string }) {
             t('End price: {value}', { value: value.toFixed(2) }),
             t('Limit in the market: {value}', { value: formatUsdPrice(rule.level) }),
           ],
-          suggestion: value > rule.level,
+          suggestion: rule.below ? value < rule.level : value > rule.level,
         })
       } else if (rule.kind === 'arc-tvl') {
         const value = await fetchArcTvlOn(rule.day)

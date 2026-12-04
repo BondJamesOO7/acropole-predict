@@ -1,3 +1,4 @@
+import { evidenceText } from '@/lib/marketData'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
@@ -156,7 +157,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
   const { t, lang } = useI18n()
   const { market: m, isYes, stake, status, payout } = row
   const meta = parseQuestion(m.question)
-  const evidence = useEvidence(meta.description, (status === 'awaiting') && now >= (m.resultTime ?? meta.resultTime ?? m.closeTime))
+  const evidence = useEvidence(evidenceText(meta.title, meta.description, m.resultTime ?? meta.resultTime, m.closeTime), (status === 'awaiting') && now >= (m.resultTime ?? meta.resultTime ?? m.closeTime))
   const outcome = outcomeOf({ status: status === 'awaiting' || status === 'proposed' ? status : m.refundable ? 'refund' : m.resolved ? 'resolved' : 'open', isYes, yesWins: m.yesWins, sourceYesWins: evidence.data?.yesWins })
   const style = STATUS_STYLE[status]
 

@@ -31,7 +31,7 @@ export async function loadEvidence(rule: ParsedRule): Promise<EvidenceData | nul
   if (rule.kind === 'price-level') {
     const value = await fetchPairPrice(rule.base, 'USD', rule.day)
     if (value === null) return null
-    return { kind: 'price-level', base: rule.base, day: rule.day, value, level: rule.level, yesWins: value > rule.level }
+    return { kind: 'price-level', base: rule.base, day: rule.day, value, level: rule.level, yesWins: rule.below ? value < rule.level : value > rule.level }
   }
   const value = rule.kind === 'arc-tvl' ? await fetchArcTvlOn(rule.day) : await fetchArcStablecoinsOn(rule.day)
   if (value === null) return null

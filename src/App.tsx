@@ -12,6 +12,9 @@ import { T, localeTag, useI18n } from './lib/i18n'
 import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { ActivityFeed } from './components/ActivityFeed'
 import { MarketDataStrip } from './components/MarketDataStrip'
+import { TrustStrip } from './components/TrustStrip'
+import { StatsBar } from './components/StatsBar'
+import { Transparency } from './components/Transparency'
 import { BetSheet } from './components/BetSheet'
 import { NetworkSheet } from './components/NetworkSheet'
 import { PasskeySheet } from './components/PasskeySheet'
@@ -76,7 +79,7 @@ export default function App() {
   const [bridging, setBridging] = useState(false)
   const [passkeyOpen, setPasskeyOpen] = useState(false)
   const [setupOpen, setSetupOpen] = useState(false)
-  const [view, setView] = useState<'market' | 'roadmap'>('market')
+  const [view, setView] = useState<'market' | 'roadmap' | 'transparency'>('market')
   const passkey = usePasskey()
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [asset, setAsset] = useState<AssetId | 'all'>('all')
@@ -247,6 +250,14 @@ export default function App() {
             {t('How it works')}
           </button>
           <button
+            onClick={() => setView(view === 'transparency' ? 'market' : 'transparency')}
+            aria-pressed={view === 'transparency'}
+            className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+            style={{ color: 'var(--ink)' }}
+          >
+            {t('Transparency')}
+          </button>
+          <button
             onClick={() => setView(view === 'roadmap' ? 'market' : 'roadmap')}
             aria-pressed={view === 'roadmap'}
             className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
@@ -279,6 +290,8 @@ export default function App() {
 
       {view === 'roadmap' ? (
         <Roadmap onBack={() => setView('market')} />
+      ) : view === 'transparency' ? (
+        <Transparency markets={notHidden} now={now} onBack={() => setView('market')} />
       ) : (
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <WalletPanel
@@ -292,6 +305,8 @@ export default function App() {
         />
 
         <main>
+          <StatsBar markets={notHidden} />
+          <TrustStrip />
           <MarketDataStrip />
 
           <div className="mb-3 flex gap-2 overflow-x-auto border-b pb-3" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label={t('Filter by category')}>
