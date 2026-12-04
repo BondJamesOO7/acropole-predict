@@ -58,6 +58,8 @@ Copy `.env.example` to `.env` and fill in the values. Names ending in nothing sp
 | `VITE_CLIENT_KEY` | Optional. Circle client key that turns on passkey login. |
 | `FAUCET_PRIVATE_KEY` | Optional, server only. Key of a dedicated wallet holding **test USDC only**. Turns on automatic test USDC for new wallets. |
 | `FAUCET_AMOUNT_USDC` | Optional. Test USDC sent per request, 1 to 20 (default 5). |
+| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Optional, server only. A small Upstash Redis (or the Vercel KV integration, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`). It stores the markets the admin hid, so they are hidden for everybody. |
+| `ADMIN_ADDRESSES` | Optional, server only. Extra admin wallets, separated by commas. The owner of the current contract is always an admin. |
 | `COINGECKO_API_KEY` | Optional, server only. CoinGecko demo key for the price cache route. Past prices are cached, so the free limit is rarely reached. |
 | `ZERION_API_KEY` | Optional, server only. Turns on Arc balances from Zerion. |
 | `ZERION_ENV` | Optional. Leave empty (Zerion covers Arc mainnet). Set `testnet` only if Zerion adds Arc Testnet. |

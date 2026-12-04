@@ -20,6 +20,7 @@ Os valores estão no arquivo `.env` do projeto (aba Code). Copie cada um para a 
 | `VITE_MARKET_ADDRESS` | Contrato antigo (v1): `0x39957a46115c33ebd09dd7d958c6912dec00884b` | Não (é público) |
 | `FAUCET_PRIVATE_KEY` | Carteira da faucet, só com USDC de teste | **Sim** |
 | `ZERION_API_KEY` | Chave da Zerion | **Sim** |
+| `UPSTASH_REDIS_REST_URL` e `UPSTASH_REDIS_REST_TOKEN` | Opcional. Banco de dados do botão Hide (crie um Redis grátis em upstash.com, ou use a integração Upstash Redis da Vercel, que já cria as variáveis `KV_REST_API_URL` e `KV_REST_API_TOKEN`). Sem isso nada pode ser ocultado | **Sim** |
 | `ZERION_ENV` | Opcional. Deixe vazio (a Zerion cobre a mainnet da Arc) | Não |
 | `FAUCET_AMOUNT_USDC` | Opcional. USDC de teste por pedido (padrão 5) | Não |
 | `VITE_CLIENT_KEY` e `VITE_CLIENT_URL` | Passkey (Circle Modular Wallets). Opcionais | Não |

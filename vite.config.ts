@@ -5,12 +5,36 @@ import { nodePolyfills } from 'vite-plugin-node-polyfills'
 import { getZerionWallet } from './server/zerion.js'
 import { dripTestUsdc, getFaucetStatus } from './server/faucet.js'
 import { getHistoricalUsd } from './server/prices.js'
+import { changeHidden, listHidden, type HideRequest } from './server/hidden.js'
 
 /** Serves /api/zerion-wallet and /api/faucet in the dev server, with the same code the Vercel functions run. */
 function zerionDevApi(): Plugin {
   return {
     name: 'zerion-dev-api',
     configureServer(server) {
+      server.middlewares.use('/api/hidden', (req, res) => {
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        const send = (status: number, body: unknown) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(body))
+        }
+        if (req.method === 'POST') {
+          let raw = ''
+          req.on('data', (chunk: Buffer) => (raw += chunk.toString()))
+          req.on('end', () => {
+            let body: HideRequest = {}
+            try {
+              body = JSON.parse(raw) as HideRequest
+            } catch {
+              // An unreadable body is answered as a bad request below.
+            }
+            void changeHidden(body, env).then((r) => send(r.status, r.body))
+          })
+          return
+        }
+        void listHidden(env).then((r) => send(r.status, r.body))
+      })
       server.middlewares.use('/api/price-history', (req, res) => {
         const url = new URL(req.url ?? '', 'http://localhost')
         const env = loadEnv(server.config.mode, process.cwd(), '')

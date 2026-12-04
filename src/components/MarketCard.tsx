@@ -1,5 +1,5 @@
 import { toast } from 'sonner'
-import { Clock, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
+import { Clock, Eye, EyeOff, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
 import { buildShareLink } from '@/lib/share'
 import { MARKET_NOTES } from '@/lib/marketNotes'
 import { localizeDescription, localizeTitle } from '@/lib/questionText'
@@ -35,6 +35,8 @@ interface MarketCardProps {
   roles?: MarketRoles
   bettors?: number
   highlight?: boolean
+  /** Only for the admin wallet: hide or show this market for everybody. */
+  admin?: { hidden: boolean; busy: boolean; onToggle: () => void }
   onBet: (m: MarketView, isYes: boolean) => void
   onChanged: () => void
 }
@@ -47,7 +49,7 @@ const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   refund: { label: T('Refund available'), color: 'var(--accent)' },
 }
 
-export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChanged }: MarketCardProps) {
+export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet, onChanged }: MarketCardProps) {
   const { t, lang } = useI18n()
   const dateFormat = new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' })
   const { address } = useWallet()
@@ -157,12 +159,28 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
           >
             {t(STATUS_STYLE[status].label)}
           </span>
+          {admin?.hidden && (
+            <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ border: '1px dashed var(--border-strong)', color: 'var(--subtle)' }}>
+              {t('Hidden')}
+            </span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
             <Users className="size-3.5" />
             {bettors === undefined ? '-' : bettors === 1 ? t('1 bettor') : t('{n} bettors', { n: bettors })}
           </span>
+          {admin && (
+            <button
+              onClick={admin.onToggle}
+              disabled={admin.busy}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-50"
+              style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}
+            >
+              {admin.hidden ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+              {admin.hidden ? t('Unhide') : t('Hide')}
+            </button>
+          )}
           <button
             onClick={() => void share()}
             className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors hover:bg-[var(--hover)]"
@@ -189,6 +207,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, onBet, onChan
       )}
       {meta.coinGeckoSource && <SourceNote />}
       {meta.defiLlamaSource && <SourceNote kind="defillama" />}
+      {meta.nasdaqSource && <SourceNote kind="nasdaq" />}
       <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
         {t('Market #{id} by', { id: data.id + 1 })} <span className="mono">{shortAddress(data.creator)}</span>
         {data.version === 1 && <span className="mono"> · v1</span>}

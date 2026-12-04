@@ -14,6 +14,12 @@ export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
       return <TokenSOL variant="branded" size={size} />
     case 'gold':
       return <TokenPAXG variant="branded" size={size} />
+    case 'nvda':
+      return (
+        <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full text-[10px] font-bold" style={{ width: size, height: size, background: '#76b900', color: '#0b1120' }}>
+          N
+        </span>
+      )
     case 'ondo':
       // Dark disc with two white arcs and a dot, a monochrome "O" spiral. Drawn here, not downloaded from Ondo.
       return (

@@ -12,7 +12,11 @@ export const DAILY_ASSETS = [
   { id: 'paxg', pair: 'PAXG/USD', label: 'PAXG (Gold)', category: 'RWA' },
   { id: 'ondo', pair: 'ONDO/USD', label: 'ONDO', category: 'RWA' },
   { id: 'ethbtc', pair: 'ETH/BTC', label: 'ETH/BTC', category: 'Crypto' },
+  { id: 'nvda', pair: 'NVDA/USD', label: 'NVDA (Nasdaq)', category: 'RWA' },
 ] as const
+
+/** Stocks trade only on market days, so they follow their own calendar and have no automatic price source. */
+export const EQUITY_IDS: readonly string[] = ['nvda']
 
 export type DailyAsset = (typeof DAILY_ASSETS)[number]
 
@@ -54,4 +58,64 @@ export async function buildReferenceMarket(asset: DailyAsset, start: number, end
   const title = `Will ${asset.label} close higher on ${utcDayText(end)} than its ${utcDayText(start)} close of ${ref}?`
   const rule = `${asset.pair} price on CoinGecko at 00:00 UTC on ${utcDayText(end)} is higher than at 00:00 UTC on ${utcDayText(start)} (reference: ${ref}).`
   return { category: asset.category, title, rule, reference }
+}
+
+/* ---------- Stock market calendar (Nasdaq) ---------- */
+
+/** NYSE and Nasdaq closed days. Check the exchange calendar before relying on dates far ahead. */
+const MARKET_HOLIDAYS = new Set([
+  '2026-12-25',
+  '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24',
+])
+/** Days the market closes early. Betting would still be open after the price is known, so no stock market is created. */
+const EARLY_CLOSE_DAYS = new Set(['2026-12-24', '2027-11-26'])
+
+function dayKey(unixSeconds: number): string {
+  return new Date(unixSeconds * 1000).toISOString().slice(0, 10)
+}
+
+export function isTradingDay(dayStart: number): boolean {
+  const weekday = new Date(dayStart * 1000).getUTCDay()
+  if (weekday === 0 || weekday === 6) return false
+  const key = dayKey(dayStart)
+  return !MARKET_HOLIDAYS.has(key) && !EARLY_CLOSE_DAYS.has(key)
+}
+
+export interface MarketWindow {
+  /** The previous price day (00:00 UTC for crypto, the previous trading day for stocks). */
+  start: number
+  /** Result time. */
+  end: number
+  /** Betting deadline. */
+  closeTime: number
+}
+
+/**
+ * Stocks: betting closes at 19:00 UTC (16:00 in Brazil) and the result is set at 21:00 UTC (18:00 in Brazil) on
+ * the same trading day. Weekends and holidays are skipped.
+ */
+export function equityWindow(nowSeconds: number, minLeadSeconds: number): MarketWindow {
+  let day = Math.floor(nowSeconds / DAY_SECONDS) * DAY_SECONDS
+  for (let i = 0; i < 14; i++, day += DAY_SECONDS) {
+    if (!isTradingDay(day) || day + 19 * 3600 < nowSeconds + minLeadSeconds) continue
+    let previous = day - DAY_SECONDS
+    while (!isTradingDay(previous)) previous -= DAY_SECONDS
+    return { start: previous + 21 * 3600, end: day + 21 * 3600, closeTime: day + 19 * 3600 }
+  }
+  throw new Error('No trading day found')
+}
+
+/** Crypto and tokenized assets trade 24/7: betting closes at 22:00 UTC (19:00 in Brazil), the result is at 00:00 UTC. */
+export function windowFor(assetId: string, nowSeconds: number, minLeadSeconds: number, bufferHours: number): MarketWindow {
+  if (EQUITY_IDS.includes(assetId)) return equityWindow(nowSeconds, minLeadSeconds)
+  return tonightWindow(nowSeconds, minLeadSeconds, bufferHours)
+}
+
+/** A stock market. The previous close is typed by the creator, because there is no free automatic price source. */
+export function buildStockMarket(asset: DailyAsset, window: MarketWindow, referencePrice: number): ReferenceMarket {
+  const [ticker] = asset.pair.split('/')
+  const ref = referenceText(referencePrice, 'USD')
+  const title = `Will ${ticker} close higher on ${utcDayText(window.end)} than its ${utcDayText(window.start)} close of ${ref}?`
+  const rule = `${ticker} official Nasdaq closing price on ${utcDayText(window.end)} is higher than on ${utcDayText(window.start)} (reference: ${ref}).`
+  return { category: asset.category, title, rule, reference: referencePrice }
 }

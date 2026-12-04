@@ -6,6 +6,7 @@ export const ASSET_TABS = [
   { id: 'solana', topic: 'Crypto', name: 'Solana', tickers: ['SOL', 'Solana'] },
   { id: 'gold', topic: 'RWA', name: 'Gold', tickers: ['PAXG', 'Gold'] },
   { id: 'ondo', topic: 'RWA', name: 'Ondo', tickers: ['ONDO', 'Ondo'] },
+  { id: 'nvda', topic: 'RWA', name: 'Nvidia', tickers: ['NVDA', 'Nvidia'] },
 ] as const
 
 export type AssetId = (typeof ASSET_TABS)[number]['id']

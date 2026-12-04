@@ -14,6 +14,7 @@ import { marketAbiV2 } from '@/lib/marketAbiV2'
 import {
   ARC_CHAIN_ID,
   CRYPTO_SOURCE_POLICY,
+  NASDAQ_SOURCE_POLICY,
   CURRENT_VERSION,
   MARKET_ADDRESS,
   MIN_BUFFER_HOURS,
@@ -21,11 +22,15 @@ import {
   encodeQuestion,
   market,
   parseTxError,
+  type MarketView,
 } from '@/lib/market'
-import { DAILY_ASSETS, buildReferenceMarket, tonightWindow, type DailyAsset, type ReferenceMarket } from '@/lib/templates'
+import { findDuplicate, fingerprintOf } from '@/lib/duplicates'
+import { DAILY_ASSETS, EQUITY_IDS, buildReferenceMarket, buildStockMarket, windowFor, type DailyAsset, type MarketWindow, type ReferenceMarket } from '@/lib/templates'
 
 const MIN_LEAD_SECONDS = 120
 const SEEDS = ['0', '1', '2', '5']
+
+const isEquity = (asset: DailyAsset) => EQUITY_IDS.includes(asset.id)
 
 type RowState = 'waiting' | 'creating' | 'created' | 'seeding' | 'done' | 'failed'
 
@@ -34,6 +39,8 @@ interface Row {
   selected: boolean
   /** undefined while loading, null if the price could not be read. */
   built: ReferenceMarket | null | undefined
+  /** A market that already asks the same question. Such a row is not created again. */
+  existing: MarketView | null
   state: RowState
 }
 
@@ -53,16 +60,18 @@ export function DailyBatchSheet({
   open,
   onClose,
   onCreated,
+  markets,
 }: {
   open: boolean
   onClose: () => void
   onCreated: (marketId: number | null) => void
+  markets: MarketView[]
 }) {
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   return (
     <Sheet open={open} title={t("Create today's markets")} onClose={busy ? () => undefined : onClose}>
-      <DailyBatchBody onClose={onClose} onCreated={onCreated} onBusy={setBusy} />
+      <DailyBatchBody onClose={onClose} onCreated={onCreated} onBusy={setBusy} markets={markets} />
     </Sheet>
   )
 }
@@ -71,34 +80,48 @@ function DailyBatchBody({
   onClose,
   onCreated,
   onBusy,
+  markets,
 }: {
   onClose: () => void
   onCreated: (marketId: number | null) => void
   onBusy: (busy: boolean) => void
+  markets: MarketView[]
 }) {
   const { t, lang } = useI18n()
   const wallet = useWallet()
   const client = usePublicClient({ chainId: ARC_CHAIN_ID })
   const now = useNow()
-  // The window is fixed when the sheet opens, so the dates shown are the dates that get created.
-  const [win] = useState(() => tonightWindow(now, MIN_LEAD_SECONDS, MIN_BUFFER_HOURS))
+  // Each asset follows its own schedule. The windows are fixed when the sheet opens, so the dates shown are the dates that get created.
+  const [wins] = useState<Record<string, MarketWindow>>(() =>
+    Object.fromEntries(DAILY_ASSETS.map((a) => [a.id, windowFor(a.id, now, MIN_LEAD_SECONDS, MIN_BUFFER_HOURS)])),
+  )
   const [unselected, setUnselected] = useState<ReadonlySet<string>>(new Set(['ethbtc']))
   const [states, setStates] = useState<Record<string, RowState>>({})
-  const [seed, setSeed] = useState('0')
+  const [stockRefs, setStockRefs] = useState<Record<string, string>>({})
+  const [seed, setSeed] = useState('1')
   const [running, setRunning] = useState(false)
 
   const references = useQueries({
     queries: DAILY_ASSETS.map((asset) => ({
-      queryKey: ['daily-reference', asset.id, win.start],
-      queryFn: () => buildReferenceMarket(asset, win.start, win.end),
+      queryKey: ['daily-reference', asset.id, wins[asset.id].start],
+      queryFn: () => buildReferenceMarket(asset, wins[asset.id].start, wins[asset.id].end),
+      enabled: !isEquity(asset),
       staleTime: Infinity,
       retry: 1,
     })),
   })
   const rows: Row[] = DAILY_ASSETS.map((asset, i) => {
     const q = references[i]
-    const built = q.isError ? null : q.data
-    return { asset, built, selected: !unselected.has(asset.id) && built !== null, state: states[asset.id] ?? 'waiting' }
+    let built: ReferenceMarket | null | undefined
+    if (isEquity(asset)) {
+      // Stocks have no automatic price source here, so the previous close is typed by the creator.
+      const typed = Number((stockRefs[asset.id] ?? '').replace(',', '.'))
+      built = typed > 0 ? buildStockMarket(asset, wins[asset.id], typed) : null
+    } else {
+      built = q.isError ? null : q.data
+    }
+    const existing = built ? findDuplicate(markets, fingerprintOf(built.title, built.rule, wins[asset.id].end)) : null
+    return { asset, built, existing, selected: !unselected.has(asset.id) && !!built && !existing, state: states[asset.id] ?? 'waiting' }
   })
 
   const balance = useReadContract({
@@ -125,18 +148,22 @@ function DailyBatchBody({
 
   const run = async () => {
     if (!client || !wallet.address || !MARKET_ADDRESS || CURRENT_VERSION !== 2 || chosen.length === 0) return
-    if (win.closeTime < now + MIN_LEAD_SECONDS) {
+    if (chosen.some((r) => wins[r.asset.id].closeTime < now + MIN_LEAD_SECONDS)) {
       toast.error(t('The window changed. Close this window and open it again.'))
       return
     }
     const marketAddress: Address = MARKET_ADDRESS
     setRunning(true)
     onBusy(true)
-    const createArgs = (built: ReferenceMarket) => [
-      encodeQuestion(built.category, built.title, `${built.rule} ${CRYPTO_SOURCE_POLICY}`),
-      BigInt(win.closeTime),
-      BigInt(win.end),
-    ]
+    const createArgs = (r: Row) => {
+      const built = r.built as ReferenceMarket
+      const window = wins[r.asset.id]
+      return [
+        encodeQuestion(built.category, built.title, `${built.rule} ${isEquity(r.asset) ? NASDAQ_SOURCE_POLICY : CRYPTO_SOURCE_POLICY}`),
+        BigInt(window.closeTime),
+        BigInt(window.end),
+      ]
+    }
     const ids = new Map<string, number>()
     try {
       const readIds = async (hash: `0x${string}`, assets: Row[]) => {
@@ -159,7 +186,7 @@ function DailyBatchBody({
       if (wallet.isPasskey) {
         // One confirmation creates every market, a second one seeds them.
         chosen.forEach((r) => setState(r.asset.id, 'creating'))
-        const createCalls: ContractCall[] = chosen.map((r) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(r.built as ReferenceMarket) }))
+        const createCalls: ContractCall[] = chosen.map((r) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(r) }))
         const hash = await wallet.writeBatch(createCalls)
         await readIds(hash, chosen)
         chosen.forEach((r) => setState(r.asset.id, 'created'))
@@ -174,7 +201,7 @@ function DailyBatchBody({
       } else {
         for (const r of chosen) {
           setState(r.asset.id, 'creating')
-          const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(r.built as ReferenceMarket) })
+          const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(r) })
           await readIds(hash, [r])
           setState(r.asset.id, 'created')
           onCreated(ids.get(r.asset.id) ?? null)
@@ -228,15 +255,6 @@ function DailyBatchBody({
           {t('Each market asks if the price will close higher than the previous 00:00 UTC close. That close is written in the title.')}
         </p>
 
-        {(
-          <p className="glass-inner rounded-2xl px-4 py-3 text-xs font-medium tabular-nums" style={{ color: 'var(--ink-2)' }}>
-            {t('Result time: {time}. Betting closes: {close}.', {
-              time: fmtDate.format(new Date(win.end * 1000)),
-              close: fmtDate.format(new Date(win.closeTime * 1000)),
-            })}
-          </p>
-        )}
-
         <ul className="space-y-2">
           {rows.map((r) => (
             <li key={r.asset.id}>
@@ -248,13 +266,47 @@ function DailyBatchBody({
                   type="checkbox"
                   className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
                   checked={r.selected && !!r.built}
-                  disabled={running || !r.built}
+                  disabled={running || !r.built || !!r.existing}
                   onChange={(e) => setUnselected((prev) => { const next = new Set(prev); if (e.target.checked) next.delete(r.asset.id); else next.add(r.asset.id); return next })}
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold" style={{ color: 'var(--ink)' }}>
-                    {r.built === undefined ? r.asset.label : r.built ? r.built.title : t('Could not read the reference price. Try again in a moment.')}
+                    {r.built === undefined
+                      ? r.asset.label
+                      : r.built
+                        ? r.built.title
+                        : isEquity(r.asset)
+                          ? `${r.asset.label}: ${t('Type the previous close (USD)')}`
+                          : t('Could not read the reference price. Try again in a moment.')}
                   </span>
+                  {r.existing && (
+                    <span className="mt-1 block text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+                      {t('This market already exists (Market #{id})', { id: r.existing.id + 1 })}
+                    </span>
+                  )}
+                  <span className="mt-1 block text-xs font-medium tabular-nums" style={{ color: 'var(--subtle)' }}>
+                    {t('Result time: {time}. Betting closes: {close}.', {
+                      time: fmtDate.format(new Date(wins[r.asset.id].end * 1000)),
+                      close: fmtDate.format(new Date(wins[r.asset.id].closeTime * 1000)),
+                    })}
+                  </span>
+                  {isEquity(r.asset) && (
+                    <span className="mt-2 block">
+                      <input
+                        value={stockRefs[r.asset.id] ?? ''}
+                        inputMode="decimal"
+                        placeholder={t('Previous close (USD)')}
+                        aria-label={t('Previous close (USD)')}
+                        onClick={(e) => e.preventDefault()}
+                        onChange={(e) => setStockRefs((prev) => ({ ...prev, [r.asset.id]: e.target.value.replace(/[^0-9.,]/g, '') }))}
+                        className="glass-inner w-40 rounded-xl px-3 py-2 text-sm tabular-nums outline-none"
+                        style={{ color: 'var(--ink)' }}
+                      />
+                      <span className="mt-1 block text-xs" style={{ color: 'var(--subtle)' }}>
+                        {t('No automatic price source for stocks. You set the result from the official Nasdaq close.')}
+                      </span>
+                    </span>
+                  )}
                 </span>
                 <span className="shrink-0 pt-0.5" aria-hidden>
                   {r.built === undefined || r.state === 'creating' || r.state === 'seeding' ? (

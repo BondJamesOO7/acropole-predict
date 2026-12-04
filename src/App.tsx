@@ -16,6 +16,7 @@ import { BetSheet } from './components/BetSheet'
 import { NetworkSheet } from './components/NetworkSheet'
 import { PasskeySheet } from './components/PasskeySheet'
 import { Roadmap } from './components/Roadmap'
+import { HowItWorksSheet } from './components/HowItWorksSheet'
 import { AppLogo } from './components/AppLogo'
 import { usePasskey } from './lib/passkey'
 import { LeaderboardSheet } from './components/LeaderboardSheet'
@@ -27,6 +28,7 @@ import { MyBets } from './components/MyBets'
 import { WalletPanel } from './components/WalletPanel'
 import { ASSET_TABS, assetOf, type AssetId } from './lib/assets'
 import { AssetIcon } from './components/AssetIcon'
+import { useHidden } from './hooks/useHidden'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
 import { countBettorsByMarket, useBetEvents } from './hooks/useBetEvents'
@@ -79,6 +81,8 @@ export default function App() {
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [asset, setAsset] = useState<AssetId | 'all'>('all')
   const [query, setQuery] = useState('')
+  const [showHidden, setShowHidden] = useState(false)
+  const [howOpen, setHowOpen] = useState(false)
   const [pages, setPages] = useState<{ key: string; n: number }>({ key: '', n: PAGE_SIZE })
   const [focusId, setFocusId] = useState<string | null>(initialFocus)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
@@ -161,7 +165,11 @@ export default function App() {
   }, [])
 
   // Topic, then asset (for crypto), then search. The status tabs count what is left after those three.
-  const parsed = markets.map((m) => ({ m, q: parseQuestion(m.question) }))
+  // Markets the admin hid are left out of the lists (and of the duplicate check). The admin can show them again.
+  const hiddenState = useHidden()
+  const listed = markets.filter((m) => !hiddenState.hidden.has(m.uid) || (hiddenState.isAdmin && showHidden))
+  const notHidden = markets.filter((m) => !hiddenState.hidden.has(m.uid))
+  const parsed = listed.map((m) => ({ m, q: parseQuestion(m.question) }))
   const topicCounts = new Map<Category, number>()
   for (const { q } of parsed) topicCounts.set(q.category, (topicCounts.get(q.category) ?? 0) + 1)
   const byTopic = parsed.filter(({ q }) => category === 'all' || q.category === category)
@@ -232,6 +240,13 @@ export default function App() {
             {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
           </button>
           <button
+            onClick={() => setHowOpen(true)}
+            className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+            style={{ color: 'var(--ink)' }}
+          >
+            {t('How it works')}
+          </button>
+          <button
             onClick={() => setView(view === 'roadmap' ? 'market' : 'roadmap')}
             aria-pressed={view === 'roadmap'}
             className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
@@ -267,7 +282,7 @@ export default function App() {
       ) : (
       <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
         <WalletPanel
-          markets={markets}
+          markets={notHidden}
           total={total}
           onCreate={() => setCreating(true)}
           onDaily={() => setDaily(true)}
@@ -346,6 +361,16 @@ export default function App() {
             </label>
           )}
 
+          {hiddenState.isAdmin && hiddenState.hidden.size > 0 && filter !== 'mine' && (
+            <button
+              onClick={() => setShowHidden((v) => !v)}
+              className="glass-inner mb-3 inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold"
+              style={{ color: 'var(--ink-2)' }}
+            >
+              {showHidden ? t('Stop showing hidden') : t('Show hidden ({n})', { n: hiddenState.hidden.size })}
+            </button>
+          )}
+
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('Filter markets')}>
             {FILTERS.map((f) => (
               <button
@@ -420,6 +445,7 @@ export default function App() {
                   roles={roles[m.version]}
                   bettors={bettorsReady ? (bettors.get(m.uid) ?? 0) : undefined}
                   highlight={focusId === m.uid}
+                  admin={hiddenState.isAdmin ? { hidden: hiddenState.hidden.has(m.uid), busy: hiddenState.busy, onToggle: () => void hiddenState.change(m.uid, hiddenState.hidden.has(m.uid) ? 'unhide' : 'hide') } : undefined}
                   onBet={(market, isYes) => setBet({ market, isYes })}
                   onChanged={refreshAll}
                 />
@@ -454,8 +480,9 @@ export default function App() {
         </Suspense>
       )}
       <LeaderboardSheet open={leaderboard} onClose={() => setLeaderboard(false)} />
-      <CreateSheet open={creating} onClose={() => setCreating(false)} onCreated={showCreated} />
-      <DailyBatchSheet open={daily} onClose={() => setDaily(false)} onCreated={showCreated} />
+      <HowItWorksSheet open={howOpen} onClose={() => setHowOpen(false)} />
+      <CreateSheet open={creating} onClose={() => setCreating(false)} onCreated={showCreated} markets={notHidden} />
+      <DailyBatchSheet open={daily} onClose={() => setDaily(false)} onCreated={showCreated} markets={notHidden} />
       <BetSheet
         target={bet}
         onClose={() => setBet(null)}

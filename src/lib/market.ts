@@ -180,6 +180,8 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 /** Written into every crypto market so the rule is public and permanent. */
 export const CRYPTO_SOURCE_POLICY = 'Resolved by the CoinGecko price. If CoinGecko is unavailable, the CoinMarketCap price is used.'
 
+export const NASDAQ_SOURCE_POLICY = 'Resolved by the official Nasdaq closing price of that trading day. The result is set by the market creator.'
+
 export const DEFILLAMA_SOURCE_POLICY = 'Resolved by the DefiLlama data for the Arc chain. If DefiLlama is unavailable, the result is set when it is back.'
 
 export interface ParsedQuestion {
@@ -190,6 +192,7 @@ export interface ParsedQuestion {
   coinGeckoSource: boolean
   /** True when the market carries the DefiLlama resolution policy. */
   defiLlamaSource: boolean
+  nasdaqSource: boolean
   /** When the outcome is decided (unix seconds). Betting closes before this. Null on older markets. */
   resultTime: number | null
 }
@@ -213,7 +216,7 @@ export const MIN_BUFFER_HOURS = 2
 
 export function parseQuestion(raw: string): ParsedQuestion {
   const match = /^\[(Crypto|RWA|Economy|Sports|Politics|Arc Ecosystem|Other)\] ([^\n]*)(?:\n([\s\S]*))?$/.exec(raw)
-  if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, resultTime: null }
+  if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, nasdaqSource: false, resultTime: null }
   let description = (match[3] ?? '').trim()
   let resultTime: number | null = null
   const rt = /(?:^|\n)Result time \(unix\): (\d{9,11})\s*$/.exec(description)
@@ -225,7 +228,9 @@ export function parseQuestion(raw: string): ParsedQuestion {
   if (coinGeckoSource) description = description.slice(0, -CRYPTO_SOURCE_POLICY.length).trim()
   const defiLlamaSource = description.endsWith(DEFILLAMA_SOURCE_POLICY)
   if (defiLlamaSource) description = description.slice(0, -DEFILLAMA_SOURCE_POLICY.length).trim()
-  return { category: match[1] as Category, title: match[2], description, coinGeckoSource, defiLlamaSource, resultTime }
+  const nasdaqSource = description.endsWith(NASDAQ_SOURCE_POLICY)
+  if (nasdaqSource) description = description.slice(0, -NASDAQ_SOURCE_POLICY.length).trim()
+  return { category: match[1] as Category, title: match[2], description, coinGeckoSource, defiLlamaSource, nasdaqSource, resultTime }
 }
 
 /** The deployed contract takes no fee. */

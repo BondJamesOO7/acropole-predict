@@ -30,6 +30,7 @@ const TITLE_SHAPES: Shape[] = [
 ]
 
 const RULE_SHAPES: Shape[] = [
+  { re: new RegExp(`([A-Z]{2,6}) official Nasdaq closing price on ${DATE} is higher than on ${DATE} \\(reference: ([^)]+)\\)\\.`), key: T('{ticker} official Nasdaq closing price on {end} is higher than on {start} (reference: {ref}).'), vars: ['ticker', 'end', 'start', 'ref'] },
   { re: new RegExp(`([A-Z]{2,6}/[A-Z]{2,6}) price on CoinGecko at 00:00 UTC on ${DATE} is higher than at 00:00 UTC on ${DATE} \\(reference: ([^)]+)\\)\\.`), key: T('{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start} (reference: {ref}).'), vars: ['pair', 'end', 'start', 'ref'] },
   { re: new RegExp(`([A-Z]{2,6}/[A-Z]{2,6}) price on CoinGecko at 00:00 UTC on ${DATE} is higher than at 00:00 UTC on ${DATE}\\.`), key: T('{pair} price on CoinGecko at 00:00 UTC on {end} is higher than at 00:00 UTC on {start}.'), vars: ['pair', 'end', 'start'] },
   { re: new RegExp(`([A-Z]{2,6}/[A-Z]{2,6}) price on CoinGecko at 00:00 UTC on ${DATE} is above ${LEVEL}\\.`), key: T('{pair} price on CoinGecko at 00:00 UTC on {end} is above {level}.'), vars: ['pair', 'end', 'level'] },

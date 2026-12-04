@@ -31,13 +31,17 @@ import {
   market,
   parseTxError,
   type Category,
+  type MarketView,
 } from '@/lib/market'
+import { findDuplicate, fingerprintOf } from '@/lib/duplicates'
 
 interface CreateSheetProps {
   open: boolean
   onClose: () => void
   /** Called with the new market id as soon as the market exists onchain. */
   onCreated: (marketId: number | null) => void
+  /** The markets that already exist, to stop the same question from being created twice. */
+  markets: MarketView[]
 }
 
 const PRESETS = [
@@ -187,16 +191,16 @@ function amountInput(setter: (v: string) => void) {
 
 type StepStatus = 'pending' | 'active' | 'done'
 
-export function CreateSheet({ open, onClose, onCreated }: CreateSheetProps) {
+export function CreateSheet({ open, onClose, onCreated, markets }: CreateSheetProps) {
   const t = useT()
   return (
     <Sheet open={open} title={t('Create a market')} onClose={onClose} wide>
-      {open && <CreateForm onClose={onClose} onCreated={onCreated} />}
+      {open && <CreateForm onClose={onClose} onCreated={onCreated} markets={markets} />}
     </Sheet>
   )
 }
 
-function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (id: number | null) => void }) {
+function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCreated: (id: number | null) => void; markets: MarketView[] }) {
   const { t, lang } = useI18n()
   const now = useNow()
   const { address, isConnected, wrongChain, write } = useWallet()
@@ -326,7 +330,9 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
       ? [description.trim(), DEFILLAMA_SOURCE_POLICY].filter(Boolean).join(' ')
       : description.trim()
   const previewDescription = [isCrypto ? priceRule.trim() : '', description.trim()].filter(Boolean).join(' ')
-  const valid = titleOk && ruleOk && closeValid && !insufficient
+  // The same asset, target price (within 0.5%) and day, in any wording, above or below, is blocked.
+  const duplicate = closeValid ? findDuplicate(markets, fingerprintOf(title, `${priceRule} ${description}`, resultTime)) : null
+  const valid = titleOk && ruleOk && closeValid && !insufficient && !duplicate
 
   const setStep = (id: string, status: StepStatus) =>
     setSteps((prev) => prev?.map((s) => (s.id === id ? { ...s, status } : s)) ?? null)
@@ -417,6 +423,7 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: (i
   else if (!titleOk) label = t('Add a title (at least 5 characters)')
   else if (!ruleOk) label = t('Add the price rule (at least 10 characters)')
   else if (!closeValid) label = t('Pick a result time at least 2 hours from now')
+  else if (duplicate) label = t('This market already exists (Market #{id})', { id: duplicate.id + 1 })
   else if (insufficient) label = t('Seed is higher than your USDC balance')
   else if (running) label = t('Working...')
   else if (seedTotal > 0n) label = t('Create and seed {amount} USDC', { amount: formatUsdc(seedTotal) })
