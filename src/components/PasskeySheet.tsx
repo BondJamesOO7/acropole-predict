@@ -1,14 +1,32 @@
 import { useState } from 'react'
-import { Check, Copy, ExternalLink, Fingerprint, Loader2 } from 'lucide-react'
+import { Check, Copy, ExternalLink, Fingerprint, Info, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { erc20Abi } from 'viem'
 import { useReadContract } from 'wagmi'
 import { formatUsdc } from '@/onchain-money'
 import { Sheet } from './Sheet'
-import { useT } from '@/lib/i18n'
+import { useI18n, useT } from '@/lib/i18n'
 import { useGetTestUsdc } from '@/hooks/useGetTestUsdc'
 import { describePasskeyError, usePasskey } from '@/lib/passkey'
 import { ARC_CHAIN_ID, USDC_ADDRESS, shortAddress } from '@/lib/market'
+
+const PASSKEY_NAME_HINT: Record<string, string> = {
+  en: 'Use 5 to 50 characters with no spaces (letters, numbers, -, _, ., @).',
+  pt: 'Use de 5 a 50 caracteres sem espaços (letras, números, -, _, ., @).',
+  es: 'Usa de 5 a 50 caracteres sin espacios (letras, números, -, _, ., @).',
+  fr: 'Utilisez 5 à 50 caractères sans espaces (lettres, chiffres, -, _, ., @).',
+  it: 'Usa da 5 a 50 caratteri senza spazi (lettere, numeri, -, _, ., @).',
+  el: 'Χρησιμοποιήστε 5 έως 50 χαρακτήρες χωρίς κενά (γράμματα, αριθμούς, -, _, ., @).',
+  tr: 'Boşluk olmadan 5 ila 50 karakter kullanın (harfler, rakamlar, -, _, ., @).',
+  ar: 'استخدم من 5 إلى 50 حرفًا بدون مسافات (أحرف وأرقام و - و _ و . و @).',
+  ur: 'بغیر کسی خالی جگہ کے 5 سے 50 حروف استعمال کریں (حروف، اعداد، -, _, ., @)۔',
+  sw: 'Tumia herufi 5 hadi 50 bila nafasi (herufi, nambari, -, _, ., @).',
+  zh: '请使用 5 到 50 个字符，勿包含空格（支持字母、数字及 -、_、.、@）。',
+  ko: '공백 없이 5~50자를 입력하세요 (영문, 숫자, -, _, ., @ 사용 가능).',
+  hi: 'बिना स्पेस के 5 से 50 अक्षरों का उपयोग करें (अक्षर, संख्याएँ, -, _, ., @)।',
+  bn: 'কোনো স্পেস ছাড়া ৫ থেকে ৫০টি অক্ষর ব্যবহার করুন (অক্ষর, সংখ্যা, -, _, ., @)।',
+  vi: 'Sử dụng 5 đến 50 ký tự không có dấu cách (chữ cái, số, -, _, ., @).',
+}
 
 interface PasskeySheetProps {
   open: boolean
@@ -26,10 +44,13 @@ export function PasskeySheet({ open, onClose }: PasskeySheetProps) {
 
 function PasskeyBody({ onClose }: { onClose: () => void }) {
   const t = useT()
+  const { lang } = useI18n()
   const faucet = useGetTestUsdc()
   const passkey = usePasskey()
   const [username, setUsername] = useState('')
   const [copied, setCopied] = useState(false)
+
+  const nameHint = PASSKEY_NAME_HINT[lang] ?? PASSKEY_NAME_HINT.en
 
   const balance = useReadContract({
     address: USDC_ADDRESS,
@@ -139,13 +160,20 @@ function PasskeyBody({ onClose }: { onClose: () => void }) {
         </span>
         <input
           value={username}
-          onChange={(e) => setUsername(e.target.value)}
+          onChange={(e) => setUsername(e.target.value.replace(/\s+/g, '-'))}
           maxLength={40}
           placeholder={t('your-name')}
           className="glass-inner min-h-12 w-full rounded-2xl px-3 text-sm outline-none placeholder:text-[color:var(--subtle)] focus:border-[var(--accent)]"
           style={{ color: 'var(--ink)' }}
         />
       </label>
+      <div
+        className="glass-inner flex items-start gap-2.5 rounded-2xl p-3 text-xs leading-relaxed"
+        style={{ color: 'var(--muted)', border: '1px solid var(--border)' }}
+      >
+        <Info className="mt-0.5 size-4 shrink-0" style={{ color: 'var(--accent)' }} />
+        <span>{nameHint}</span>
+      </div>
       <button
         disabled={passkey.busy || username.trim().length < 2}
         onClick={() => void attempt(() => passkey.register(username.trim()))}
