@@ -44,12 +44,12 @@ const PHASES: Phase[] = [
       {
         title: T('Bridge USDC into Arc with Circle App Kit (CCTP)'),
         detail: T('Bring test USDC from Base, Ethereum or Arbitrum testnets to Arc with Circle\'s Forwarding Service.'),
-        status: 'built',
+        status: 'live',
       },
       {
         title: T('Passkey wallets with Circle Modular Wallets'),
         detail: T('Sign in with a fingerprint or face, no extension and no gas fees. Needs a Circle client key to switch on.'),
-        status: 'built',
+        status: 'live',
       },
       {
         title: T('Bet with USDC from any CCTP-connected network'),
@@ -68,6 +68,11 @@ const PHASES: Phase[] = [
     label: T('Better markets'),
     items: [
       {
+        title: T('Market templates for fast resolution'),
+        detail: T('One-tap 24 hour markets (price up or down, on-chain stats) to keep volume steady.'),
+        status: 'live',
+      },
+      {
         title: T('Trusted result sources'),
         detail: T('Move from creator-set results to a disputable result flow with a challenge window.'),
         status: 'planned',
@@ -80,11 +85,6 @@ const PHASES: Phase[] = [
       {
         title: T('Stablecoin FX markets'),
         detail: T('Markets on USDC/EURC and other stablecoin rates, settled in USDC.'),
-        status: 'planned',
-      },
-      {
-        title: T('Market templates for fast resolution'),
-        detail: T('One-tap 24 hour markets (price up or down, on-chain stats) to keep volume steady.'),
         status: 'planned',
       },
     ],
