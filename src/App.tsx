@@ -27,6 +27,8 @@ import { CreateSheet } from './components/CreateSheet'
 import { DailyBatchSheet } from './components/DailyBatchSheet'
 import { Footer } from './components/Footer'
 import { MarketCard } from './components/MarketCard'
+import { MobileAppModal } from './components/MobileAppModal'
+import { MobileDock } from './components/MobileDock'
 import { MyBets } from './components/MyBets'
 import { WalletPanel } from './components/WalletPanel'
 import { ASSET_TABS, assetOf, type AssetId } from './lib/assets'
@@ -127,7 +129,6 @@ export default function App() {
     void faucet.run(address)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [passkey.address, faucet.auto, passkeyBalance.data])
-
   const refreshRef = useRef(refreshAll)
   refreshRef.current = refreshAll
 
@@ -224,7 +225,7 @@ export default function App() {
   }
   return (
     <MotionConfig reducedMotion="user">
-    <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-24 pt-6">
+    <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-28 pt-6 md:pb-24">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <button
           type="button"
@@ -239,7 +240,7 @@ export default function App() {
             </p>
           </div>
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? t('Switch to light theme') : t('Switch to dark theme')}
@@ -280,11 +281,11 @@ export default function App() {
             <Fingerprint className="size-4" />
             {passkey.address ? `${passkey.address.slice(0, 6)}...${passkey.address.slice(-4)}` : t('Passkey login')}
           </button>
+          <MobileAppModal />
           {!passkey.address && <ConnectKitButton />}
           <LanguageSwitcher />
         </div>
       </header>
-
       {!MARKET_ADDRESS && (
         <div
           className="glass mb-6 flex items-start gap-3 rounded-2xl p-4 text-sm"
@@ -390,7 +391,6 @@ export default function App() {
               {showHidden ? t('Stop showing hidden') : t('Show hidden ({n})', { n: hiddenState.hidden.size })}
             </button>
           )}
-
           <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('Filter markets')}>
             {FILTERS.map((f) => (
               <button
@@ -491,6 +491,17 @@ export default function App() {
       )}
 
       <Footer />
+      <MobileDock
+        activeFilter={filter}
+        myBetsCount={filterCounts.mine}
+        hasPasskey={!!passkey.address}
+        onSelectFilter={(next) => {
+          setView('market')
+          setFilter(next)
+        }}
+        onCreate={() => setCreating(true)}
+        onOpenPasskey={() => setPasskeyOpen(true)}
+      />
 
       <NetworkSheet open={setupOpen} onClose={() => setSetupOpen(false)} />
       <PasskeySheet open={passkeyOpen} onClose={() => setPasskeyOpen(false)} />
