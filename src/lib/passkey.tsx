@@ -16,8 +16,8 @@ import {
   toWebAuthnCredential,
 } from '@circle-fin/modular-wallets-core'
 
-const clientKey = import.meta.env.VITE_CLIENT_KEY as string | undefined
-const clientUrl = import.meta.env.VITE_CLIENT_URL as string | undefined
+const clientKey = (import.meta.env.VITE_CLIENT_KEY as string | undefined)?.trim()
+const clientUrl = (import.meta.env.VITE_CLIENT_URL as string | undefined)?.trim().replace(/\/+$/, '')
 const STORAGE_KEY = 'arc-market-passkey'
 
 /** True once a Circle client key is set in .env (see README). */
@@ -69,14 +69,14 @@ function readStored(): P256Credential | null {
 /** Friendly text for the errors a passkey flow can throw. */
 export function describePasskeyError(error: unknown): string | null {
   const name = (error as { name?: string })?.name
-  const message = error instanceof Error ? error.message : ''
+  const message = error instanceof Error ? error.message : String(error ?? '')
   if (name === 'NotAllowedError') return null
   if (name === 'SecurityError') return tr('This site is not registered for passkeys in Circle Console yet.')
   if (name === 'InvalidStateError') return tr('A passkey already exists on this device. Use Sign in instead.')
   if (message.includes('401') || message.toLowerCase().includes('invalid credentials')) {
     return tr('Circle rejected the client key for this domain. Check the Allowed Domain in Circle Console.')
   }
-  return tr('Passkey sign in failed. Please try again.')
+  return `Passkey failed [${name || 'Error'}: ${message || 'Unknown error'}]`
 }
 
 export function PasskeyProvider({ children }: { children: ReactNode }) {
