@@ -1,5 +1,5 @@
 import { ExternalLink, Flag, Loader2, ShieldCheck } from 'lucide-react'
-import { localeTag, useI18n } from '@/lib/i18n'
+import { localeTag, useI18n, type Lang } from '@/lib/i18n'
 import { evidenceLinks, useEvidence, type EvidenceData } from '@/lib/evidence'
 import { formatCompactUsd, formatUsdPrice } from '@/lib/marketData'
 
@@ -9,6 +9,24 @@ interface EvidencePanelProps {
   ready: boolean
   /** What the contract says, so the page can show whether it matches the source. */
   onchain: { proposedOrFinal: boolean; yesWins: boolean }
+}
+
+const VERIFIED_OUTCOME: Record<Lang, { yes: string; no: string }> = {
+  en: { yes: 'Verified outcome: YES.', no: 'Verified outcome: NO.' },
+  pt: { yes: 'Resultado confirmado pelos dados: SIM.', no: 'Resultado confirmado pelos dados: NÃO.' },
+  es: { yes: 'Resultado confirmado por los datos: SÍ.', no: 'Resultado confirmado por los datos: NO.' },
+  fr: { yes: 'Résultat confirmé par les données : OUI.', no: 'Résultat confirmé par les données : NON.' },
+  it: { yes: 'Risultato confermato dai dati: SÌ.', no: 'Risultato confermato dai dati: NO.' },
+  el: { yes: 'Επιβεβαιωμένο αποτέλεσμα από τα δεδομένα: ΝΑΙ.', no: 'Επιβεβαιωμένο αποτέλεσμα από τα δεδομένα: ΟΧΙ.' },
+  tr: { yes: 'Verilerle doğrulanan sonuç: EVET.', no: 'Verilerle doğrulanan sonuç: HAYIR.' },
+  ar: { yes: 'النتيجة المؤكدة من البيانات: نعم.', no: 'النتيجة المؤكدة من البيانات: لا.' },
+  ur: { yes: 'ڈیٹا سے تصدیق شدہ نتیجہ: ہاں۔', no: 'ڈیٹا سے تصدیق شدہ نتیجہ: نہیں۔' },
+  sw: { yes: 'Matokeo yaliyothibitishwa na data: NDIYO.', no: 'Matokeo yaliyothibitishwa na data: HAPANA.' },
+  zh: { yes: '数据确认结果：是 (YES)。', no: '数据确认结果：否 (NO)。' },
+  ko: { yes: '데이터로 확인된 결과: 예 (YES).', no: '데이터로 확인된 결과: 아니요 (NO).' },
+  hi: { yes: 'डेटा द्वारा पुष्टि किया गया परिणाम: हाँ।', no: 'डेटा द्वारा पुष्टि किया गया परिणाम: नहीं।' },
+  bn: { yes: 'তথ্য দ্বারা নিশ্চিত ফলাফল: হ্যাঁ।', no: 'তথ্য দ্বারা নিশ্চিত ফলাফল: না।' },
+  vi: { yes: 'Kết quả được xác nhận từ dữ liệu: CÓ.', no: 'Kết quả được xác nhận từ dữ liệu: KHÔNG.' },
 }
 
 function priceText(value: number, quote: string): string {
@@ -24,6 +42,7 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
   const { rule, data, isLoading } = useEvidence(description, ready)
   if (!rule || !ready) return null
 
+  const outcomeCopy = VERIFIED_OUTCOME[lang] ?? VERIFIED_OUTCOME.en
   const day = (unix: number) =>
     new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(unix * 1000))
   const links = evidenceLinks(rule)
@@ -79,8 +98,8 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
               {line}
             </p>
           ))}
-          <p className="font-semibold" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}>
-            {data.yesWins ? t('The data suggests YES.') : t('The data suggests NO.')}
+          <p className="font-bold" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}>
+            {data.yesWins ? outcomeCopy.yes : outcomeCopy.no}
           </p>
           {onchain.proposedOrFinal && (
             <p className="text-xs font-semibold" style={{ color: data.yesWins === onchain.yesWins ? 'var(--success)' : 'var(--danger)' }}>
