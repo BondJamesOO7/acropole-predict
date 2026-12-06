@@ -1,7 +1,9 @@
 import { ArrowRight, Moon, Sun } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { AppLogo } from './AppLogo'
 import { TrustStrip } from './TrustStrip'
 import { LanguageSwitcher } from './LanguageSwitcher'
+import { MobileAppModal } from './MobileAppModal'
 import { useTheme } from '../lib/theme'
 import { useI18n } from '../lib/i18n'
 
@@ -26,10 +28,16 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         >
           {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
         </button>
+        <MobileAppModal />
         <LanguageSwitcher />
       </div>
 
-      <main className="my-auto flex flex-col items-center py-8 text-center">
+      <motion.main
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="my-auto flex flex-col items-center py-8 text-center"
+      >
         <div className="mb-4 flex flex-col items-center">
           <AppLogo className="mb-4 size-28 drop-shadow-md sm:size-32" />
 
@@ -79,7 +87,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           <span>Enter</span>
           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
         </button>
-      </main>
+      </motion.main>
 
       <footer className="text-center text-xs" style={{ color: 'var(--subtle)' }}>
         Non-custodial USDC prediction markets enforced by code · Arc Network
