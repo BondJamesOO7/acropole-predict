@@ -26,7 +26,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-between px-4 py-3 sm:px-8 sm:py-4">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-[1400px] flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
       {entering && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-300"
@@ -90,12 +90,12 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: entering ? 0 : 1, y: 0, scale: entering ? 0.97 : 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="my-auto flex flex-col items-center py-1 text-center"
+        className="my-auto flex w-full flex-col items-center py-1 text-center"
       >
         <AppLogo className="mb-1 size-24 drop-shadow-md sm:size-28" />
 
-        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
-          <div className="order-2 flex justify-center lg:order-1">
+        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
+          <div className="order-2 flex justify-center lg:order-1 lg:justify-start">
             <MobileAppModal platform="android" variant="showcase" />
           </div>
 
@@ -132,12 +132,12 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
             </p>
           </div>
 
-          <div className="order-3 flex justify-center">
+          <div className="order-3 flex justify-center lg:justify-end">
             <MobileAppModal platform="ios" variant="showcase" />
           </div>
         </div>
 
-        <div className="relative z-20 mt-4 w-full text-left">
+        <div className="relative z-20 mx-auto mt-4 w-full max-w-6xl text-left">
           <TrustStrip />
         </div>
 
@@ -145,10 +145,10 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           type="button"
           onClick={handleStart}
           disabled={entering}
-          className="btn-primary group relative z-30 mt-5 inline-flex min-h-13 items-center gap-3 rounded-full px-12 text-base font-bold uppercase tracking-[0.16em] shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70"
+          className="btn-primary group relative z-30 mt-5 inline-flex min-h-16 items-center gap-3.5 rounded-full px-16 text-lg font-extrabold uppercase tracking-[0.22em] shadow-xl transition-all hover:scale-[1.03] active:scale-[0.98] disabled:opacity-70"
         >
           <span>{t('Enter')}</span>
-          <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
+          <ArrowRight className="size-6 transition-transform group-hover:translate-x-1.5" />
         </button>
       </motion.main>
 
