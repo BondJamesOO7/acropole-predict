@@ -26,7 +26,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-[1400px] flex-col justify-between px-4 py-3 sm:px-6 sm:py-4">
+    <div className="relative mx-auto flex min-h-dvh w-full max-w-none flex-col justify-between px-4 py-3 sm:px-8 lg:px-12 sm:py-4">
       {entering && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-300"
@@ -94,7 +94,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
       >
         <AppLogo className="mb-1 size-24 drop-shadow-md sm:size-28" />
 
-        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
+        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
           <div className="order-2 flex justify-center lg:order-1 lg:justify-start">
             <MobileAppModal platform="android" variant="showcase" />
           </div>
@@ -137,7 +137,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           </div>
         </div>
 
-        <div className="relative z-20 mx-auto mt-4 w-full max-w-6xl text-left">
+        <div className="relative z-20 mt-4 w-full text-left">
           <TrustStrip />
         </div>
 
