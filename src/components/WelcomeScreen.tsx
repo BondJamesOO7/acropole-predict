@@ -26,7 +26,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-dvh max-w-5xl flex-col justify-between px-4 py-8">
+    <div className="relative mx-auto flex min-h-dvh max-w-6xl flex-col justify-between px-4 py-3 sm:px-8 sm:py-4">
       {entering && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center px-6 text-center backdrop-blur-xl transition-opacity duration-300"
@@ -72,7 +72,7 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         </div>
       )}
 
-      <div className="flex items-center justify-end gap-2">
+      <header className="relative z-30 flex items-center justify-end gap-2">
         <button
           type="button"
           onClick={toggleTheme}
@@ -83,52 +83,61 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         >
           {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}
         </button>
-        <MobileAppModal />
         <LanguageSwitcher />
-      </div>
+      </header>
 
       <motion.main
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: entering ? 0 : 1, y: 0, scale: entering ? 0.97 : 1 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-        className="my-auto flex flex-col items-center py-8 text-center"
+        className="my-auto flex flex-col items-center py-1 text-center"
       >
-        <div className="mb-4 flex flex-col items-center">
-          <AppLogo className="mb-4 size-28 drop-shadow-md sm:size-32" />
+        <AppLogo className="mb-1 size-24 drop-shadow-md sm:size-28" />
 
-          <svg
-            viewBox="0 0 360 28"
-            aria-hidden="true"
-            className="mb-1 w-64 opacity-80 sm:w-80"
-            style={{ color: 'var(--accent)' }}
-          >
-            <polygon points="180,3 352,21 8,21" fill="none" stroke="currentColor" strokeWidth="1.6" />
-            <line x1="4" y1="25" x2="356" y2="25" stroke="currentColor" strokeWidth="2" />
-          </svg>
-
-          <h1
-            className="display select-none text-5xl font-extrabold uppercase tracking-[0.14em] sm:text-7xl"
-            style={{
-              color: 'var(--ink)',
-              textShadow: '0 1px 0 rgba(255,255,255,0.32), 0 4px 14px rgba(0,0,0,0.2)',
-            }}
-          >
-            Acropole
-          </h1>
-
-          <div className="mt-2 flex w-64 items-center justify-between px-2 opacity-65 sm:w-80" style={{ color: 'var(--accent)' }}>
-            {Array.from({ length: 7 }).map((_, i) => (
-              <span key={i} className="h-2.5 w-1.5 rounded-t-sm bg-current" />
-            ))}
+        <div className="grid w-full grid-cols-1 items-center gap-4 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
+          <div className="order-2 flex justify-center lg:order-1">
+            <MobileAppModal platform="android" variant="showcase" />
           </div>
-          <div className="h-[2px] w-72 opacity-75 sm:w-96" style={{ background: 'var(--accent)' }} />
+
+          <div className="order-1 flex flex-col items-center text-center lg:order-2">
+            <svg
+              viewBox="0 0 360 28"
+              aria-hidden="true"
+              className="mb-1 w-60 opacity-80 sm:w-72"
+              style={{ color: 'var(--accent)' }}
+            >
+              <polygon points="180,3 352,21 8,21" fill="none" stroke="currentColor" strokeWidth="1.6" />
+              <line x1="4" y1="25" x2="356" y2="25" stroke="currentColor" strokeWidth="2" />
+            </svg>
+
+            <h1
+              className="display select-none text-5xl font-extrabold uppercase tracking-[0.14em] sm:text-7xl"
+              style={{
+                color: 'var(--ink)',
+                textShadow: '0 1px 0 rgba(255,255,255,0.32), 0 4px 14px rgba(0,0,0,0.2)',
+              }}
+            >
+              Acropole
+            </h1>
+
+            <div className="mt-2 flex w-60 items-center justify-between px-2 opacity-65 sm:w-72" style={{ color: 'var(--accent)' }}>
+              {Array.from({ length: 7 }).map((_, i) => (
+                <span key={i} className="h-2.5 w-1.5 rounded-t-sm bg-current" />
+              ))}
+            </div>
+            <div className="h-[2px] w-64 opacity-75 sm:w-80" style={{ background: 'var(--accent)' }} />
+
+            <p className="mt-3.5 max-w-xl text-sm leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
+              {t("Bet USDC on YES or NO. Winners share the losing side's pool.")}
+            </p>
+          </div>
+
+          <div className="order-3 flex justify-center">
+            <MobileAppModal platform="ios" variant="showcase" />
+          </div>
         </div>
 
-        <p className="mt-4 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: 'var(--muted)' }}>
-          {t("Bet USDC on YES or NO. Winners share the losing side's pool.")}
-        </p>
-
-        <div className="mt-8 w-full text-left">
+        <div className="relative z-20 mt-4 w-full text-left">
           <TrustStrip />
         </div>
 
@@ -136,14 +145,14 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
           type="button"
           onClick={handleStart}
           disabled={entering}
-          className="btn-primary group mt-8 inline-flex min-h-14 items-center gap-3 rounded-full px-10 text-base font-bold uppercase tracking-[0.16em] shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70"
+          className="btn-primary group relative z-30 mt-5 inline-flex min-h-13 items-center gap-3 rounded-full px-12 text-base font-bold uppercase tracking-[0.16em] shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] disabled:opacity-70"
         >
           <span>{t('Enter')}</span>
           <ArrowRight className="size-5 transition-transform group-hover:translate-x-1" />
         </button>
       </motion.main>
 
-      <footer className="text-center text-xs" style={{ color: 'var(--subtle)' }}>
+      <footer className="pt-2 text-center text-xs" style={{ color: 'var(--subtle)' }}>
         Non-custodial USDC prediction markets enforced by code · Arc Network
       </footer>
     </div>
