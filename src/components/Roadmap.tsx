@@ -48,7 +48,7 @@ const PHASES: Phase[] = [
       },
       {
         title: T('Passkey wallets with Circle Modular Wallets'),
-        detail: T('Sign in with a fingerprint or face, no extension and no gas fees. Needs a Circle client key to switch on.'),
+        detail: T('Sign in with a fingerprint or face, no extension and no gas fees.'),
         status: 'live',
       },
       {
