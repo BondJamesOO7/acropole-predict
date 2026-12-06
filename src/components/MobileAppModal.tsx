@@ -8,7 +8,9 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 interface MobileCopy {
-  button: string
+  buttonBoth: string
+  buttonAndroid: string
+  buttonIos: string
   title: string
   subtitle: string
   copy: string
@@ -22,7 +24,9 @@ interface MobileCopy {
 
 const MOBILE_COPY: Record<Lang, MobileCopy> = {
   en: {
-    button: 'Mobile',
+    buttonBoth: 'iPhone & Android',
+    buttonAndroid: 'Download for Android',
+    buttonIos: 'Download for iPhone',
     title: 'Acropole Mobile App',
     subtitle: 'Scan to open & install on iPhone or Android (Passkey ready)',
     copy: 'Copy',
@@ -34,7 +38,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Tap menu ⋮ -> Install app or Add to Home screen.',
   },
   pt: {
-    button: 'Celular',
+    buttonBoth: 'iPhone e Android',
+    buttonAndroid: 'Baixe para Android',
+    buttonIos: 'Baixe para iPhone',
     title: 'Acropole no Celular',
     subtitle: 'Aponte a câmera para abrir e instalar no iPhone ou Android (com Passkey)',
     copy: 'Copiar',
@@ -46,7 +52,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Toque no menu ⋮ -> Instalar app ou Adicionar à tela inicial.',
   },
   es: {
-    button: 'Móvil',
+    buttonBoth: 'iPhone y Android',
+    buttonAndroid: 'Descarga para Android',
+    buttonIos: 'Descarga para iPhone',
     title: 'Acropole en tu Móvil',
     subtitle: 'Escanea para abrir e instalar en iPhone o Android (con Passkey)',
     copy: 'Copiar',
@@ -58,7 +66,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Toca menú ⋮ -> Instalar app o Añadir a pantalla de inicio.',
   },
   fr: {
-    button: 'Mobile',
+    buttonBoth: 'iPhone et Android',
+    buttonAndroid: 'Télécharger pour Android',
+    buttonIos: 'Télécharger pour iPhone',
     title: 'Application Mobile Acropole',
     subtitle: 'Scannez pour ouvrir et installer sur iPhone ou Android (Passkey)',
     copy: 'Copier',
@@ -70,7 +80,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Appuyez sur menu ⋮ -> Installer l’application.',
   },
   it: {
-    button: 'Mobile',
+    buttonBoth: 'iPhone e Android',
+    buttonAndroid: 'Scarica per Android',
+    buttonIos: 'Scarica per iPhone',
     title: 'App Mobile Acropole',
     subtitle: 'Scansiona per aprire e installare su iPhone o Android (Passkey)',
     copy: 'Copia',
@@ -82,7 +94,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Tocca menu ⋮ -> Installa app o Aggiungi a schermata Home.',
   },
   el: {
-    button: 'Κινητό',
+    buttonBoth: 'iPhone & Android',
+    buttonAndroid: 'Λήψη για Android',
+    buttonIos: 'Λήψη για iPhone',
     title: 'Εφαρμογή Acropole',
     subtitle: 'Σαρώστε για άνοιγμα & εγκατάσταση σε iPhone ή Android (Passkey)',
     copy: 'Αντιγραφή',
@@ -94,7 +108,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Πατήστε μενού ⋮ -> Εγκατάσταση εφαρμογής.',
   },
   tr: {
-    button: 'Mobil',
+    buttonBoth: 'iPhone & Android',
+    buttonAndroid: 'Android için İndir',
+    buttonIos: 'iPhone için İndir',
     title: 'Acropole Mobil Uygulama',
     subtitle: 'iPhone veya Android’de açmak ve yüklemek için tarayın (Passkey)',
     copy: 'Kopyala',
@@ -106,7 +122,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Menü ⋮ -> Uygulamayı yükle seçeneğine dokunun.',
   },
   ar: {
-    button: 'الجوال',
+    buttonBoth: 'iPhone و Android',
+    buttonAndroid: 'تنزيل لنظام Android',
+    buttonIos: 'تنزيل لأجهزة iPhone',
     title: 'تطبيق Acropole للجوال',
     subtitle: 'امسح الرمز للفتح والتثبيت على iPhone أو Android (يدعم Passkey)',
     copy: 'نسخ',
@@ -117,9 +135,10 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidTitle: 'Android (Chrome)',
     androidDesc: 'اضغط القائمة ⋮ -> تثبيت التطبيق.',
   },
-
   ur: {
-    button: 'موبائل',
+    buttonBoth: 'iPhone اور Android',
+    buttonAndroid: 'Android کے لیے ڈاؤن لوڈ کریں',
+    buttonIos: 'iPhone کے لیے ڈاؤن لوڈ کریں',
     title: 'Acropole موبائل ایپ',
     subtitle: 'iPhone یا Android پر کھولنے اور انسٹال کرنے کے لیے اسکین کریں',
     copy: 'کاپی',
@@ -131,7 +150,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'مینو ⋮ -> ایپ انسٹال کریں پر ٹیپ کریں۔',
   },
   sw: {
-    button: 'Simu',
+    buttonBoth: 'iPhone na Android',
+    buttonAndroid: 'Pakua kwa Android',
+    buttonIos: 'Pakua kwa iPhone',
     title: 'Programu ya Simu ya Acropole',
     subtitle: 'Changanua ili kufungua na kusakinisha kwenye iPhone au Android',
     copy: 'Nakili',
@@ -143,7 +164,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Gusa menyu ⋮ -> Sakinisha programu.',
   },
   zh: {
-    button: '手机版',
+    buttonBoth: 'iPhone & Android',
+    buttonAndroid: '下载 Android 版',
+    buttonIos: '下载 iPhone 版',
     title: 'Acropole 手机应用',
     subtitle: '扫码在 iPhone 或 Android 上打开并安装（支持 Passkey）',
     copy: '复制',
@@ -155,7 +178,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: '点击菜单 ⋮ -> 安装应用或添加到主屏幕。',
   },
   ko: {
-    button: '모바일',
+    buttonBoth: 'iPhone & Android',
+    buttonAndroid: 'Android용 다운로드',
+    buttonIos: 'iPhone용 다운로드',
     title: 'Acropole 모바일 앱',
     subtitle: '스캔하여 iPhone 또는 Android에서 열고 설치하세요 (Passkey 지원)',
     copy: '복사',
@@ -167,7 +192,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: '메뉴 ⋮ -> 앱 설치를 누르세요.',
   },
   hi: {
-    button: 'मोबाइल',
+    buttonBoth: 'iPhone और Android',
+    buttonAndroid: 'Android के लिए डाउनलोड करें',
+    buttonIos: 'iPhone के लिए डाउनलोड करें',
     title: 'Acropole मोबाइल ऐप',
     subtitle: 'iPhone या Android पर खोलने और इंस्टॉल करने के लिए स्कैन करें',
     copy: 'कॉपी',
@@ -179,7 +206,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'मेनू ⋮ -> ऐप इंस्टॉल करें पर टैप करें।',
   },
   bn: {
-    button: 'মোবাইল',
+    buttonBoth: 'iPhone ও Android',
+    buttonAndroid: 'Android-এর জন্য ডাউনলোড করুন',
+    buttonIos: 'iPhone-এর জন্য ডাউনলোড করুন',
     title: 'Acropole মোবাইল অ্যাপ',
     subtitle: 'iPhone বা Android-এ খুলতে এবং ইনস্টল করতে স্ক্যান করুন',
     copy: 'কপি',
@@ -191,7 +220,9 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'মেনু ⋮ -> অ্যাপ ইনস্টল করুন ট্যাপ করুন।',
   },
   vi: {
-    button: 'Di động',
+    buttonBoth: 'iPhone & Android',
+    buttonAndroid: 'Tải cho Android',
+    buttonIos: 'Tải cho iPhone',
     title: 'Ứng dụng Di động Acropole',
     subtitle: 'Quét để mở và cài đặt trên iPhone hoặc Android (hỗ trợ Passkey)',
     copy: 'Sao chép',
@@ -203,8 +234,100 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Nhấn menu ⋮ -> Cài đặt ứng dụng.',
   },
 }
+function CutoutPhoneImage({ src, alt, side }: { src: string; alt: string; side: 'android' | 'ios' }) {
+  const [cleanSrc, setCleanSrc] = useState<string>(src)
 
-export function MobileAppModal() {
+  useEffect(() => {
+    let active = true
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => {
+      try {
+        const w = img.naturalWidth
+        const h = img.naturalHeight
+        const canvas = document.createElement('canvas')
+        canvas.width = w
+        canvas.height = h
+        const ctx = canvas.getContext('2d')
+        if (!ctx) return
+        ctx.drawImage(img, 0, 0)
+        const imgData = ctx.getImageData(0, 0, w, h)
+        const d = imgData.data
+        const visited = new Uint8Array(w * h)
+        const queue = new Int32Array(w * h)
+        let head = 0
+        let tail = 0
+
+        const isBg = (idx: number) => {
+          const p = idx * 4
+          const r = d[p]
+          const g = d[p + 1]
+          const b = d[p + 2]
+          const max = Math.max(r, g, b)
+          const min = Math.min(r, g, b)
+          return min > 212 && max - min < 18
+        }
+
+        const push = (x: number, y: number) => {
+          if (x < 0 || y < 0 || x >= w || y >= h) return
+          const idx = y * w + x
+          if (visited[idx] || !isBg(idx)) return
+          visited[idx] = 1
+          queue[tail++] = idx
+        }
+
+        for (let x = 0; x < w; x++) {
+          push(x, 0)
+          push(x, h - 1)
+        }
+        for (let y = 0; y < h; y++) {
+          push(0, y)
+          push(w - 1, y)
+        }
+
+        while (head < tail) {
+          const idx = queue[head++]
+          d[idx * 4 + 3] = 0
+          const x = idx % w
+          const y = (idx - x) / w
+          push(x - 1, y)
+          push(x + 1, y)
+          push(x, y - 1)
+          push(x, y + 1)
+        }
+
+        ctx.putImageData(imgData, 0, 0)
+        if (active) setCleanSrc(canvas.toDataURL('image/png'))
+      } catch {
+        if (active) setCleanSrc(src)
+      }
+    }
+    img.src = src
+    return () => {
+      active = false
+    }
+  }, [src])
+
+  return (
+    <div style={{ perspective: '900px' }}>
+      <img
+        src={cleanSrc}
+        alt={alt}
+        style={{
+          transform: side === 'android' ? 'rotateY(14deg) rotateZ(-1.5deg)' : 'rotateY(-14deg) rotateZ(1.5deg)',
+        }}
+        className="h-72 w-auto object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.04] lg:h-80"
+      />
+    </div>
+  )
+}
+
+interface MobileAppModalProps {
+  platform?: 'android' | 'ios'
+  variant?: 'pill' | 'showcase'
+}
+
+export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalProps) {
   const { lang } = useI18n()
   const copy = MOBILE_COPY[lang] ?? MOBILE_COPY.en
   const [open, setOpen] = useState(false)
@@ -223,7 +346,6 @@ export function MobileAppModal() {
     window.addEventListener('beforeinstallprompt', handler)
     return () => window.removeEventListener('beforeinstallprompt', handler)
   }, [])
-
   const handleInstallAndroid = async () => {
     if (!deferredPrompt) return
     await deferredPrompt.prompt()
@@ -239,18 +361,54 @@ export function MobileAppModal() {
     } catch {}
   }
 
+  const buttonLabel =
+    platform === 'android' ? copy.buttonAndroid : platform === 'ios' ? copy.buttonIos : copy.buttonBoth
+
+  const deviceImage = platform === 'ios' ? '/Iphone.png' : '/Android.png'
+
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        aria-label={copy.title}
-        className="glass flex min-h-11 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
-        style={{ color: 'var(--ink)' }}
-      >
-        <Smartphone className="size-4" style={{ color: 'var(--accent)' }} />
-        <span>{copy.button}</span>
-      </button>
+      {variant === 'showcase' ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={buttonLabel}
+          title={buttonLabel}
+          className="group relative flex flex-col items-center gap-2 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1.5 active:scale-95"
+        >
+          <span
+            className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide shadow-sm transition-colors group-hover:border-[var(--accent)]"
+            style={{ color: 'var(--ink)' }}
+          >
+            <Download className="size-3.5" style={{ color: 'var(--accent)' }} />
+            <span>{buttonLabel}</span>
+          </span>
+
+          <div className="relative">
+            <div
+              className="pointer-events-none absolute inset-6 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
+              style={{ background: 'var(--accent)' }}
+            />
+            <CutoutPhoneImage
+              src={deviceImage}
+              alt={buttonLabel}
+              side={platform === 'ios' ? 'ios' : 'android'}
+            />
+          </div>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={buttonLabel}
+          title={buttonLabel}
+          className="glass flex min-h-11 items-center gap-2 rounded-full px-3.5 text-xs font-semibold transition-all hover:bg-[var(--hover)] active:scale-95 sm:text-sm"
+          style={{ color: 'var(--ink)' }}
+        >
+          <Smartphone className="size-4 shrink-0" style={{ color: 'var(--accent)' }} />
+          <span>{buttonLabel}</span>
+        </button>
+      )}
 
       {open && (
         <div
@@ -258,7 +416,7 @@ export function MobileAppModal() {
           onClick={() => setOpen(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-3xl p-6 shadow-2xl"
+            className="relative w-full max-w-md rounded-3xl p-6 text-left shadow-2xl"
             style={{ background: 'var(--sheet-bg)', color: 'var(--ink)', border: '1px solid var(--border-strong)' }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -291,13 +449,7 @@ export function MobileAppModal() {
 
             <div className="mt-5 flex flex-col items-center">
               <div className="rounded-2xl bg-white p-2.5 shadow-md" style={{ border: '1px solid var(--border)' }}>
-                <img
-                  src={qrUrl}
-                  alt={copy.title}
-                  width={188}
-                  height={188}
-                  className="block rounded-xl"
-                />
+                <img src={qrUrl} alt={copy.title} width={188} height={188} className="block rounded-xl" />
               </div>
 
               <div
@@ -319,7 +471,7 @@ export function MobileAppModal() {
               </div>
             </div>
 
-            {deferredPrompt && (
+            {deferredPrompt && platform !== 'ios' && (
               <button
                 type="button"
                 onClick={() => void handleInstallAndroid()}
@@ -331,7 +483,13 @@ export function MobileAppModal() {
             )}
 
             <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-              <div className="rounded-2xl p-3 text-xs" style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}>
+              <div
+                className="rounded-2xl p-3 text-xs"
+                style={{
+                  background: 'var(--surface-strong)',
+                  border: platform === 'ios' ? '1px solid var(--accent)' : '1px solid var(--border)',
+                }}
+              >
                 <p className="font-bold" style={{ color: 'var(--ink)' }}>
                   {copy.iosTitle}
                 </p>
@@ -340,7 +498,13 @@ export function MobileAppModal() {
                   {copy.iosDesc}
                 </p>
               </div>
-              <div className="rounded-2xl p-3 text-xs" style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)' }}>
+              <div
+                className="rounded-2xl p-3 text-xs"
+                style={{
+                  background: 'var(--surface-strong)',
+                  border: platform === 'android' ? '1px solid var(--accent)' : '1px solid var(--border)',
+                }}
+              >
                 <p className="font-bold" style={{ color: 'var(--ink)' }}>
                   {copy.androidTitle}
                 </p>
@@ -355,4 +519,3 @@ export function MobileAppModal() {
     </>
   )
 }
-
