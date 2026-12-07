@@ -312,7 +312,7 @@ function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
     <img
       src={cleanSrc}
       alt={alt}
-      className="h-72 w-auto object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.04] lg:h-80"
+      className="h-80 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] lg:h-[360px]"
     />
   )
 }
@@ -372,20 +372,14 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
           className="group relative flex flex-col items-center gap-2 bg-transparent p-1 transition-transform duration-300 hover:-translate-y-1.5 active:scale-95"
         >
           <span
-            className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide shadow-sm transition-colors group-hover:border-[var(--accent)]"
+            className="glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold tracking-wide transition-colors group-hover:border-[var(--accent)]"
             style={{ color: 'var(--ink)' }}
           >
             <Download className="size-3.5" style={{ color: 'var(--accent)' }} />
             <span>{buttonLabel}</span>
           </span>
 
-          <div className="relative">
-            <div
-              className="pointer-events-none absolute inset-6 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
-              style={{ background: 'var(--accent)' }}
-            />
-            <CutoutPhoneImage src={deviceImage} alt={buttonLabel} />
-          </div>
+          <CutoutPhoneImage src={deviceImage} alt={buttonLabel} />
         </button>
       ) : (
         <button
