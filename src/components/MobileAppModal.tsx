@@ -265,7 +265,7 @@ function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
           const b = d[p + 2]
           const max = Math.max(r, g, b)
           const min = Math.min(r, g, b)
-          return min > 218 && max - min < 16
+          return min > 165 && max - min < 20
         }
 
         const push = (x: number, y: number) => {
@@ -312,7 +312,7 @@ function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
     <img
       src={cleanSrc}
       alt={alt}
-      className="h-80 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] lg:h-[360px]"
+      className="h-80 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] lg:h-[370px]"
     />
   )
 }
