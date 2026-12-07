@@ -51,9 +51,14 @@ function parseMeta(raw: string) {
 
 export default async function handler(req: Req, res: Res) {
   res.setHeader('Cache-Control', 'no-store')
-  const pk = normalizePrivateKey(process.env.ORACLE_PRIVATE_KEY || process.env.PRIVATE_KEY || process.env.RESOLVER_PRIVATE_KEY)
+  const pk = normalizePrivateKey(
+    process.env.FAUCET_PRIVATE_KEY ||
+      process.env.ORACLE_PRIVATE_KEY ||
+      process.env.PRIVATE_KEY ||
+      process.env.RESOLVER_PRIVATE_KEY,
+  )
   if (!pk) {
-    return res.status(500).json({ ok: false, error: 'Missing ORACLE_PRIVATE_KEY on Vercel' })
+    return res.status(500).json({ ok: false, error: 'Missing FAUCET_PRIVATE_KEY on Vercel' })
   }
 
   const body = (typeof req.body === 'object' && req.body !== null ? req.body : {}) as {
