@@ -5,5 +5,11 @@
   "outputDirectory": "dist",
   "functions": {
     "api/*.ts": { "maxDuration": 15 }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/auto-resolve",
+      "schedule": "5 0 * * *"
+    }
+  ]
 }
