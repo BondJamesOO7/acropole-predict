@@ -234,7 +234,7 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Nhấn menu ⋮ -> Cài đặt ứng dụng.',
   },
 }
-function CutoutPhoneImage({ src, alt, side }: { src: string; alt: string; side: 'android' | 'ios' }) {
+function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
   const [cleanSrc, setCleanSrc] = useState<string>(src)
 
   useEffect(() => {
@@ -265,7 +265,7 @@ function CutoutPhoneImage({ src, alt, side }: { src: string; alt: string; side: 
           const b = d[p + 2]
           const max = Math.max(r, g, b)
           const min = Math.min(r, g, b)
-          return min > 212 && max - min < 18
+          return min > 218 && max - min < 16
         }
 
         const push = (x: number, y: number) => {
@@ -309,16 +309,11 @@ function CutoutPhoneImage({ src, alt, side }: { src: string; alt: string; side: 
   }, [src])
 
   return (
-    <div style={{ perspective: '900px' }}>
-      <img
-        src={cleanSrc}
-        alt={alt}
-        style={{
-          transform: side === 'android' ? 'rotateY(14deg) rotateZ(-1.5deg)' : 'rotateY(-14deg) rotateZ(1.5deg)',
-        }}
-        className="h-72 w-auto object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.04] lg:h-80"
-      />
-    </div>
+    <img
+      src={cleanSrc}
+      alt={alt}
+      className="h-72 w-auto object-contain drop-shadow-[0_24px_36px_rgba(0,0,0,0.55)] transition-transform duration-300 group-hover:scale-[1.04] lg:h-80"
+    />
   )
 }
 
@@ -364,7 +359,7 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
   const buttonLabel =
     platform === 'android' ? copy.buttonAndroid : platform === 'ios' ? copy.buttonIos : copy.buttonBoth
 
-  const deviceImage = platform === 'ios' ? '/Iphone.png' : '/Android.png'
+  const deviceImage = platform === 'ios' ? '/ACROPOLE%20IPHONE.jpg' : '/ANDROID%20ACROPOLE.jpg'
 
   return (
     <>
@@ -389,11 +384,7 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
               className="pointer-events-none absolute inset-6 rounded-full opacity-35 blur-2xl transition-opacity group-hover:opacity-65"
               style={{ background: 'var(--accent)' }}
             />
-            <CutoutPhoneImage
-              src={deviceImage}
-              alt={buttonLabel}
-              side={platform === 'ios' ? 'ios' : 'android'}
-            />
+            <CutoutPhoneImage src={deviceImage} alt={buttonLabel} />
           </div>
         </button>
       ) : (
