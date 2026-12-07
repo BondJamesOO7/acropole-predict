@@ -25,7 +25,7 @@ import {
   type MarketView,
 } from '@/lib/market'
 import { findDuplicate, fingerprintOf } from '@/lib/duplicates'
-import { DAILY_ASSETS, EQUITY_IDS, buildReferenceMarket, buildStockMarket, windowFor, type DailyAsset, type MarketWindow, type ReferenceMarket } from '@/lib/templates'
+import { DAILY_ASSETS, EQUITY_IDS, buildReferenceMarket, buildStockReference, windowFor, type DailyAsset, type MarketWindow, type ReferenceMarket } from '@/lib/templates'
 
 const MIN_LEAD_SECONDS = 120
 const SEEDS = ['0', '1', '2', '5']
@@ -95,31 +95,24 @@ function DailyBatchBody({
   const [wins] = useState<Record<string, MarketWindow>>(() =>
     Object.fromEntries(DAILY_ASSETS.map((a) => [a.id, windowFor(a.id, now, MIN_LEAD_SECONDS, MIN_BUFFER_HOURS)])),
   )
-  const [unselected, setUnselected] = useState<ReadonlySet<string>>(new Set(['ethbtc']))
+  // Crypto and Nvidia are ticked at first. The other stocks are one tick away.
+  const [unselected, setUnselected] = useState<ReadonlySet<string>>(new Set(['ethbtc', ...EQUITY_IDS.filter((id) => id !== 'nvda')]))
   const [states, setStates] = useState<Record<string, RowState>>({})
-  const [stockRefs, setStockRefs] = useState<Record<string, string>>({})
   const [seed, setSeed] = useState('1')
   const [running, setRunning] = useState(false)
 
   const references = useQueries({
     queries: DAILY_ASSETS.map((asset) => ({
       queryKey: ['daily-reference', asset.id, wins[asset.id].start],
-      queryFn: () => buildReferenceMarket(asset, wins[asset.id].start, wins[asset.id].end),
-      enabled: !isEquity(asset),
+      queryFn: () =>
+        isEquity(asset) ? buildStockReference(asset, wins[asset.id]) : buildReferenceMarket(asset, wins[asset.id].start, wins[asset.id].end),
       staleTime: Infinity,
       retry: 1,
     })),
   })
   const rows: Row[] = DAILY_ASSETS.map((asset, i) => {
     const q = references[i]
-    let built: ReferenceMarket | null | undefined
-    if (isEquity(asset)) {
-      // Stocks have no automatic price source here, so the previous close is typed by the creator.
-      const typed = Number((stockRefs[asset.id] ?? '').replace(',', '.'))
-      built = typed > 0 ? buildStockMarket(asset, wins[asset.id], typed) : null
-    } else {
-      built = q.isError ? null : q.data
-    }
+    const built: ReferenceMarket | null | undefined = q.isError ? null : q.data
     const existing = built ? findDuplicate(markets, fingerprintOf(built.title, built.rule, wins[asset.id].end)) : null
     return { asset, built, existing, selected: !unselected.has(asset.id) && !!built && !existing, state: states[asset.id] ?? 'waiting' }
   })
@@ -252,7 +245,7 @@ function DailyBatchBody({
   return (
       <div className="space-y-4">
         <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          {t('Each market asks if the price will close higher than the previous 00:00 UTC close. That close is written in the title.')}
+          {t('Each market asks if the price will close higher than the previous close (00:00 UTC for crypto, the Nasdaq close for stocks). That close is written in the title.')}
         </p>
 
         <ul className="space-y-2">
@@ -275,9 +268,7 @@ function DailyBatchBody({
                       ? r.asset.label
                       : r.built
                         ? r.built.title
-                        : isEquity(r.asset)
-                          ? `${r.asset.label}: ${t('Type the previous close (USD)')}`
-                          : t('Could not read the reference price. Try again in a moment.')}
+                        : `${r.asset.label}: ${t('Could not read the reference price. Try again in a moment.')}`}
                   </span>
                   {r.existing && (
                     <span className="mt-1 block text-xs font-semibold" style={{ color: 'var(--danger)' }}>
@@ -290,23 +281,6 @@ function DailyBatchBody({
                       close: fmtDate.format(new Date(wins[r.asset.id].closeTime * 1000)),
                     })}
                   </span>
-                  {isEquity(r.asset) && (
-                    <span className="mt-2 block">
-                      <input
-                        value={stockRefs[r.asset.id] ?? ''}
-                        inputMode="decimal"
-                        placeholder={t('Previous close (USD)')}
-                        aria-label={t('Previous close (USD)')}
-                        onClick={(e) => e.preventDefault()}
-                        onChange={(e) => setStockRefs((prev) => ({ ...prev, [r.asset.id]: e.target.value.replace(/[^0-9.,]/g, '') }))}
-                        className="glass-inner w-40 rounded-xl px-3 py-2 text-sm tabular-nums outline-none"
-                        style={{ color: 'var(--ink)' }}
-                      />
-                      <span className="mt-1 block text-xs" style={{ color: 'var(--subtle)' }}>
-                        {t('No automatic price source for stocks. You set the result from the official Nasdaq close.')}
-                      </span>
-                    </span>
-                  )}
                 </span>
                 <span className="shrink-0 pt-0.5" aria-hidden>
                   {r.built === undefined || r.state === 'creating' || r.state === 'seeding' ? (

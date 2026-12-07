@@ -234,7 +234,7 @@ const MOBILE_COPY: Record<Lang, MobileCopy> = {
     androidDesc: 'Nhấn menu ⋮ -> Cài đặt ứng dụng.',
   },
 }
-function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
+function CutoutPhoneImage({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const [cleanSrc, setCleanSrc] = useState<string>(src)
 
   useEffect(() => {
@@ -312,14 +312,14 @@ function CutoutPhoneImage({ src, alt }: { src: string; alt: string }) {
     <img
       src={cleanSrc}
       alt={alt}
-      className="h-80 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] lg:h-[370px]"
+      className={className ?? 'h-80 w-auto object-contain transition-transform duration-300 group-hover:scale-[1.03] lg:h-[370px]'}
     />
   )
 }
 
 interface MobileAppModalProps {
   platform?: 'android' | 'ios'
-  variant?: 'pill' | 'showcase'
+  variant?: 'pill' | 'showcase' | 'tile'
 }
 
 export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalProps) {
@@ -363,7 +363,27 @@ export function MobileAppModal({ platform, variant = 'pill' }: MobileAppModalPro
 
   return (
     <>
-      {variant === 'showcase' ? (
+      {variant === 'tile' ? (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label={buttonLabel}
+          className="group glass flex w-full flex-col items-center gap-4 rounded-3xl p-5 text-center transition-all duration-300 hover:-translate-y-1 hover:border-[var(--accent)] active:scale-[0.99]"
+        >
+          <CutoutPhoneImage
+            src={deviceImage}
+            alt={platform === 'ios' ? copy.iosTitle : copy.androidTitle}
+            className="h-60 w-auto object-contain drop-shadow-xl transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+          <span className="btn-primary inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold">
+            <Download className="size-4" />
+            {buttonLabel}
+          </span>
+          <span className="text-xs font-medium" style={{ color: 'var(--subtle)' }}>
+            {platform === 'ios' ? copy.iosTitle : copy.androidTitle}
+          </span>
+        </button>
+      ) : variant === 'showcase' ? (
         <button
           type="button"
           onClick={() => setOpen(true)}

@@ -46,7 +46,7 @@ export function BetSheet({ target, onClose, onDone, onViewBets }: BetSheetProps)
     <Sheet open={!!target} title={target?.isYes ? t('Bet YES') : t('Bet NO')} onClose={onClose}>
       {target && (
         <BetForm
-          key={`${target.market.id}-${target.isYes}`}
+          key={`${target.market.uid}-${target.isYes}`}
           target={target}
           onDone={onDone}
           onClose={onClose}

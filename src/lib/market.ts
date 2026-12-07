@@ -3,6 +3,9 @@ import { getUsdc, requireChain } from '@/onchain-facts'
 import { marketAbi } from './marketAbi'
 import { marketAbiV2 } from './marketAbiV2'
 import { T, tr } from './i18n'
+import { AUTO_RESOLVE_DELAY_SECONDS } from './resolveDelay'
+
+export { AUTO_RESOLVE_DELAY_SECONDS }
 
 export const ARC_CHAIN_ID = 5042002 as const
 export const ARC_CHAIN = requireChain(ARC_CHAIN_ID)
@@ -76,6 +79,78 @@ export function getStatus(m: MarketView, now: number): MarketStatus {
   if (m.proposed) return 'proposed'
   if (now < m.closeTime) return 'open'
   return 'awaiting'
+}
+
+/** What the person sees: Open, Closed (waiting for the result time), Resolving (the 2 minute wait), Resolved or Refund. */
+export type MarketPhase = 'open' | 'closed' | 'resolving' | 'resolved' | 'refund'
+
+/** When the result is due: the contract's result time, then the time written in the question, then the closing time. */
+export function resultTimeOf(m: Pick<MarketView, 'resultTime' | 'question' | 'closeTime'>): number {
+  return m.resultTime ?? parseQuestion(m.question).resultTime ?? m.closeTime
+}
+
+export function getPhase(m: MarketView, now: number): MarketPhase {
+  const status = getStatus(m, now)
+  if (status === 'refund') return 'refund'
+  // A recorded result counts as Resolved. A result that is still inside the correction window shows its remaining time.
+  if (status === 'resolved' || status === 'proposed') return 'resolved'
+  if (status === 'open') return 'open'
+  return now >= resultTimeOf(m) ? 'resolving' : 'closed'
+}
+
+/** Seconds left until the result is recorded automatically (result time plus 2 minutes). Never below zero. */
+export function autoResolveCountdown(m: MarketView, now: number): number {
+  return Math.max(0, resultTimeOf(m) + AUTO_RESOLVE_DELAY_SECONDS - now)
+}
+
+/** Minutes and seconds, for example 01:42. */
+export function formatMinSec(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds))
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+
+/** Whole dollars and cents of a USDC amount (6 decimals), rounded to the nearest cent. Example: 12500000n gives "12.50". */
+export function formatCents(raw: bigint): string {
+  const abs = raw < 0n ? -raw : raw
+  const cents = (abs + 5000n) / 10000n
+  const whole = (cents / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+  return `${whole}.${(cents % 100n).toString().padStart(2, '0')}`
+}
+
+export type ResultKind = 'won' | 'lost' | 'even' | 'refund'
+
+/** Half a cent in USDC units. A profit or loss smaller than this shows as $0.00, so it counts as break-even. */
+const HALF_CENT = 5000n
+
+/** Won, lost or break-even from the net profit. A net of zero (for example equal bets on both sides) is never "won". */
+export function kindOfNet(net: bigint): 'won' | 'lost' | 'even' {
+  if (net >= HALF_CENT) return 'won'
+  if (net <= -HALF_CENT) return 'lost'
+  return 'even'
+}
+
+export interface UserResult {
+  kind: ResultKind
+  /** Profit (positive) or loss (negative) of the whole position, in USDC units. Zero for even and refund. */
+  net: bigint
+  /** False while the result can still be corrected and payouts are not open yet. */
+  final: boolean
+}
+
+/** How the connected wallet did in this market. Null when it has no bet or the result is not recorded yet. */
+export function userResult(m: MarketView, now: number): UserResult | null {
+  const staked = m.yesStake + m.noStake
+  if (staked === 0n) return null
+  const status = getStatus(m, now)
+  if (status === 'refund') return { kind: 'refund', net: 0n, final: true }
+  if (status !== 'resolved' && status !== 'proposed') return null
+  const final = status === 'resolved'
+  const winningPool = m.yesWins ? m.totalYes : m.totalNo
+  if (winningPool === 0n) return { kind: 'refund', net: 0n, final }
+  const winningStake = m.yesWins ? m.yesStake : m.noStake
+  const returned = (winningStake * (m.totalYes + m.totalNo)) / winningPool
+  const net = returned - staked
+  return { kind: kindOfNet(net), net, final }
 }
 
 export function formatCountdown(seconds: number): string {
@@ -180,7 +255,12 @@ export const CATEGORY_LABELS: Record<Category, string> = {
 /** Written into every crypto market so the rule is public and permanent. */
 export const CRYPTO_SOURCE_POLICY = 'Resolved by the CoinGecko price. If CoinGecko is unavailable, the CoinMarketCap price is used.'
 
-export const NASDAQ_SOURCE_POLICY = 'Resolved by the official Nasdaq closing price of that trading day. The result is set by the market creator.'
+export const NASDAQ_SOURCE_POLICY = 'Resolved by the official Nasdaq closing price of that trading day (Yahoo Finance). The result is recorded automatically.'
+
+/** Wording of the first Nasdaq markets. Kept so those markets are still recognised. */
+const NASDAQ_SOURCE_POLICY_LEGACY = 'Resolved by the official Nasdaq closing price of that trading day. The result is set by the market creator.'
+
+export const FRED_SOURCE_POLICY = 'Resolved by the FRED data of the Federal Reserve Bank of St. Louis. The result is recorded automatically.'
 
 export const DEFILLAMA_SOURCE_POLICY = 'Resolved by the DefiLlama data for the Arc chain. If DefiLlama is unavailable, the result is set when it is back.'
 
@@ -193,6 +273,8 @@ export interface ParsedQuestion {
   /** True when the market carries the DefiLlama resolution policy. */
   defiLlamaSource: boolean
   nasdaqSource: boolean
+  /** True when the market carries the FRED (US CPI or Fed funds target) resolution policy. */
+  fredSource: boolean
   /** When the outcome is decided (unix seconds). Betting closes before this. Null on older markets. */
   resultTime: number | null
 }
@@ -216,7 +298,7 @@ export const MIN_BUFFER_HOURS = 2
 
 export function parseQuestion(raw: string): ParsedQuestion {
   const match = /^\[(Crypto|RWA|Economy|Sports|Politics|Arc Ecosystem|Other)\] ([^\n]*)(?:\n([\s\S]*))?$/.exec(raw)
-  if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, nasdaqSource: false, resultTime: null }
+  if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, nasdaqSource: false, fredSource: false, resultTime: null }
   let description = (match[3] ?? '').trim()
   let resultTime: number | null = null
   const rt = /(?:^|\n)Result time \(unix\): (\d{9,11})\s*$/.exec(description)
@@ -228,9 +310,12 @@ export function parseQuestion(raw: string): ParsedQuestion {
   if (coinGeckoSource) description = description.slice(0, -CRYPTO_SOURCE_POLICY.length).trim()
   const defiLlamaSource = description.endsWith(DEFILLAMA_SOURCE_POLICY)
   if (defiLlamaSource) description = description.slice(0, -DEFILLAMA_SOURCE_POLICY.length).trim()
-  const nasdaqSource = description.endsWith(NASDAQ_SOURCE_POLICY)
-  if (nasdaqSource) description = description.slice(0, -NASDAQ_SOURCE_POLICY.length).trim()
-  return { category: match[1] as Category, title: match[2], description, coinGeckoSource, defiLlamaSource, nasdaqSource, resultTime }
+  const nasdaqPolicy = [NASDAQ_SOURCE_POLICY, NASDAQ_SOURCE_POLICY_LEGACY].find((p) => description.endsWith(p))
+  const nasdaqSource = nasdaqPolicy !== undefined
+  if (nasdaqPolicy) description = description.slice(0, -nasdaqPolicy.length).trim()
+  const fredSource = description.endsWith(FRED_SOURCE_POLICY)
+  if (fredSource) description = description.slice(0, -FRED_SOURCE_POLICY.length).trim()
+  return { category: match[1] as Category, title: match[2], description, coinGeckoSource, defiLlamaSource, nasdaqSource, fredSource, resultTime }
 }
 
 /** The deployed contract takes no fee. */
@@ -243,7 +328,7 @@ export function formatSigned(raw: bigint, format: (abs: bigint) => string): stri
 
 /* ---------- My bets ---------- */
 
-export type BetStatus = 'open' | 'awaiting' | 'proposed' | 'won' | 'lost' | 'claimed' | 'refund'
+export type BetStatus = 'open' | 'awaiting' | 'won' | 'lost' | 'claimed' | 'refund'
 type Outcome = 'pending' | 'win' | 'loss' | 'refund'
 
 export interface BetRow {
@@ -257,6 +342,13 @@ export interface BetRow {
   payout: bigint
   /** Show the Claim button on this row. */
   claimable: boolean
+  phase: MarketPhase
+  /** The result is recorded but can still be corrected, so payouts are not open yet. */
+  provisional: boolean
+  /** Profit (positive) or loss (negative) of this bet once the result is recorded, otherwise null. */
+  net: bigint | null
+  /** The wallet holds YES and NO in this market, so one side wins while the other loses. */
+  hedged: boolean
 }
 
 export function buildBetRows(markets: MarketView[], now: number): BetRow[] {
@@ -264,6 +356,7 @@ export function buildBetRows(markets: MarketView[], now: number): BetRow[] {
   for (const m of markets) {
     const total = m.totalYes + m.totalNo
     const base = getStatus(m, now)
+    const phase = getPhase(m, now)
     let refundClaimShown = false
     for (const isYes of [true, false]) {
       const stake = isYes ? m.yesStake : m.noStake
@@ -275,6 +368,8 @@ export function buildBetRows(markets: MarketView[], now: number): BetRow[] {
       let outcome: Outcome
       let payout: bigint
       let claimable = false
+      let provisional = false
+      let net: bigint | null = null
 
       if (base === 'refund') {
         outcome = 'refund'
@@ -284,23 +379,37 @@ export function buildBetRows(markets: MarketView[], now: number): BetRow[] {
           claimable = true
           refundClaimShown = true
         }
-      } else if (base === 'resolved') {
+      } else if ((base === 'resolved' || base === 'proposed') && (m.yesWins ? m.totalYes : m.totalNo) === 0n) {
+        // Nobody bet on the winning side, so every stake comes back once the result is final.
+        provisional = base === 'proposed'
+        outcome = 'refund'
+        payout = stake
+        status = m.claimed ? 'claimed' : 'refund'
+        if (!provisional && !m.claimed && m.payout > 0n && !refundClaimShown) {
+          claimable = true
+          refundClaimShown = true
+        }
+      } else if (base === 'resolved' || base === 'proposed') {
+        // A proposed result is shown as won or lost right away, but cannot be claimed until it is final.
+        provisional = base === 'proposed'
         if (m.yesWins === isYes) {
           outcome = 'win'
           payout = potential
+          net = potential - stake
           status = m.claimed ? 'claimed' : 'won'
-          claimable = !m.claimed && m.payout > 0n
+          claimable = !provisional && !m.claimed && m.payout > 0n
         } else {
           outcome = 'loss'
           payout = 0n
+          net = -stake
           status = 'lost'
         }
       } else {
         outcome = 'pending'
         payout = potential
-        status = base
+        status = base === 'open' ? 'open' : 'awaiting'
       }
-      rows.push({ key: `${m.uid}-${isYes ? 'y' : 'n'}`, market: m, isYes, stake, status, outcome, payout, claimable })
+      rows.push({ key: `${m.uid}-${isYes ? 'y' : 'n'}`, market: m, isYes, stake, status, outcome, payout, claimable, phase, provisional, net, hedged: m.yesStake > 0n && m.noStake > 0n })
     }
   }
   return rows
@@ -313,7 +422,7 @@ export function summarizeBets(rows: BetRow[]) {
   let returned = 0n
   for (const r of rows) {
     wagered += r.stake
-    if (r.outcome === 'pending') continue
+    if (r.outcome === 'pending' || r.provisional) continue
     settledStake += r.stake
     if (r.outcome === 'win') {
       won += r.payout

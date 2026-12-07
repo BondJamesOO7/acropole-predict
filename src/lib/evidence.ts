@@ -6,18 +6,31 @@ import {
   DEFILLAMA_TVL_API_URL,
   coingeckoCoinUrl,
   coingeckoHistoryApiUrl,
+  compareLevel,
   fetchArcStablecoinsOn,
   fetchArcTvlOn,
+  fetchCpiYoy,
+  fetchFedUpper,
   fetchPairPrice,
+  fetchStockClose,
+  fredSeriesUrl,
+  nasdaqHistoryUrl,
   parseRule,
+  yahooHistoryUrl,
+  type LevelCompare,
   type ParsedRule,
 } from './marketData'
+import { FRED_CPI_SERIES, FRED_FED_SERIES } from './stocks'
 
 /** The numbers behind a result, read from the public source named in the market rule. */
 export type EvidenceData =
   | { kind: 'price'; base: string; quote: string; start: number; end: number; startDay: number; endDay: number; yesWins: boolean }
   | { kind: 'price-level'; base: string; day: number; value: number; level: number; yesWins: boolean }
   | { kind: 'arc-tvl' | 'arc-stable'; day: number; value: number; threshold: number; yesWins: boolean }
+  | { kind: 'stock'; ticker: string; start: number; end: number; startDay: number; endDay: number; yesWins: boolean }
+  | { kind: 'stock-level'; ticker: string; day: number; value: number; level: number; below: boolean; yesWins: boolean }
+  | { kind: 'cpi'; month: number; value: number; threshold: number; below: boolean; yesWins: boolean }
+  | { kind: 'fomc'; day: number; value: number; level: number; compare: LevelCompare; yesWins: boolean }
 
 export async function loadEvidence(rule: ParsedRule): Promise<EvidenceData | null> {
   if (rule.kind === 'price') {
@@ -33,13 +46,33 @@ export async function loadEvidence(rule: ParsedRule): Promise<EvidenceData | nul
     if (value === null) return null
     return { kind: 'price-level', base: rule.base, day: rule.day, value, level: rule.level, yesWins: rule.below ? value < rule.level : value > rule.level }
   }
+  if (rule.kind === 'stock') {
+    const [start, end] = await Promise.all([fetchStockClose(rule.ticker, rule.startDay), fetchStockClose(rule.ticker, rule.endDay)])
+    if (start === null || end === null) return null
+    return { kind: 'stock', ticker: rule.ticker, start, end, startDay: rule.startDay, endDay: rule.endDay, yesWins: end > start }
+  }
+  if (rule.kind === 'stock-level') {
+    const value = await fetchStockClose(rule.ticker, rule.day)
+    if (value === null) return null
+    return { kind: 'stock-level', ticker: rule.ticker, day: rule.day, value, level: rule.level, below: rule.below, yesWins: compareLevel(value, rule.level, rule.below ? 'below' : 'above') }
+  }
+  if (rule.kind === 'cpi') {
+    const value = await fetchCpiYoy(rule.month)
+    if (value === null) return null
+    return { kind: 'cpi', month: rule.month, value, threshold: rule.threshold, below: rule.below, yesWins: compareLevel(value, rule.threshold, rule.below ? 'below' : 'above') }
+  }
+  if (rule.kind === 'fomc') {
+    const value = await fetchFedUpper(rule.day)
+    if (value === null) return null
+    return { kind: 'fomc', day: rule.day, value, level: rule.level, compare: rule.compare, yesWins: compareLevel(value, rule.level, rule.compare) }
+  }
   const value = rule.kind === 'arc-tvl' ? await fetchArcTvlOn(rule.day) : await fetchArcStablecoinsOn(rule.day)
   if (value === null) return null
   return { kind: rule.kind, day: rule.day, value, threshold: rule.threshold, yesWins: value > rule.threshold }
 }
 
 export interface EvidenceLink {
-  key: 'coingecko' | 'defillama' | 'raw'
+  key: 'coingecko' | 'defillama' | 'yahoo' | 'nasdaq' | 'fred' | 'raw'
   url: string
 }
 
@@ -51,6 +84,15 @@ export function evidenceLinks(rule: ParsedRule): EvidenceLink[] {
     const raw = coingeckoHistoryApiUrl(rule.base, rule.kind === 'price' ? rule.endDay : rule.day)
     if (raw) links.push({ key: 'raw', url: raw })
     return links
+  }
+  if (rule.kind === 'stock' || rule.kind === 'stock-level') {
+    return [
+      { key: 'yahoo', url: yahooHistoryUrl(rule.ticker) },
+      { key: 'nasdaq', url: nasdaqHistoryUrl(rule.ticker) },
+    ]
+  }
+  if (rule.kind === 'cpi' || rule.kind === 'fomc') {
+    return [{ key: 'fred', url: fredSeriesUrl(rule.kind === 'cpi' ? FRED_CPI_SERIES : FRED_FED_SERIES) }]
   }
   return [
     { key: 'defillama', url: DEFILLAMA_ARC_URL },

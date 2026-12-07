@@ -23,7 +23,7 @@ export function AnimatedNumber({
     const end = value
     if (start === end) return
 
-    let frameId = 0
+    const frame = { id: 0 }
     const startTime = performance.now()
 
     const tick = (now: number) => {
@@ -34,14 +34,14 @@ export function AnimatedNumber({
       setDisplay(current)
 
       if (progress < 1) {
-        frameId = requestAnimationFrame(tick)
+        frame.id = requestAnimationFrame(tick)
       } else {
         fromRef.current = end
       }
     }
 
-    frameId = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frameId)
+    frame.id = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(frame.id)
   }, [value, duration])
 
   const formatted = display.toLocaleString('en-US', {

@@ -1,4 +1,9 @@
-/** Public market data from CoinGecko (prices) and DefiLlama (Arc chain TVL and stablecoins). No keys needed. */
+/**
+ * Public market data: CoinGecko (crypto prices), DefiLlama (Arc chain TVL and stablecoins), Yahoo Finance (Nasdaq
+ * closing prices) and FRED (US CPI and the Fed funds target). Nasdaq and FRED are read through the site's own route,
+ * because those sources do not allow browser calls. No keys needed.
+ */
+import { FRED_CPI_SERIES, FRED_FED_SERIES, isStockTicker } from './stocks'
 
 export const COINS = [
   { symbol: 'BTC', id: 'bitcoin' },
@@ -204,11 +209,29 @@ export function parseRuleDay(text: string): number | null {
   return Math.floor(Date.UTC(Number(m[3]), month, Number(m[2])) / 1000)
 }
 
+export type LevelCompare = 'above' | 'below' | 'at'
+
 export type ParsedRule =
   | { kind: 'price'; base: string; quote: string; endDay: number; startDay: number; reference: number | null }
   | { kind: 'price-level'; base: string; day: number; level: number; below: boolean }
   | { kind: 'arc-tvl'; day: number; threshold: number }
   | { kind: 'arc-stable'; day: number; threshold: number }
+  | { kind: 'stock'; ticker: string; endDay: number; startDay: number; reference: number | null }
+  | { kind: 'stock-level'; ticker: string; day: number; level: number; below: boolean }
+  | { kind: 'cpi'; month: number; threshold: number; below: boolean }
+  | { kind: 'fomc'; day: number; level: number; compare: LevelCompare }
+
+/** Year over year inflation in percent with one decimal, the way the BLS headline number is written. */
+export function cpiYoyFrom(index: number, indexYearAgo: number): number {
+  return Math.round(((index / indexYearAgo - 1) * 100) * 10) / 10
+}
+
+/** Whether a value is above, below or (within rounding) equal to a level. */
+export function compareLevel(value: number, level: number, compare: LevelCompare): boolean {
+  if (compare === 'above') return value > level
+  if (compare === 'below') return value < level
+  return Math.abs(value - level) < 0.0005
+}
 
 export function parseRule(description: string): ParsedRule | null {
   const price =
@@ -240,7 +263,74 @@ export function parseRule(description: string): ParsedRule | null {
     const day = parseRuleDay(stable[1])
     if (day !== null) return { kind: 'arc-stable', day, threshold: Number(stable[2].replace(/,/g, '')) }
   }
+  const DATE = '([A-Z][a-z]{2} \\d{1,2}, \\d{4})'
+  const stock = new RegExp(`([A-Z]{2,6}) official Nasdaq closing price on ${DATE} is higher than on ${DATE}(?: \\(reference: ([^)]+)\\))?`).exec(description)
+  if (stock && isStockTicker(stock[1])) {
+    const endDay = parseRuleDay(stock[2])
+    const startDay = parseRuleDay(stock[3])
+    if (endDay !== null && startDay !== null) {
+      const reference = stock[4] ? Number(stock[4].replace(/[$,\s]/g, '')) : NaN
+      return { kind: 'stock', ticker: stock[1], endDay, startDay, reference: Number.isFinite(reference) && reference > 0 ? reference : null }
+    }
+  }
+  const stockLevel = new RegExp(`([A-Z]{2,6}) official Nasdaq closing price on ${DATE} is (above|below) \\$([\\d,]+(?:\\.\\d+)?)`).exec(description)
+  if (stockLevel && isStockTicker(stockLevel[1])) {
+    const day = parseRuleDay(stockLevel[2])
+    const level = Number(stockLevel[4].replace(/,/g, ''))
+    if (day !== null && Number.isFinite(level)) return { kind: 'stock-level', ticker: stockLevel[1], day, level, below: stockLevel[3] === 'below' }
+  }
+  const cpi = new RegExp(`US CPI inflation \\(year over year, FRED ${FRED_CPI_SERIES}\\) for ([A-Z][a-z]{2}) (\\d{4}) is (above|below) (-?\\d+(?:\\.\\d+)?)%`).exec(description)
+  if (cpi) {
+    const month = MONTHS.indexOf(cpi[1])
+    const threshold = Number(cpi[4])
+    if (month >= 0 && Number.isFinite(threshold)) return { kind: 'cpi', month: Math.floor(Date.UTC(Number(cpi[2]), month, 1) / 1000), threshold, below: cpi[3] === 'below' }
+  }
+  const fomc = new RegExp(`Fed funds target rate upper limit \\(FRED ${FRED_FED_SERIES}\\) on ${DATE} is (above|below|at) (\\d+(?:\\.\\d+)?)%`).exec(description)
+  if (fomc) {
+    const day = parseRuleDay(fomc[1])
+    const level = Number(fomc[3])
+    if (day !== null && Number.isFinite(level)) return { kind: 'fomc', day, level, compare: fomc[2] as LevelCompare }
+  }
   return null
+}
+
+/* ---------- Nasdaq and FRED values, read through the site's own route ---------- */
+
+const sourceMemory = new Map<string, Promise<number | null>>()
+
+async function fromSourceRoute(query: string): Promise<number | null> {
+  const known = sourceMemory.get(query)
+  if (known) return known
+  const job = (async () => {
+    try {
+      const res = await fetch(`/api/source?${query}`)
+      if (!(res.headers.get('content-type') ?? '').includes('application/json')) return null
+      const body = obj(await res.json())
+      return body ? num(body.value) : null
+    } catch {
+      return null
+    }
+  })()
+  sourceMemory.set(query, job)
+  void job.then((value) => {
+    if (value === null) sourceMemory.delete(query)
+  })
+  return job
+}
+
+/** Official Nasdaq closing price (Yahoo Finance) of a ticker on one trading day (00:00 UTC of that day). */
+export function fetchStockClose(ticker: string, dayStartUnix: number): Promise<number | null> {
+  return fromSourceRoute(`type=stock&ticker=${encodeURIComponent(ticker)}&day=${dayStartUnix}`)
+}
+
+/** US CPI inflation (year over year, percent) for the month that starts at the given time (FRED). */
+export function fetchCpiYoy(monthStartUnix: number): Promise<number | null> {
+  return fromSourceRoute(`type=cpi&month=${monthStartUnix}`)
+}
+
+/** Upper limit of the Fed funds target range (percent) on one day (FRED). */
+export function fetchFedUpper(dayStartUnix: number): Promise<number | null> {
+  return fromSourceRoute(`type=fed&day=${dayStartUnix}`)
 }
 
 /* ---------- Links people can open to check the numbers themselves ---------- */
@@ -259,6 +349,10 @@ export function coingeckoHistoryApiUrl(symbol: string, dayStartUnix: number): st
   return `${COINGECKO}/coins/${id}/history?date=${date}&localization=false`
 }
 
+export const yahooHistoryUrl = (ticker: string) => `https://finance.yahoo.com/quote/${ticker}/history`
+export const nasdaqHistoryUrl = (ticker: string) => `https://www.nasdaq.com/market-activity/stocks/${ticker.toLowerCase()}/historical`
+export const fredSeriesUrl = (series: string) => `https://fred.stlouisfed.org/series/${series}`
+
 export const DEFILLAMA_TVL_API_URL = `${LLAMA}/v2/historicalChainTvl/Arc`
 export const DEFILLAMA_STABLES_API_URL = `${LLAMA_STABLES}/stablecoincharts/Arc`
 
@@ -275,5 +369,6 @@ export function evidenceText(title: string, description: string, resultTime: num
   const year = m[7] ? Number(m[7]) : new Date((resultTime ?? closeTime) * 1000).getUTCFullYear()
   const level = Number(m[3].replace(/,/g, '')) * (m[4] ? 1000 : 1)
   if (!Number.isFinite(level) || level <= 0) return description
+  if (isStockTicker(m[1])) return `${m[1]} official Nasdaq closing price on ${m[5]} ${Number(m[6])}, ${year} is ${m[2]} $${level}.`
   return `${m[1]}/USD price on CoinGecko at 00:00 UTC on ${m[5]} ${Number(m[6])}, ${year} is ${m[2]} $${level}.`
 }

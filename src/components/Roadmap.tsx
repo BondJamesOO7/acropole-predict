@@ -1,5 +1,6 @@
-import { ArrowLeft, Check, CircleDashed, Hammer } from 'lucide-react'
+import { ArrowLeft, Check, CircleDashed, Hammer, Fingerprint, QrCode, Smartphone } from 'lucide-react'
 import { T, useT } from '@/lib/i18n'
+import { MobileAppModal } from './MobileAppModal'
 
 type Status = 'live' | 'built' | 'planned'
 
@@ -34,6 +35,26 @@ const PHASES: Phase[] = [
         title: T('Live activity and leaderboard'),
         detail: T('Latest bets and top bettors read straight from onchain events.'),
         status: 'live',
+      },
+      {
+        title: T('Install on Android and iPhone'),
+        detail: T('Open Acropole on your phone from a QR code and add it to your home screen, so it works like an app. Passkey login works on mobile too.'),
+        status: 'live',
+      },
+      {
+        title: T('Automatic results, 2 minutes after the result time'),
+        detail: T('Two minutes after a market reaches its result time, the app reads the official source (CoinGecko or DefiLlama), records YES or NO onchain and updates the market to Resolved. Every bettor sees at once whether they won or lost, with the amount.'),
+        status: 'live',
+      },
+      {
+        title: T('Automatic results for Nasdaq stocks, US CPI and the Fed'),
+        detail: T('Nvidia, Apple, Alphabet, Tesla, Microsoft, Amazon, Meta, Coinbase and Strategy close prices come from Yahoo Finance. US CPI inflation and the Fed funds target come from FRED. No result is set by hand.'),
+        status: 'live',
+      },
+      {
+        title: T('Payouts sent automatically to winners'),
+        detail: T('Today winners press Claim once the correction window ends. Next: a contract upgrade that pays winners without any action.'),
+        status: 'planned',
       },
     ],
   },
@@ -74,8 +95,8 @@ const PHASES: Phase[] = [
       },
       {
         title: T('Trusted result sources'),
-        detail: T('Move from creator-set results to a disputable result flow with a challenge window.'),
-        status: 'planned',
+        detail: T('Results come from public sources (CoinGecko, DefiLlama) and are recorded automatically, with a correction window before payouts. Next: community challenges and more sources.'),
+        status: 'built',
       },
       {
         title: T('More betting tokens, starting with EURC'),
@@ -148,6 +169,42 @@ export function Roadmap({ onBack }: { onBack: () => void }) {
           {t('Where this project is today and where Arc and Circle products fit in. Everything runs on Arc Testnet with test USDC. Planned items are goals, not promises.')}
         </p>
       </div>
+
+      <section className="glass overflow-hidden rounded-3xl p-5 sm:p-8" aria-label={t('Get the app')}>
+        <div className="grid items-center gap-8 md:grid-cols-[1fr_minmax(0,420px)]">
+          <div>
+            <span
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em]"
+              style={{ background: 'var(--surface-strong)', color: 'var(--success)' }}
+            >
+              <Smartphone className="size-3" />
+              {t('Live on testnet')}
+            </span>
+            <h3 className="display mt-3 text-balance text-2xl font-bold sm:text-3xl">{t('Take Acropole with you')}</h3>
+            <p className="mt-2 max-w-md text-pretty text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+              {t('Install the app on your phone in a few taps. It opens full screen like any other app, with no store and no download size.')}
+            </p>
+            <ul className="mt-5 space-y-3 text-sm">
+              {[
+                { Icon: QrCode, text: t('Scan the QR code to open it on your phone') },
+                { Icon: Smartphone, text: t('Add it to your home screen from Chrome or Safari') },
+                { Icon: Fingerprint, text: t('Sign in with your fingerprint or face, no seed phrase') },
+              ].map(({ Icon, text }) => (
+                <li key={text} className="flex items-center gap-3" style={{ color: 'var(--ink-2)' }}>
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl" style={{ background: 'var(--surface-strong)', color: 'var(--accent)' }}>
+                    <Icon className="size-4" />
+                  </span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:gap-4">
+            <MobileAppModal platform="android" variant="tile" />
+            <MobileAppModal platform="ios" variant="tile" />
+          </div>
+        </div>
+      </section>
 
       <section className="glass rounded-3xl p-5 sm:p-6" aria-label={t('Arc and Circle products used')}>
         <h3 className="display text-lg font-semibold">{t('Arc and Circle in the stack')}</h3>

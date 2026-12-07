@@ -69,7 +69,7 @@ function readStored(): P256Credential | null {
 /** Friendly text for the errors a passkey flow can throw. */
 export function describePasskeyError(error: unknown): string | null {
   const name = (error as { name?: string })?.name
-  const message = error instanceof Error ? error.message : String(error ?? '')
+  const message = error instanceof Error ? error.message : typeof error === 'string' ? error : ''
   if (name === 'NotAllowedError') return null
   if (name === 'SecurityError') return tr('This site is not registered for passkeys in Circle Console yet.')
   if (name === 'InvalidStateError') return tr('A passkey already exists on this device. Use Sign in instead.')

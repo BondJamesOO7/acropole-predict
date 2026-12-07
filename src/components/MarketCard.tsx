@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useRef, useState, type MouseEvent } from 'react'
 import { evidenceText } from '@/lib/marketData'
 import { toast } from 'sonner'
 import { Clock, Eye, EyeOff, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
@@ -14,13 +14,17 @@ import { T, localeTag, useI18n } from '@/lib/i18n'
 import {
   CATEGORY_LABELS,
   RESOLUTION_WINDOW_SECONDS,
+  autoResolveCountdown,
   formatClock,
   formatCountdown,
+  formatMinSec,
+  getPhase,
   getStatus,
   marketFor,
   parseQuestion,
   shortAddress,
-  type MarketStatus,
+  userResult,
+  type MarketPhase,
   type MarketView,
 } from '@/lib/market'
 import { OddsBlock } from './OddsBlock'
@@ -29,6 +33,7 @@ import { SourceNote } from './SourceNote'
 import { ResolveHelper } from './ResolveHelper'
 import { ClosingNote, EvidencePanel } from './EvidencePanel'
 import { OutcomeChip, outcomeOf } from './OutcomeChip'
+import { ResultBanner } from './ResultBanner'
 import { useEvidence } from '@/lib/evidence'
 
 interface MarketCardProps {
@@ -42,15 +47,13 @@ interface MarketCardProps {
   onChanged: () => void
 }
 
-const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
+const PHASE_STYLE: Record<MarketPhase, { label: string; color: string }> = {
   open: { label: T('Open'), color: 'var(--success)' },
-  awaiting: { label: T('Awaiting resolution'), color: 'var(--accent)' },
-  proposed: { label: T('Result proposed'), color: 'var(--accent)' },
-  resolved: { label: T('Settled'), color: 'var(--subtle)' },
+  closed: { label: T('Closed'), color: 'var(--accent)' },
+  resolving: { label: T('Resolving...'), color: 'var(--accent)' },
+  resolved: { label: T('Resolved'), color: 'var(--ink-2)' },
   refund: { label: T('Refund available'), color: 'var(--accent)' },
 }
-
-const autoResolveAttempted = new Set<string>()
 
 export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet, onChanged }: MarketCardProps) {
   const { t, lang } = useI18n()
@@ -59,8 +62,10 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
   const cardRef = useRef<HTMLElement>(null)
   const [spotPos, setSpotPos] = useState({ x: 0, y: 0 })
   const [spotOpacity, setSpotOpacity] = useState(0)
-  const [autoSettling, setAutoSettling] = useState(false)
   const status = getStatus(data, now)
+  const phase = getPhase(data, now)
+  const result = userResult(data, now)
+  const resolveLeft = autoResolveCountdown(data, now)
   const meta = parseQuestion(data.question)
   const resultTime = data.resultTime ?? meta.resultTime
   const deadline = (data.resultTime ?? data.closeTime) + RESOLUTION_WINDOW_SECONDS
@@ -73,7 +78,8 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
   }
 
   const me = address?.toLowerCase()
-  const resultReady = resultTime === null || now >= resultTime
+  // Creators and resolvers can set a result by hand only after the automatic 2 minute window has passed.
+  const resultReady = resolveLeft === 0
   const isOwner = !!me && me === roles?.owner?.toLowerCase()
   const isResolver =
     !!me && (me === data.creator.toLowerCase() || isOwner || (data.version === 2 && me === roles?.resolver?.toLowerCase()))
@@ -112,29 +118,6 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
   const ruleText = evidenceText(meta.title, meta.description, data.resultTime ?? meta.resultTime, data.closeTime)
   const evidence = useEvidence(ruleText, evidenceReady && status !== 'resolved' && status !== 'refund')
 
-  useEffect(() => {
-    if (status !== 'awaiting' || !resultReady || !evidence.data) return
-    const key = `${data.version}-${data.id}`
-    if (autoResolveAttempted.has(key)) return
-    autoResolveAttempted.add(key)
-    setAutoSettling(true)
-
-    fetch('/api/auto-resolve', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ version: data.version, marketId: data.id }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json: { ok?: boolean; settled?: Array<{ id: number }> } | null) => {
-        if (json?.ok && Array.isArray(json.settled) && json.settled.length > 0) {
-          onChanged()
-        }
-      })
-      .catch(() => {})
-      .finally(() => {
-        setAutoSettling(false)
-      })
-  }, [status, resultReady, evidence.data, data.version, data.id, onChanged])
   const yesOutcome =
     hasPosition && data.yesStake > 0n
       ? outcomeOf({ status, isYes: true, yesWins: data.yesWins, sourceYesWins: evidence.data?.yesWins })
@@ -154,17 +137,16 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
     timeLabel = t('Betting ends in {time}', { time: formatCountdown(secondsLeft) })
     if (urgent) timeColor = 'var(--danger)'
   } else if (status === 'awaiting') {
-    timeLabel =
-      resultTime !== null && now < resultTime
-        ? t('Waiting for the result in {time}', { time: formatCountdown(resultTime - now) })
-        : t('Result due, refund in {time}', { time: formatCountdown(deadline - now) })
-  } else if (status === 'proposed') {
-    timeLabel = t('Proposed result: {side}. It becomes final in {time}.', {
-      side: data.yesWins ? t('YES') : t('NO'),
-      time: formatCountdown(Math.max(0, data.finalizesAt - now)),
-    })
-    timeColor = 'var(--accent)'
-  } else if (status === 'resolved') {
+    if (resultTime !== null && now < resultTime) {
+      timeLabel = t('Waiting for the result in {time}', { time: formatCountdown(resultTime - now) })
+    } else if (resolveLeft > 0) {
+      timeLabel = t('Recording the result in {time}', { time: formatMinSec(resolveLeft) })
+      timeColor = 'var(--accent)'
+    } else {
+      timeLabel = t('Checking the official source. Refunds open in {time} if no result is recorded.', { time: formatCountdown(Math.max(0, deadline - now)) })
+      timeColor = 'var(--accent)'
+    }
+  } else if (status === 'proposed' || status === 'resolved') {
     timeLabel = data.yesWins ? t('Result: YES won') : t('Result: NO won')
     timeColor = data.yesWins ? 'var(--success)' : 'var(--danger)'
   } else {
@@ -189,13 +171,16 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
       onMouseEnter={() => setSpotOpacity(1)}
       onMouseLeave={() => setSpotOpacity(0)}
       className="glass group relative overflow-hidden rounded-3xl p-5 card-lift transition-all duration-300 sm:p-6"
-      style={
-        highlight
-          ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 3px var(--surface-strong)' }
-          : status === 'open'
-            ? { borderColor: 'var(--border-strong)' }
-            : undefined
-      }
+      style={{
+        ...(status === 'open' ? { borderColor: 'var(--border-strong)' } : {}),
+        // A soft tint when you bet here: green for a win, red for a loss. Never a strong fill.
+        ...(result?.kind === 'won'
+          ? { borderColor: 'var(--success-border)', backgroundImage: 'linear-gradient(var(--success-bg), var(--success-bg))' }
+          : result?.kind === 'lost'
+            ? { borderColor: 'var(--danger-border)', backgroundImage: 'linear-gradient(var(--danger-bg), var(--danger-bg))' }
+            : {}),
+        ...(highlight ? { borderColor: 'var(--accent)', boxShadow: '0 0 0 3px var(--surface-strong)' } : {}),
+      }}
     >
       <div
         className="pointer-events-none absolute -inset-px rounded-3xl transition-opacity duration-300"
@@ -214,10 +199,17 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
             >
               {t(CATEGORY_LABELS[meta.category])}
             </span>
-            <span className="inline-flex items-center gap-1.5 uppercase tracking-[0.08em]" style={{ color: STATUS_STYLE[status].color }}>
-              <span className="inline-block size-2 rounded-full" style={{ background: STATUS_STYLE[status].color }} />
-              {t(STATUS_STYLE[status].label)}
+            <span className="inline-flex items-center gap-1.5 uppercase tracking-[0.08em]" style={{ color: PHASE_STYLE[phase].color }}>
+              <span
+                className={`inline-block size-2 rounded-full ${phase === 'resolving' ? 'animate-pulse' : ''}`}
+                style={{ background: PHASE_STYLE[phase].color }}
+              />
+              {t(PHASE_STYLE[phase].label)}
+              {phase === 'resolving' && resolveLeft > 0 && <span className="tabular-nums">{formatMinSec(resolveLeft)}</span>}
             </span>
+            {result && result.kind !== 'even' && (
+              <OutcomeChip outcome={result.kind === 'won' ? 'won' : result.kind === 'lost' ? 'lost' : 'refunded'} />
+            )}
             {admin?.hidden && (
               <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ border: '1px dashed var(--border-strong)', color: 'var(--subtle)' }}>
                 {t('Hidden')}
@@ -266,10 +258,16 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
         {meta.coinGeckoSource && <SourceNote />}
         {meta.defiLlamaSource && <SourceNote kind="defillama" />}
         {meta.nasdaqSource && <SourceNote kind="nasdaq" />}
+        {meta.fredSource && <SourceNote kind="fred" />}
         <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
           {t('Market #{id} by', { id: data.id + 1 })} <span className="mono">{shortAddress(data.creator)}</span>
           {data.version === 1 && <span className="mono"> · v1</span>}
         </p>
+        {result && (
+          <div className="mt-4">
+            <ResultBanner kind={result.kind} net={result.net} final={result.final} finalizesAt={data.finalizesAt} now={now} />
+          </div>
+        )}
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5" style={{ borderColor: 'var(--border)' }}>
           <span className="flex items-center gap-2 text-sm font-semibold tabular-nums sm:text-base" style={{ color: timeColor }}>
             <Clock className="size-4 shrink-0" />
@@ -365,13 +363,6 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
             </div>
           )}
 
-          {autoSettling && (
-            <p className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
-              <Loader2 className="size-3.5 animate-spin" />
-              <span>{t('Verifying outcome on-chain...')}</span>
-            </p>
-          )}
-
           {canResolve && <ResolveHelper description={ruleText} />}
 
           {canResolve && (
@@ -421,13 +412,21 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
 
           {status === 'awaiting' && isResolver && !resultReady && (
             <p className="text-xs" style={{ color: 'var(--subtle)' }}>
-              {t('You can set the result once the result time has passed.')}
+              {t('The result is recorded automatically 2 minutes after the result time. You can set it by hand after that if needed.')}
             </p>
           )}
 
           {status === 'awaiting' && !canResolve && !(isResolver && !resultReady) && (
             <p className="text-xs" style={{ color: 'var(--subtle)' }}>
-              {t('The market creator has to set the result. If they do not, everyone can take a refund after 3 days.')}
+              {t('The result is recorded automatically 2 minutes after the result time, from the official source. If it cannot be read, everyone can take a refund after 3 days.')}
+            </p>
+          )}
+
+          {status === 'proposed' && !result && (
+            <p className="text-xs" style={{ color: 'var(--subtle)' }}>
+              {t('Result recorded. It can still be corrected for {time}. Payouts open when it is final.', {
+                time: formatCountdown(Math.max(0, data.finalizesAt - now)),
+              })}
             </p>
           )}
 

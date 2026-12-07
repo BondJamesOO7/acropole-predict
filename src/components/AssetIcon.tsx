@@ -1,5 +1,6 @@
 import { TokenBTC, TokenETH, TokenHYPE, TokenPAXG, TokenSOL } from '@web3icons/react'
 import type { AssetId } from '@/lib/assets'
+import { STOCKS } from '@/lib/stocks'
 
 /** Coin logo for an asset tab. ONDO is not in the icon set, so its mark is drawn here. Same size as the others. */
 export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
@@ -14,12 +15,6 @@ export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
       return <TokenSOL variant="branded" size={size} />
     case 'gold':
       return <TokenPAXG variant="branded" size={size} />
-    case 'nvda':
-      return (
-        <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full text-[10px] font-bold" style={{ width: size, height: size, background: '#76b900', color: '#0b1120' }}>
-          N
-        </span>
-      )
     case 'ondo':
       // Dark disc with two white arcs and a dot, a monochrome "O" spiral. Drawn here, not downloaded from Ondo.
       return (
@@ -40,5 +35,14 @@ export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
           <circle cx="12" cy="12" r="1.4" fill="white" />
         </svg>
       )
+    default: {
+      // Nasdaq stocks: a round badge with the first letter, in the company color.
+      const stock = STOCKS.find((x) => x.ticker.toLowerCase() === id)
+      return (
+        <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full text-[10px] font-bold" style={{ width: size, height: size, background: stock?.color ?? '#475569', color: '#ffffff' }}>
+          {(stock?.ticker ?? id).charAt(0)}
+        </span>
+      )
+    }
   }
 }

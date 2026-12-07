@@ -1,22 +1,18 @@
 import { useState } from 'react'
 import { Loader2, SearchCheck } from 'lucide-react'
-import { useT } from '@/lib/i18n'
-import {
-  fetchArcStablecoinsOn,
-  fetchArcTvlOn,
-  fetchPairPrice,
-  formatCompactUsd, formatUsdPrice,
-  parseRule,
-} from '@/lib/marketData'
+import { localeTag, useI18n } from '@/lib/i18n'
+import { loadEvidence } from '@/lib/evidence'
+import { evidenceLines } from '@/lib/evidenceLines'
+import { parseRule } from '@/lib/marketData'
 
 type Outcome = { lines: string[]; suggestion: boolean | null }
 
 /**
- * For the person who sets the result: reads the source named in the rule (CoinGecko or DefiLlama) and shows the
- * numbers and a suggested answer. The result is always set by the resolver in the wallet.
+ * For the person who sets the result by hand: reads the source named in the rule (CoinGecko, DefiLlama, Yahoo Finance
+ * or FRED) and shows the numbers and a suggested answer. The result is always set by the resolver in the wallet.
  */
 export function ResolveHelper({ description }: { description: string }) {
-  const t = useT()
+  const { t, lang } = useI18n()
   const rule = parseRule(description)
   const [busy, setBusy] = useState(false)
   const [outcome, setOutcome] = useState<Outcome | null>(null)
@@ -29,47 +25,11 @@ export function ResolveHelper({ description }: { description: string }) {
     setFailed(false)
     setOutcome(null)
     try {
-      if (rule.kind === 'price') {
-        const [start, end] = await Promise.all([
-          fetchPairPrice(rule.base, rule.quote, rule.startDay),
-          fetchPairPrice(rule.base, rule.quote, rule.endDay),
-        ])
-        if (start === null || end === null) throw new Error('missing')
-        const digits = rule.quote === 'USD' ? 2 : 6
-        const change = ((end - start) / start) * 100
-        setOutcome({
-          lines: [
-            t('Start price: {value}', { value: start.toFixed(digits) }),
-            t('End price: {value}', { value: end.toFixed(digits) }),
-            t('Change: {value}%', { value: change.toFixed(2) }),
-          ],
-          suggestion: end > start,
-        })
-      } else if (rule.kind === 'price-level') {
-        const value = await fetchPairPrice(rule.base, 'USD', rule.day)
-        if (value === null) throw new Error('missing')
-        setOutcome({
-          lines: [
-            t('End price: {value}', { value: value.toFixed(2) }),
-            t('Limit in the market: {value}', { value: formatUsdPrice(rule.level) }),
-          ],
-          suggestion: rule.below ? value < rule.level : value > rule.level,
-        })
-      } else if (rule.kind === 'arc-tvl') {
-        const value = await fetchArcTvlOn(rule.day)
-        if (value === null) throw new Error('missing')
-        setOutcome({
-          lines: [t('Arc TVL at that time: {value}', { value: formatCompactUsd(value) })],
-          suggestion: value > rule.threshold,
-        })
-      } else {
-        const value = await fetchArcStablecoinsOn(rule.day)
-        if (value === null) throw new Error('missing')
-        setOutcome({
-          lines: [t('Stablecoins on Arc at that time: {value}', { value: formatCompactUsd(value) })],
-          suggestion: value > rule.threshold,
-        })
-      }
+      const data = await loadEvidence(rule)
+      if (!data) throw new Error('missing')
+      const day = (unix: number) =>
+        new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(unix * 1000))
+      setOutcome({ lines: evidenceLines(data, t, day), suggestion: data.yesWins })
     } catch {
       setFailed(true)
     } finally {

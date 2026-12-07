@@ -7,6 +7,14 @@ export const ASSET_TABS = [
   { id: 'gold', topic: 'RWA', name: 'Gold', tickers: ['PAXG', 'Gold'] },
   { id: 'ondo', topic: 'RWA', name: 'Ondo', tickers: ['ONDO', 'Ondo'] },
   { id: 'nvda', topic: 'RWA', name: 'Nvidia', tickers: ['NVDA', 'Nvidia'] },
+  { id: 'aapl', topic: 'RWA', name: 'Apple', tickers: ['AAPL', 'Apple'] },
+  { id: 'googl', topic: 'RWA', name: 'Alphabet', tickers: ['GOOGL', 'Alphabet', 'Google'] },
+  { id: 'tsla', topic: 'RWA', name: 'Tesla', tickers: ['TSLA', 'Tesla'] },
+  { id: 'msft', topic: 'RWA', name: 'Microsoft', tickers: ['MSFT', 'Microsoft'] },
+  { id: 'amzn', topic: 'RWA', name: 'Amazon', tickers: ['AMZN', 'Amazon'] },
+  { id: 'meta', topic: 'RWA', name: 'Meta', tickers: ['META', 'Meta'] },
+  { id: 'coin', topic: 'RWA', name: 'Coinbase', tickers: ['COIN', 'Coinbase'] },
+  { id: 'mstr', topic: 'RWA', name: 'Strategy', tickers: ['MSTR', 'Strategy'] },
 ] as const
 
 export type AssetId = (typeof ASSET_TABS)[number]['id']

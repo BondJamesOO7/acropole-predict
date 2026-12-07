@@ -12,7 +12,7 @@ const ITEMS = [
   {
     icon: ScanSearch,
     title: T('Settled from public sources'),
-    detail: T('Results follow CoinGecko, DefiLlama and the official Nasdaq close. Every market shows how to check it, and the owner can fix a mistake for 2 hours.'),
+    detail: T('Results follow CoinGecko, DefiLlama, Yahoo Finance (Nasdaq) and FRED. Every market shows how to check it, and the owner can fix a mistake for 2 hours.'),
   },
   {
     icon: Clock,

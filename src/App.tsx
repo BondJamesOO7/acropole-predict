@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
-import { toast } from 'sonner'
 import { MotionConfig, motion } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 import { erc20Abi } from 'viem'
@@ -36,6 +35,7 @@ import { AssetIcon } from './components/AssetIcon'
 import { useHidden } from './hooks/useHidden'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
+import { useAutoResolve } from './hooks/useAutoResolve'
 import { countBettorsByMarket, useBetEvents } from './hooks/useBetEvents'
 import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, type Category, type MarketView } from './lib/market'
 
@@ -49,12 +49,9 @@ const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: T('All') },
   { id: 'open', label: T('Open') },
   { id: 'pending', label: T('Awaiting resolution') },
-  { id: 'settled', label: T('Settled') },
+  { id: 'settled', label: T('Resolved') },
   { id: 'mine', label: T('My bets') },
 ]
-
-const REFRESH_AFTER_RESULT_SECONDS = 5 * 60
-const MAX_TIMER_SECONDS = 20 * 24 * 60 * 60
 
 function initialFocus(): string | null {
   const raw = new URLSearchParams(window.location.search).get('market')
@@ -137,26 +134,8 @@ export default function App() {
     void queryClient.invalidateQueries({ queryKey: ['evidence'], predicate: (q) => !q.state.data })
   }
 
-  const firedRef = useRef(new Set<number>())
-  useEffect(() => {
-    const nowSec = Math.floor(Date.now() / 1000)
-    let next: number | null = null
-    for (const m of markets) {
-      if (m.resolved || m.refundable) continue
-      const base = m.resultTime ?? parseQuestion(m.question).resultTime ?? m.closeTime
-      const target = base + REFRESH_AFTER_RESULT_SECONDS
-      if (target > nowSec && !firedRef.current.has(target) && (next === null || target < next)) next = target
-    }
-    if (next === null || next - nowSec > MAX_TIMER_SECONDS) return
-    const target = next
-    const timer = setTimeout(() => {
-      firedRef.current.add(target)
-      refreshResults()
-      toast.info(t('Results refreshed'))
-    }, (target - nowSec) * 1000 + 500)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [markets])
+  // Two minutes after a result time: refresh the markets, read the official source and record the result.
+  useAutoResolve(markets, () => refreshRef.current())
 
   useEffect(() => {
     const onVisible = () => {
@@ -187,8 +166,8 @@ export default function App() {
   const matchesFilter = (m: MarketView, f: Filter) => {
     const status = statusOf(m)
     if (f === 'open') return status === 'open'
-    if (f === 'pending') return status === 'awaiting' || status === 'proposed'
-    if (f === 'settled') return status === 'resolved' || status === 'refund'
+    if (f === 'pending') return status === 'awaiting'
+    if (f === 'settled') return status === 'resolved' || status === 'proposed' || status === 'refund'
     if (f === 'mine') return m.yesStake > 0n || m.noStake > 0n
     return true
   }

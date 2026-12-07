@@ -6,6 +6,8 @@ import { getZerionWallet } from './server/zerion.js'
 import { dripTestUsdc, getFaucetStatus } from './server/faucet.js'
 import { getHistoricalUsd } from './server/prices.js'
 import { changeHidden, listHidden, type HideRequest } from './server/hidden.js'
+import { runAutoResolve, type AutoResolveRequest } from './server/autoResolve.js'
+import { getSourceValue } from './server/sources.js'
 
 /** Serves /api/zerion-wallet and /api/faucet in the dev server, with the same code the Vercel functions run. */
 function zerionDevApi(): Plugin {
@@ -34,6 +36,48 @@ function zerionDevApi(): Plugin {
           return
         }
         void listHidden(env).then((r) => send(r.status, r.body))
+      })
+      server.middlewares.use('/api/source', (req, res) => {
+        const url = new URL(req.url ?? '', 'http://localhost')
+        const param = (name: string) => url.searchParams.get(name) ?? undefined
+        void getSourceValue({ type: param('type'), ticker: param('ticker'), day: param('day'), month: param('month') }).then((r) => {
+          res.statusCode = r.status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', r.cache)
+          res.end(JSON.stringify(r.body))
+        })
+      })
+      server.middlewares.use('/api/auto-resolve', (req, res) => {
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        const send = (status: number, body: unknown) => {
+          res.statusCode = status
+          res.setHeader('content-type', 'application/json')
+          res.setHeader('cache-control', 'no-store')
+          res.end(JSON.stringify(body))
+        }
+        const run = (request: AutoResolveRequest) =>
+          void runAutoResolve(env, request).then(
+            (r) => send(r.status, r.body),
+            () => send(500, { ok: false, error: 'Unexpected server error' }),
+          )
+        if (req.method !== 'POST') {
+          run({})
+          return
+        }
+        let raw = ''
+        req.on('data', (chunk: Buffer) => (raw += chunk.toString()))
+        req.on('end', () => {
+          let body: { version?: unknown; marketId?: unknown } = {}
+          try {
+            body = JSON.parse(raw) as typeof body
+          } catch {
+            // An unreadable body scans the latest markets instead.
+          }
+          run({
+            version: typeof body.version === 'number' ? body.version : undefined,
+            marketId: typeof body.marketId === 'number' ? body.marketId : undefined,
+          })
+        })
       })
       server.middlewares.use('/api/price-history', (req, res) => {
         const url = new URL(req.url ?? '', 'http://localhost')

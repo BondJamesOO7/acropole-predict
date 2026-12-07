@@ -6,6 +6,8 @@ import { erc20Abi, parseEventLogs } from 'viem'
 import { usePublicClient, useReadContract, useSwitchChain } from 'wagmi'
 import { useWallet } from '@/lib/wallet'
 import { DAILY_ASSETS, buildReferenceMarket, tonightWindow } from '@/lib/templates'
+import { CPI_RELEASES, FOMC_DECISIONS, FRED_CPI_SERIES, FRED_FED_SERIES } from '@/lib/stocks'
+import { fetchCpiYoy, fetchFedUpper } from '@/lib/marketData'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
 import { Sheet } from './Sheet'
 import { OddsBlock } from './OddsBlock'
@@ -21,6 +23,8 @@ import {
   CATEGORY_LABELS,
   CRYPTO_SOURCE_POLICY,
   DEFILLAMA_SOURCE_POLICY,
+  FRED_SOURCE_POLICY,
+  NASDAQ_SOURCE_POLICY,
   MIN_BUFFER_HOURS,
   MARKET_ADDRESS,
   USDC_ADDRESS,
@@ -247,6 +251,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
   const insufficient = seedTotal > (balance.data ?? 0n)
   const arcStats = useArcStats()
   const [useLlama, setUseLlama] = useState(false)
+  const [useFred, setUseFred] = useState(false)
 
   const applyArcTemplate = (kind: ArcKind) => {
     const current = kind === 'tvl' ? arcStats.data?.tvl : arcStats.data?.stablecoins
@@ -260,11 +265,81 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
     setCategory('Arc Ecosystem')
     setPriceRule('')
     setUseLlama(true)
+    setUseFred(false)
     setResultAt(toLocalInput(built.resultTime))
     setBufferHours(built.bufferHours)
   }
 
   const [templateBusy, setTemplateBusy] = useState(false)
+
+  /** US CPI market for the next report: "year over year inflation above the last known number". Resolves from FRED. */
+  const applyCpiTemplate = async () => {
+    const nowSeconds = Math.floor(Date.now() / 1000)
+    const buffer = 12
+    const release = Object.entries(CPI_RELEASES)
+      .map(([month, date]) => ({ month, result: Date.parse(`${date}T16:00:00Z`) / 1000 }))
+      .find((r) => r.result - buffer * 3600 >= nowSeconds + MIN_LEAD_SECONDS + 300)
+    if (!release) {
+      toast.error(t('No upcoming CPI release is listed. Write the market by hand.'))
+      return
+    }
+    const [year, month] = release.month.split('-').map(Number)
+    setTemplateBusy(true)
+    // The newest month that already has a number, so the level to beat is a real, known inflation figure.
+    let known: number | null = null
+    for (let back = 1; back <= 4 && known === null; back++) {
+      known = await fetchCpiYoy(Math.floor(Date.UTC(year, month - 1 - back, 1) / 1000))
+    }
+    setTemplateBusy(false)
+    if (known === null) {
+      toast.error(t('Could not read the reference value. Try again in a moment.'))
+      return
+    }
+    const label = `${new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })} ${year}`
+    setUseLlama(false)
+    setUseFred(true)
+    setCategory('Economy')
+    setPriceRule('')
+    setTitle(`Will US CPI inflation for ${label} be above ${known.toFixed(1)}% (year over year)?`)
+    setDescription(`US CPI inflation (year over year, FRED ${FRED_CPI_SERIES}) for ${label} is above ${known.toFixed(1)}%.`)
+    setResultAt(toLocalInput(release.result))
+    setBufferHours(buffer)
+  }
+
+  /** Fed decision market: the upper limit of the target range after the next FOMC meeting, read from FRED. */
+  const applyFedTemplate = async (move: 'cut' | 'hold' | 'hike') => {
+    const nowSeconds = Math.floor(Date.now() / 1000)
+    const buffer = 24
+    const decision = FOMC_DECISIONS.map((d) => ({ date: d, result: Date.parse(`${d}T12:00:00Z`) / 1000 + 86400 })).find(
+      (d) => d.result - buffer * 3600 >= nowSeconds + MIN_LEAD_SECONDS + 300,
+    )
+    if (!decision) {
+      toast.error(t('No upcoming FOMC meeting is listed. Write the market by hand.'))
+      return
+    }
+    setTemplateBusy(true)
+    let current: number | null = null
+    const today = Math.floor(nowSeconds / DAY_SECONDS) * DAY_SECONDS
+    for (let back = 0; back <= 5 && current === null; back++) current = await fetchFedUpper(today - back * DAY_SECONDS)
+    setTemplateBusy(false)
+    if (current === null) {
+      toast.error(t('Could not read the reference value. Try again in a moment.'))
+      return
+    }
+    const decisionDay = utcDay(Date.parse(`${decision.date}T00:00:00Z`) / 1000)
+    const effectiveDay = utcDay(Date.parse(`${decision.date}T00:00:00Z`) / 1000 + DAY_SECONDS)
+    const verb = move === 'cut' ? 'cut' : move === 'hike' ? 'raise' : 'hold'
+    const compare = move === 'cut' ? 'below' : move === 'hike' ? 'above' : 'at'
+    setUseLlama(false)
+    setUseFred(true)
+    setCategory('Economy')
+    setPriceRule('')
+    setTitle(`Will the Fed ${verb} rates at the ${decisionDay} FOMC meeting?`)
+    setDescription(`Fed funds target rate upper limit (FRED ${FRED_FED_SERIES}) on ${effectiveDay} is ${compare} ${current.toFixed(2)}%.`)
+    setResultAt(toLocalInput(decision.result))
+    setBufferHours(buffer)
+  }
+
   const prices = usePrices()
   const [levelAsset, setLevelAsset] = useState<string | null>(null)
   const [levelInput, setLevelInput] = useState('')
@@ -276,6 +351,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
     const { end, bufferHours: buffer } = windowFor(Math.floor(Date.now() / 1000), templateMode)
     const [base] = tpl.pair.split('/')
     setUseLlama(false)
+    setUseFred(false)
     setTitle(`Will ${base} close above ${levelText(level)} on ${utcDay(end)} at 00:00 UTC?`)
     setDescription('')
     setCategory(tpl.category)
@@ -298,6 +374,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
   }
   const applyTemplate = async (tpl: Template) => {
     setUseLlama(false)
+    setUseFred(false)
     const nowSeconds = Math.floor(Date.now() / 1000)
     let built = buildTemplate(tpl, nowSeconds, templateMode)
     if (templateMode === 'tonight') {
@@ -323,12 +400,16 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
 
   // Crypto and real-world asset markets are both priced by CoinGecko, so both carry the price rule and the source.
   const isCrypto = category === 'Crypto' || category === 'RWA'
+  // A rule about an official Nasdaq close is settled by Yahoo Finance, not CoinGecko.
+  const nasdaqRule = isCrypto && /official Nasdaq closing price/.test(priceRule)
   const ruleOk = !isCrypto || priceRule.trim().length >= 10
   const fullDescription = isCrypto
-    ? [priceRule.trim(), description.trim(), CRYPTO_SOURCE_POLICY].filter(Boolean).join(' ')
+    ? [priceRule.trim(), description.trim(), nasdaqRule ? NASDAQ_SOURCE_POLICY : CRYPTO_SOURCE_POLICY].filter(Boolean).join(' ')
     : useLlama
       ? [description.trim(), DEFILLAMA_SOURCE_POLICY].filter(Boolean).join(' ')
-      : description.trim()
+      : useFred
+        ? [description.trim(), FRED_SOURCE_POLICY].filter(Boolean).join(' ')
+        : description.trim()
   const previewDescription = [isCrypto ? priceRule.trim() : '', description.trim()].filter(Boolean).join(' ')
   // The same asset, target price (within 0.5%) and day, in any wording, above or below, is blocked.
   const duplicate = closeValid ? findDuplicate(markets, fingerprintOf(title, `${priceRule} ${description}`, resultTime)) : null
@@ -476,6 +557,30 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
                 style={{ color: 'var(--ink)' }}
               >
                 {t(a.chip)}
+              </button>
+            ))}
+          </div>
+          <span className={label2 + ' mt-3'} style={{ color: 'var(--subtle)' }}>{t('Economy (FRED)')}</span>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('Economy (FRED)')}>
+            <button
+              type="button"
+              onClick={() => void applyCpiTemplate()}
+              disabled={running || templateBusy}
+              className="glass-inner min-h-10 rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+              style={{ color: 'var(--ink)' }}
+            >
+              {t('US CPI')}
+            </button>
+            {(['cut', 'hold', 'hike'] as const).map((move) => (
+              <button
+                key={move}
+                type="button"
+                onClick={() => void applyFedTemplate(move)}
+                disabled={running || templateBusy}
+                className="glass-inner min-h-10 rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+                style={{ color: 'var(--ink)' }}
+              >
+                {move === 'cut' ? t('Fed cut') : move === 'hold' ? t('Fed hold') : t('Fed hike')}
               </button>
             ))}
           </div>
@@ -701,8 +806,8 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
           category={category}
           title={title.trim() || t('Your market title appears here')}
           description={previewDescription}
-          showSource={isCrypto || useLlama}
-          sourceKind={useLlama ? 'defillama' : 'coingecko'}
+          showSource={isCrypto || useLlama || useFred}
+          sourceKind={useFred ? 'fred' : useLlama ? 'defillama' : nasdaqRule ? 'nasdaq' : 'coingecko'}
           secondsLeft={closeValid ? closeTime - now : null}
           resultText={closeValid ? new Date(resultTime * 1000).toLocaleString(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' }) : null}
           resultSeconds={closeValid ? resultTime - now : null}
@@ -772,7 +877,7 @@ function MarketPreview({
   title: string
   description: string
   showSource: boolean
-  sourceKind: 'coingecko' | 'defillama'
+  sourceKind: 'coingecko' | 'defillama' | 'nasdaq' | 'fred'
   secondsLeft: number | null
   resultText: string | null
   resultSeconds: number | null

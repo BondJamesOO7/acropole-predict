@@ -1,10 +1,19 @@
-import { fetchPairPrice, formatUsdPrice } from './marketData'
+import { fetchPairPrice, fetchStockClose, formatUsdPrice } from './marketData'
+import { STOCKS } from './stocks'
 import type { Category } from './market'
 
 const DAY_SECONDS = 86400
 
-/** Markets that ask "will it close higher than the previous 00:00 UTC price?". */
-export const DAILY_ASSETS = [
+/** Nasdaq stocks. Their closing prices come from Yahoo Finance, so these markets resolve by themselves. */
+const STOCK_ASSETS = STOCKS.map((s) => ({
+  id: s.ticker.toLowerCase(),
+  pair: `${s.ticker}/USD`,
+  label: `${s.ticker} (Nasdaq)`,
+  category: 'RWA' as const,
+}))
+
+/** Markets that ask "will it close higher than the previous close?". */
+export const DAILY_ASSETS: ReadonlyArray<{ id: string; pair: string; label: string; category: Category }> = [
   { id: 'btc', pair: 'BTC/USD', label: 'BTC', category: 'Crypto' },
   { id: 'eth', pair: 'ETH/USD', label: 'ETH', category: 'Crypto' },
   { id: 'sol', pair: 'SOL/USD', label: 'SOL (Solana)', category: 'Crypto' },
@@ -12,11 +21,11 @@ export const DAILY_ASSETS = [
   { id: 'paxg', pair: 'PAXG/USD', label: 'PAXG (Gold)', category: 'RWA' },
   { id: 'ondo', pair: 'ONDO/USD', label: 'ONDO', category: 'RWA' },
   { id: 'ethbtc', pair: 'ETH/BTC', label: 'ETH/BTC', category: 'Crypto' },
-  { id: 'nvda', pair: 'NVDA/USD', label: 'NVDA (Nasdaq)', category: 'RWA' },
-] as const
+  ...STOCK_ASSETS,
+]
 
-/** Stocks trade only on market days, so they follow their own calendar and have no automatic price source. */
-export const EQUITY_IDS: readonly string[] = ['nvda']
+/** Stocks trade only on market days, so they follow their own calendar. */
+export const EQUITY_IDS: readonly string[] = STOCK_ASSETS.map((a) => a.id)
 
 export type DailyAsset = (typeof DAILY_ASSETS)[number]
 
@@ -111,7 +120,17 @@ export function windowFor(assetId: string, nowSeconds: number, minLeadSeconds: n
   return tonightWindow(nowSeconds, minLeadSeconds, bufferHours)
 }
 
-/** A stock market. The previous close is typed by the creator, because there is no free automatic price source. */
+/**
+ * A stock market built from the previous close, which is read from Yahoo Finance. Returns null if the close cannot
+ * be read yet.
+ */
+export async function buildStockReference(asset: DailyAsset, window: MarketWindow): Promise<ReferenceMarket | null> {
+  const [ticker] = asset.pair.split('/')
+  const previousClose = await fetchStockClose(ticker, Math.floor(window.start / DAY_SECONDS) * DAY_SECONDS)
+  return previousClose === null ? null : buildStockMarket(asset, window, previousClose)
+}
+
+/** A stock market with a given previous close. */
 export function buildStockMarket(asset: DailyAsset, window: MarketWindow, referencePrice: number): ReferenceMarket {
   const [ticker] = asset.pair.split('/')
   const ref = referenceText(referencePrice, 'USD')

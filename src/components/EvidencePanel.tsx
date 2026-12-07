@@ -1,7 +1,7 @@
 import { ExternalLink, Flag, Loader2, ShieldCheck } from 'lucide-react'
 import { localeTag, useI18n, type Lang } from '@/lib/i18n'
-import { evidenceLinks, useEvidence, type EvidenceData } from '@/lib/evidence'
-import { formatCompactUsd, formatUsdPrice } from '@/lib/marketData'
+import { evidenceLinks, useEvidence } from '@/lib/evidence'
+import { closingValue, evidenceLines, sourceName } from '@/lib/evidenceLines'
 
 interface EvidencePanelProps {
   description: string
@@ -29,10 +29,6 @@ const VERIFIED_OUTCOME: Record<Lang, { yes: string; no: string }> = {
   vi: { yes: 'Kết quả được xác nhận từ dữ liệu: CÓ.', no: 'Kết quả được xác nhận từ dữ liệu: KHÔNG.' },
 }
 
-function priceText(value: number, quote: string): string {
-  return quote === 'USD' ? formatUsdPrice(value) : `${value.toFixed(6)} ${quote}`
-}
-
 /**
  * Shows, for everyone, the numbers the result is based on, with links to the public source so anybody can check
  * that what the page shows is what really happened.
@@ -47,30 +43,7 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
     new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(unix * 1000))
   const links = evidenceLinks(rule)
 
-  const lines = (d: EvidenceData): string[] => {
-    if (d.kind === 'price') {
-      const change = ((d.end - d.start) / d.start) * 100
-      return [
-        t('Price at the start ({date}): {value}', { date: day(d.startDay), value: priceText(d.start, d.quote) }),
-        t('Price at the end ({date}): {value}', { date: day(d.endDay), value: priceText(d.end, d.quote) }),
-        t('Change: {value}%', { value: change.toFixed(2) }),
-      ]
-    }
-    if (d.kind === 'price-level') {
-      return [
-        t('Price at the end ({date}): {value}', { date: day(d.day), value: priceText(d.value, 'USD') }),
-        t('Limit in the market: {value}', { value: formatUsdPrice(d.level) }),
-      ]
-    }
-    return [
-      d.kind === 'arc-tvl'
-        ? t('Arc TVL at that time: {value}', { value: formatCompactUsd(d.value) })
-        : t('Stablecoins on Arc at that time: {value}', { value: formatCompactUsd(d.value) }),
-      t('Limit in the market: {value}', { value: formatCompactUsd(d.threshold) }),
-    ]
-  }
-
-  const source = rule.kind === 'price' || rule.kind === 'price-level' ? 'CoinGecko' : 'DefiLlama'
+  const source = sourceName(rule)
 
   return (
     <div className="glass-inner mt-3 rounded-2xl p-4 text-sm" aria-live="polite">
@@ -93,7 +66,7 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
 
       {data && (
         <div className="mt-2 space-y-1 tabular-nums">
-          {lines(data).map((line) => (
+          {evidenceLines(data, t, day).map((line) => (
             <p key={line} style={{ color: 'var(--muted)' }}>
               {line}
             </p>
@@ -126,7 +99,13 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
               ? t('Verify on CoinGecko')
               : link.key === 'defillama'
                 ? t('Verify on DefiLlama')
-                : t('Raw data')}
+                : link.key === 'yahoo'
+                  ? t('Verify on Yahoo Finance')
+                  : link.key === 'nasdaq'
+                    ? t('Verify on Nasdaq')
+                    : link.key === 'fred'
+                      ? t('Verify on FRED')
+                      : t('Raw data')}
             <ExternalLink className="size-3" />
           </a>
         ))}
@@ -149,18 +128,11 @@ export function ClosingNote({ description, ready }: { description: string; ready
 
   let text: string
   if (data) {
-    const value =
-      data.kind === 'price'
-        ? `${data.base}/${data.quote} ${priceText(data.end, data.quote)}`
-        : data.kind === 'price-level'
-          ? `${data.base}/USD ${priceText(data.value, 'USD')}`
-          : `${data.kind === 'arc-tvl' ? t('Arc TVL') : t('Arc stablecoins')} ${formatCompactUsd(data.value)}`
-    const when = data.kind === 'price' ? data.endDay : data.day
-    text = t('Closing value: {value}. Source: {source}, 00:00 UTC on {date}.', {
-      value,
-      source: rule.kind === 'price' || rule.kind === 'price-level' ? 'CoinGecko' : 'DefiLlama',
-      date: day(when),
-    })
+    const { value, when } = closingValue(data, t)
+    const crypto = rule.kind === 'price' || rule.kind === 'price-level'
+    text = crypto
+      ? t('Closing value: {value}. Source: {source}, 00:00 UTC on {date}.', { value, source: sourceName(rule), date: day(when) })
+      : t('Closing value: {value}. Source: {source}, {date}.', { value, source: sourceName(rule), date: day(when) })
   } else {
     text = isLoading ? t('Loading the source data...') : t('The source data is not available yet. We check again every minute.')
   }

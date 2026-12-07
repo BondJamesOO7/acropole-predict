@@ -10,10 +10,15 @@ import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
 import { useEvidence } from '@/lib/evidence'
 import { OutcomeChip, outcomeOf } from './OutcomeChip'
+import { ResultBanner } from './ResultBanner'
 import {
+  autoResolveCountdown,
   buildBetRows,
+  userResult,
   formatCountdown,
+  formatMinSec,
   formatSigned,
+  kindOfNet,
   marketFor,
   parseQuestion,
   summarizeBets,
@@ -43,7 +48,6 @@ const FILTERS: { id: StatusFilter; label: string }[] = [
 const STATUS_STYLE: Record<BetStatus, { label: string; color: string; bg: string }> = {
   open: { label: T('Open'), color: 'var(--success)', bg: 'var(--success-bg)' },
   awaiting: { label: T('Awaiting resolution'), color: 'var(--accent)', bg: 'var(--surface-strong)' },
-  proposed: { label: T('Result proposed'), color: 'var(--accent)', bg: 'var(--surface-strong)' },
   won: { label: T('Won'), color: 'var(--success)', bg: 'var(--success-bg)' },
   lost: { label: T('Lost'), color: 'var(--danger)', bg: 'var(--danger-bg)' },
   claimed: { label: T('Claimed'), color: 'var(--ink-2)', bg: 'var(--surface-strong)' },
@@ -157,9 +161,30 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
   const { t, lang } = useI18n()
   const { market: m, isYes, stake, status, payout } = row
   const meta = parseQuestion(m.question)
-  const evidence = useEvidence(evidenceText(meta.title, meta.description, m.resultTime ?? meta.resultTime, m.closeTime), (status === 'awaiting') && now >= (m.resultTime ?? meta.resultTime ?? m.closeTime))
-  const outcome = outcomeOf({ status: status === 'awaiting' || status === 'proposed' ? status : m.refundable ? 'refund' : m.resolved ? 'resolved' : 'open', isYes, yesWins: m.yesWins, sourceYesWins: evidence.data?.yesWins })
+  const evidence = useEvidence(evidenceText(meta.title, meta.description, m.resultTime ?? meta.resultTime, m.closeTime), status === 'awaiting' && now >= (m.resultTime ?? meta.resultTime ?? m.closeTime))
+  // Before the result is recorded, the source data gives a "likely" hint. After that the banner below says it clearly.
+  const outcome = status === 'awaiting' ? outcomeOf({ status: 'awaiting', isYes, yesWins: false, sourceYesWins: evidence.data?.yesWins }) : null
   const style = STATUS_STYLE[status]
+  const resolving = status === 'awaiting' && row.phase === 'resolving'
+  const resolveLeft = autoResolveCountdown(m, now)
+  // With YES and NO in the same market one side always wins and the other loses, so the banner shows the net of both.
+  const combined = row.hedged ? userResult(m, now) : null
+  const bannerKind = combined
+    ? combined.kind
+    : row.outcome === 'win'
+      ? kindOfNet(row.net ?? 0n)
+      : row.outcome === 'loss'
+        ? 'lost'
+        : row.outcome === 'refund'
+          ? 'refund'
+          : null
+  const bannerNet = combined ? combined.net : (row.net ?? 0n)
+  const tint =
+    bannerKind === 'won'
+      ? { borderColor: 'var(--success-border)', backgroundImage: 'linear-gradient(var(--success-bg), var(--success-bg))' }
+      : bannerKind === 'lost'
+        ? { borderColor: 'var(--danger-border)', backgroundImage: 'linear-gradient(var(--danger-bg), var(--danger-bg))' }
+        : undefined
 
   const claimTx = useTx(() => {
     toast.success(t('USDC sent to your wallet'))
@@ -179,7 +204,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
 
   let returnLabel: string
   let returnValue: string
-  if (status === 'open' || status === 'awaiting' || status === 'proposed') {
+  if (status === 'open' || status === 'awaiting') {
     returnLabel = t('Potential return')
     returnValue = `${formatUsdc(payout)} USDC`
   } else if (status === 'lost') {
@@ -194,7 +219,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
   }
 
   return (
-    <li className="glass rounded-3xl p-4 sm:p-5">
+    <li className="glass rounded-3xl p-4 sm:p-5" style={tint}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-pretty text-sm font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
@@ -209,7 +234,8 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
           className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em]"
           style={{ background: style.bg, color: style.color }}
         >
-          {t(style.label)}
+          {resolving ? t('Resolving...') : t(style.label)}
+          {resolving && resolveLeft > 0 && <span className="ml-1.5 tabular-nums">{formatMinSec(resolveLeft)}</span>}
         </span>
       </div>
 
@@ -237,6 +263,20 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
           </dd>
         </div>
       </dl>
+
+      {bannerKind && (
+        <div className="mt-3">
+          <ResultBanner
+            compact
+            kind={bannerKind}
+            net={bannerNet}
+            note={combined ? t('Net of your YES and NO bets') : undefined}
+            final={!row.provisional}
+            finalizesAt={m.finalizesAt}
+            now={now}
+          />
+        </div>
+      )}
 
       {outcome && (
         <p className="mt-3 flex items-center gap-2 text-xs" style={{ color: 'var(--subtle)' }}>

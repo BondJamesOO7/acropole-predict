@@ -59,3 +59,12 @@ bun run dev
 - `src/lib/passkey.tsx` + `src/components/PasskeySheet.tsx`: passkey smart accounts via `@circle-fin/modular-wallets-core`, gas sponsored (`paymaster: true`). Needs `VITE_CLIENT_KEY` and a matching Allowed Domain and Passkey Domain in Circle Console.
 - `src/lib/wallet.ts` (`useWallet`) is the single entry point for the active wallet (passkey or browser). Transactions go through `useTx` (`src/hooks/useTx.ts`).
 - `src/components/Roadmap.tsx`: in-app roadmap. `docs/grant-pitch.md`: grant pitch.
+
+## Automatic results
+
+- Two minutes after a market's result time (`AUTO_RESOLVE_DELAY_SECONDS` in `src/lib/resolveDelay.ts`) the app refreshes the markets and calls `/api/auto-resolve` (`src/hooks/useAutoResolve.ts`, mounted in `App.tsx`). `server/autoResolve.ts` reads CoinGecko or DefiLlama through the same rule parser as the evidence panel (`parseRule` in `src/lib/marketData.ts`) and calls `resolve` with the resolver wallet (`RESOLVER_PRIVATE_KEY`). The server enforces the 2 minute wait.
+- Contract v2 has a correction window (7200 s). A recorded result is shown as Resolved with a You Won / You Lost banner right away; claims open when the window ends. Payouts are pull-based (`claim`), so winners still press Claim. Pushing payouts needs a new contract.
+- UI phases (`getPhase` in `src/lib/market.ts`): open, closed, resolving (result time to +2 min, with timer), resolved, refund. `userResult` gives won, lost, even or refund with the net amount. `ResultBanner` shows it.
+- Sources: CoinGecko and DefiLlama as before; Nasdaq closes (NVDA, AAPL, GOOGL, TSLA, MSFT, AMZN, META, COIN, MSTR; list in `src/lib/stocks.ts`) from Yahoo Finance; US CPI (`CPIAUCNS`, year over year, one decimal) and the Fed funds upper limit (`DFEDTARU`) from FRED CSV. Yahoo and FRED block browser calls, so the browser reads them through `/api/source` (`server/sources.ts`). Rule sentences are parsed by `parseRule`; templates in `DailyBatchSheet` (stocks) and `CreateSheet` (CPI, Fed cut/hold/hike) write them. FOMC and CPI dates are in `src/lib/stocks.ts` and need a yearly refresh.
+- Break-even: `kindOfNet` in `src/lib/market.ts` (under half a cent counts as even). With YES and NO in one market, My bets shows the net of both.
+- Install on phones: `public/manifest.webmanifest`, manifest and icon links in `index.html`, QR modal in `src/components/MobileAppModal.tsx`.
