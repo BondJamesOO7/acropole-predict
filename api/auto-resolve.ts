@@ -166,7 +166,7 @@ export default async function handler(req: Req, res: Res) {
           address: contractAddress,
           abi: MARKET_ABI,
           functionName: 'resolve',
-          args: [BigInt(id), yesWins],
+          args: [BigInt(id), evWins(yesWins)],
         })
         await publicClient.waitForTransactionReceipt({ hash })
         settled.push({ id, yesWins, tx: hash })
@@ -180,4 +180,8 @@ export default async function handler(req: Req, res: Res) {
     const message = err instanceof Error ? err.message : 'Unexpected server error'
     return res.status(500).json({ ok: false, error: message })
   }
+}
+
+function evWins(v: boolean): boolean {
+  return v
 }
