@@ -1,4 +1,3 @@
-// === PARTE 1 DE 4 ===
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { MotionConfig, motion } from 'framer-motion'
@@ -93,7 +92,6 @@ export default function App() {
   const [pages, setPages] = useState<{ key: string; n: number }>({ key: '', n: PAGE_SIZE })
   const [focusId, setFocusId] = useState<string | null>(initialFocus)
   const [bet, setBet] = useState<{ market: MarketView; isYes: boolean } | null>(null)
-// === PARTE 2 DE 4 ===
   const enterApp = () => {
     setEntered(true)
     try {
@@ -199,7 +197,6 @@ export default function App() {
   const pageKey = `${filter}|${category}|${asset}|${needle}`
   const shown = pages.key === pageKey ? pages.n : PAGE_SIZE
   const shownMarkets = visible.slice(0, shown)
-// === PARTE 3 DE 4 ===
   const focusReady = focusId !== null && markets.some((m) => m.uid === focusId)
   useEffect(() => {
     if (focusId === null || !focusReady) return
@@ -319,7 +316,6 @@ export default function App() {
             <main>
               <StatsBar markets={notHidden} />
               <MarketDataStrip />
-// === PARTE 4A DE 4 ===
               <div className="mb-3 flex gap-2 overflow-x-auto border-b pb-3" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label={t('Filter by category')}>
                 {(['all', ...CATEGORIES] as const).map((c) => {
                   const count = c === 'all' ? parsed.length : (topicCounts.get(c) ?? 0)
@@ -400,7 +396,6 @@ export default function App() {
                   {showHidden ? t('Stop showing hidden') : t('Show hidden ({n})', { n: hiddenState.hidden.size })}
                 </button>
               )}
-// === PARTE 4B DE 4 ===
               <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('Filter markets')}>
                 {FILTERS.map((f) => {
                   const active = filter === f.id
