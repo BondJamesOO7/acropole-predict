@@ -1,4 +1,4 @@
-import { useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { evidenceText } from '@/lib/marketData'
 import { toast } from 'sonner'
 import { Clock, Eye, EyeOff, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
@@ -37,7 +37,6 @@ interface MarketCardProps {
   roles?: MarketRoles
   bettors?: number
   highlight?: boolean
-  /** Only for the admin wallet: hide or show this market for everybody. */
   admin?: { hidden: boolean; busy: boolean; onToggle: () => void }
   onBet: (m: MarketView, isYes: boolean) => void
   onChanged: () => void
@@ -51,6 +50,8 @@ const STATUS_STYLE: Record<MarketStatus, { label: string; color: string }> = {
   refund: { label: T('Refund available'), color: 'var(--accent)' },
 }
 
+const autoResolveAttempted = new Set<string>()
+
 export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet, onChanged }: MarketCardProps) {
   const { t, lang } = useI18n()
   const dateFormat = new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' })
@@ -58,6 +59,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
   const cardRef = useRef<HTMLElement>(null)
   const [spotPos, setSpotPos] = useState({ x: 0, y: 0 })
   const [spotOpacity, setSpotOpacity] = useState(0)
+  const [autoSettling, setAutoSettling] = useState(false)
   const status = getStatus(data, now)
   const meta = parseQuestion(data.question)
   const resultTime = data.resultTime ?? meta.resultTime
@@ -108,7 +110,31 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
   const hasPosition = data.yesStake > 0n || data.noStake > 0n
   const evidenceReady = now >= (resultTime ?? data.closeTime) && status !== 'open'
   const ruleText = evidenceText(meta.title, meta.description, data.resultTime ?? meta.resultTime, data.closeTime)
-  const evidence = useEvidence(ruleText, evidenceReady && hasPosition && status !== 'resolved' && status !== 'refund')
+  const evidence = useEvidence(ruleText, evidenceReady && status !== 'resolved' && status !== 'refund')
+
+  useEffect(() => {
+    if (status !== 'awaiting' || !resultReady || !evidence.data) return
+    const key = `${data.version}-${data.id}`
+    if (autoResolveAttempted.has(key)) return
+    autoResolveAttempted.add(key)
+    setAutoSettling(true)
+
+    fetch('/api/auto-resolve', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: data.version, marketId: data.id }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: { ok?: boolean; settled?: Array<{ id: number }> } | null) => {
+        if (json?.ok && Array.isArray(json.settled) && json.settled.length > 0) {
+          onChanged()
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        setAutoSettling(false)
+      })
+  }, [status, resultReady, evidence.data, data.version, data.id, onChanged])
   const yesOutcome =
     hasPosition && data.yesStake > 0n
       ? outcomeOf({ status, isYes: true, yesWins: data.yesWins, sourceYesWins: evidence.data?.yesWins })
@@ -244,7 +270,6 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
           {t('Market #{id} by', { id: data.id + 1 })} <span className="mono">{shortAddress(data.creator)}</span>
           {data.version === 1 && <span className="mono"> · v1</span>}
         </p>
-
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5" style={{ borderColor: 'var(--border)' }}>
           <span className="flex items-center gap-2 text-sm font-semibold tabular-nums sm:text-base" style={{ color: timeColor }}>
             <Clock className="size-4 shrink-0" />
@@ -340,6 +365,13 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
             </div>
           )}
 
+          {autoSettling && (
+            <p className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--accent)' }}>
+              <Loader2 className="size-3.5 animate-spin" />
+              <span>{t('Verifying outcome on-chain...')}</span>
+            </p>
+          )}
+
           {canResolve && <ResolveHelper description={ruleText} />}
 
           {canResolve && (
@@ -373,7 +405,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
                   className="btn-primary flex min-h-12 items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40"
                 >
                   {resolveBusy && <Loader2 className="size-4 animate-spin" />}
-                  {resolveTx.isPending ? t('Confirm in wallet...') : t('YES happened')}
+                  {t('Override: YES')}
                 </button>
                 <button
                   disabled={resolveBusy}
@@ -381,7 +413,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
                   className="min-h-12 rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
                   style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
                 >
-                  {t('NO happened')}
+                  {t('Override: NO')}
                 </button>
               </div>
             </div>
