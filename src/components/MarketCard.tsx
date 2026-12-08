@@ -34,6 +34,8 @@ import { ResolveHelper } from './ResolveHelper'
 import { ClosingNote, EvidencePanel } from './EvidencePanel'
 import { OutcomeChip, outcomeOf } from './OutcomeChip'
 import { ResultBanner } from './ResultBanner'
+import { CreatorLiquidity } from './CreatorLiquidity'
+import type { CreatorStake } from '@/hooks/useBetEvents'
 import { useEvidence } from '@/lib/evidence'
 
 interface MarketCardProps {
@@ -41,6 +43,8 @@ interface MarketCardProps {
   now: number
   roles?: MarketRoles
   bettors?: number
+  /** What the market creator has put on each side (their opening liquidity). */
+  creatorStake?: CreatorStake
   highlight?: boolean
   admin?: { hidden: boolean; busy: boolean; onToggle: () => void }
   onBet: (m: MarketView, isYes: boolean) => void
@@ -55,7 +59,7 @@ const PHASE_STYLE: Record<MarketPhase, { label: string; color: string }> = {
   refund: { label: T('Refund available'), color: 'var(--accent)' },
 }
 
-export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet, onChanged }: MarketCardProps) {
+export function MarketCard({ data, now, roles, bettors, creatorStake, highlight, admin, onBet, onChanged }: MarketCardProps) {
   const { t, lang } = useI18n()
   const dateFormat = new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' })
   const { address } = useWallet()
@@ -301,6 +305,7 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
 
         <div className="mt-5">
           <OddsBlock totalYes={data.totalYes} totalNo={data.totalNo} />
+          {creatorStake && <CreatorLiquidity stake={creatorStake} />}
         </div>
 
         {status === 'open' && <SimulateBet market={data} />}

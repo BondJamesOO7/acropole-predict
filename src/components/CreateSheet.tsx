@@ -795,6 +795,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
           </div>
           <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
             {t('Seed money is a normal bet from your wallet, placed right after the market is created. It can be won or lost like any other bet.')}{' '}
+            {t('It is shown publicly on the market as creator liquidity. Splitting it evenly keeps the market from opening empty without taking a side.')}{' '}
             {address && t('Balance: {amount} USDC', { amount: formatUsdc(balance.data ?? 0n) })}
           </p>
         </fieldset>

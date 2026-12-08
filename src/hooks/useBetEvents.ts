@@ -181,10 +181,32 @@ export function rankBettors(events: BetEvent[]): Bettor[] {
   return [...map.values()].sort((a, b) => (b.volume === a.volume ? b.bets - a.bets : b.volume > a.volume ? 1 : -1))
 }
 
-/** Number of different wallets that bet in each market. */
-export function countBettorsByMarket(events: BetEvent[]): Map<string, number> {
+export interface CreatorStake {
+  yes: bigint
+  no: bigint
+}
+
+/**
+ * What the creator of each market has put on each side. Creators seed new markets so they do not open empty, and this is
+ * shown on the market so everybody can see it.
+ */
+export function creatorStakes(events: BetEvent[], creators: ReadonlyMap<string, string>): Map<string, CreatorStake> {
+  const out = new Map<string, CreatorStake>()
+  for (const e of events) {
+    if (creators.get(e.uid) !== e.user.toLowerCase()) continue
+    const stake = out.get(e.uid) ?? { yes: 0n, no: 0n }
+    if (e.isYes) stake.yes += e.amount
+    else stake.no += e.amount
+    out.set(e.uid, stake)
+  }
+  return out
+}
+
+/** Number of different wallets that bet in each market. The creator's own seed is not counted as a bettor. */
+export function countBettorsByMarket(events: BetEvent[], creators?: ReadonlyMap<string, string>): Map<string, number> {
   const sets = new Map<string, Set<string>>()
   for (const e of events) {
+    if (creators?.get(e.uid) === e.user.toLowerCase()) continue
     const set = sets.get(e.uid) ?? new Set<string>()
     set.add(e.user.toLowerCase())
     sets.set(e.uid, set)

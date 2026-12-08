@@ -321,6 +321,7 @@ function DailyBatchBody({
           </div>
           <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>
             {seedTotal > 0n ? `${t('Total seed')}: ${formatUsdc(seedTotal)} USDC. ` : ''}
+            {seedTotal > 0n ? `${t('The same amount goes on YES and NO, and it is shown on each market as creator liquidity.')} ` : ''}
             {wallet.isPasskey
               ? t('Just {n} confirmations with your passkey.', { n: confirmations })
               : t('About {n} confirmations in your wallet.', { n: confirmations })}

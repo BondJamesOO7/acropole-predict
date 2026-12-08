@@ -11,6 +11,10 @@ const STEPS: { title: string; detail: string }[] = [
     detail: T('Every bet goes into a pool. The odds are the share of money on each side. There is no fee.'),
   },
   {
+    title: T('Creators add opening liquidity'),
+    detail: T('A creator may put the same amount on YES and NO so the market does not open empty. It is shown on the market as creator liquidity, and it can win or lose like any bet.'),
+  },
+  {
     title: T('Betting ends early'),
     detail: T('Betting closes at least 2 hours before the result time, so nobody bets knowing the answer.'),
   },

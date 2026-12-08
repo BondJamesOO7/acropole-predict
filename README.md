@@ -15,6 +15,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Results are recorded automatically 2 minutes after a market's result time, from the official source: CoinGecko (crypto), DefiLlama (Arc), Yahoo Finance (Nasdaq stocks NVDA, AAPL, GOOGL, TSLA, MSFT, AMZN, META, COIN, MSTR) and FRED (US CPI and Fed rate decisions). No result is set by hand. A market shows Open, then Closed, then Resolving... with a countdown, then Resolved.
 - See at a glance whether you won or lost: a green "You Won +$12.50" or red "You Lost -$5.00" banner on the market and in My bets, a soft green or red card and a Won or Lost badge. Markets you did not bet on look normal.
 - Claim your payout once the result is final.
+- Market creators can put the same amount on YES and NO so a market does not open empty. It is shown on the market as creator liquidity, so everybody can see it.
 - Install the app on Android and iPhone: open it from a QR code and add it to the home screen.
 - Set up a wallet in a few clicks: add Arc Testnet, get free test USDC, or sign in with a passkey (no extension, no seed phrase).
 - Bring test USDC from Base, Ethereum or Arbitrum testnets to Arc with Circle App Kit.
@@ -46,6 +47,7 @@ bun run dev        # start the app on http://localhost:5173
 bun run build      # production build into dist/
 bun run check      # lint and type check
 bun run check:api  # make sure the server functions will start on Vercel
+bun run check:i18n # make sure every text is translated in all 14 languages
 bun run contracts:build   # compile the contracts
 bun run contracts:test    # run the contract tests
 ```
@@ -86,4 +88,5 @@ In the Circle Console (Testnet), create a Client Key and set its Allowed Domain 
 - `docs/grant-pitch.md`: pitch for the Circle developer grant
 - `docs/grant-gap-analysis.md`: what the grant asks for and what is still missing
 - `contracts/ArcanoPredictV2-design.md`: design of the v2 contract
+- `contracts/ArcanoPredictV3-design.md`: draft design of the next contract (per-market correction window, disputes by anyone, seeded creation). Needs an independent audit before any real-money use
 - `docs/eurc-plan.md`: plan for EURC markets (postponed until there is demand)

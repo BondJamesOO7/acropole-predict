@@ -38,7 +38,7 @@ import { useNow } from './hooks/useNow'
 import { useAutoResolve } from './hooks/useAutoResolve'
 import { useResolutionToasts } from './hooks/useResolutionToasts'
 import { ResolvedBanner } from './components/ResolvedBanner'
-import { countBettorsByMarket, useBetEvents } from './hooks/useBetEvents'
+import { countBettorsByMarket, creatorStakes, useBetEvents } from './hooks/useBetEvents'
 import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, type Category, type MarketView } from './lib/market'
 
 const BridgeSheet = lazy(() => import('./components/BridgeSheet').then((m) => ({ default: m.BridgeSheet })))
@@ -97,7 +97,10 @@ export default function App() {
       window.sessionStorage.setItem('acropole_entered', '1')
     } catch {}
   }
-  const bettors = useMemo(() => countBettorsByMarket(betEvents.data?.events ?? []), [betEvents.data])
+  const creatorOf = useMemo(() => new Map(markets.map((m) => [m.uid, m.creator.toLowerCase()])), [markets])
+  const bettors = useMemo(() => countBettorsByMarket(betEvents.data?.events ?? [], creatorOf), [betEvents.data, creatorOf])
+  const seeds = useMemo(() => creatorStakes(betEvents.data?.events ?? [], creatorOf), [betEvents.data, creatorOf])
+
   const bettorsReady = !!betEvents.data
 
   const refreshAll = () => {
@@ -253,7 +256,7 @@ export default function App() {
               className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
               style={{ color: 'var(--ink)' }}
             >
-              Proofs
+              {t('Proofs')}
             </button>
             <button
               onClick={() => setView(view === 'roadmap' ? 'market' : 'roadmap')}
@@ -470,6 +473,7 @@ export default function App() {
                           now={now}
                           roles={roles[m.version]}
                           bettors={bettorsReady ? (bettors.get(m.uid) ?? 0) : undefined}
+                          creatorStake={seeds.get(m.uid)}
                           highlight={focusId === m.uid}
                           admin={hiddenState.isAdmin ? { hidden: hiddenState.hidden.has(m.uid), busy: hiddenState.busy, onToggle: () => void hiddenState.change(m.uid, hiddenState.hidden.has(m.uid) ? 'unhide' : 'hide') } : undefined}
                           onBet={(market, isYes) => setBet({ market, isYes })}

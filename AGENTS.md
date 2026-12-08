@@ -74,3 +74,12 @@ bun run dev
 - Files under `api/` run as plain Node ES modules on Vercel: every relative import (also inside `src/lib/*` that the functions import) needs its `.js` ending. A missing one crashes the function with ERR_MODULE_NOT_FOUND while Vite and tsc stay quiet. Run `bun run check:api` before pushing.
 - `/api/auto-resolve` (GET) lists the wallet it uses and why markets are waiting (`unauthorized`, `source-unavailable`, `failed` with detail). The wallet must be the market creator, the contract resolver or owner.
 - After a result: a banner at the top and a toast tell the user "You Won" or "You Lost" (`ResolvedBanner`, `useResolutionToasts`); My bets groups All / Open / Won / Lost with a total profit or loss card and a Claim button that shows its unlock time.
+
+## Two-source check and creator liquidity
+
+- `server/autoResolve.ts` reads each crypto price from CoinGecko and from DefiLlama prices. Both answer and agree: recorded. They differ on the outcome or by more than 1%: nothing recorded (`sources-disagree`). Only CoinGecko: recorded. Only DefiLlama: recorded only when the price is at least 0.1% from the line.
+- Creator liquidity: `creatorStakes` in `src/hooks/useBetEvents.ts` sums what a market's creator bet on each side (from `BetPlaced` events); `CreatorLiquidity` shows it on the card and the creator is not counted in the bettor number. The v3 design (`contracts/ArcanoPredictV3-design.md`) makes seeding its own on-chain event.
+
+## Translations
+
+- Every visible text goes through `t('...')` or `T('...')` and must exist in all 14 files in `src/lib/translations/`. Run `bun run check:i18n` before pushing: it lists any text missing from a language. Roadmap and How it works are included.

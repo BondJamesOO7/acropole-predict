@@ -39,7 +39,7 @@ export interface AutoResolveResult {
   }
 }
 
-export type WaitReason = 'not-due' | 'source-unavailable' | 'no-rule' | 'busy' | 'already-set' | 'unauthorized' | 'failed'
+export type WaitReason = 'not-due' | 'source-unavailable' | 'sources-disagree' | 'no-rule' | 'busy' | 'already-set' | 'unauthorized' | 'failed'
 
 const ARC_TESTNET_ID = 5042002
 /** The contract only allows a result for 3 days after the result time. */
@@ -108,13 +108,15 @@ function formatDay(dayStartUnix: number): string {
   return `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`
 }
 
-/** A price, and whether it came from the backup source (DefiLlama prices, same CoinGecko ids) instead of CoinGecko. */
+/** One price read from both sources. Either side can be missing when that source did not answer. */
 interface Quote {
-  value: number
-  approx: boolean
+  coingecko: number | null
+  llama: number | null
 }
 
-/** Results closer than this are never decided from the backup source. They wait for CoinGecko. */
+/** Two sources that differ by more than this on the same price are not trusted: the market waits for a person to look. */
+const MAX_SOURCE_GAP = 0.01
+/** A result decided by the backup source alone must clear the line by at least this much. */
 const BACKUP_MARGIN = 0.001
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -132,14 +134,16 @@ async function usdOn(symbol: string, dayStartUnix: number, env: AutoResolveEnv):
   if (!id) return null
   // A day that has not started has no price yet. Without this check the source would answer with today's price.
   if (dayStartUnix > Math.floor(Date.now() / 1000)) return null
-  // CoinGecko limits free calls hard, so ask up to three times with a pause before using the backup.
-  for (let attempt = 0; attempt < 3; attempt++) {
+  const backup = llamaUsd(id, dayStartUnix)
+  // CoinGecko limits free calls hard, so ask up to three times with a pause.
+  let coingecko: number | null = null
+  for (let attempt = 0; attempt < 3 && coingecko === null; attempt++) {
     const res = await getHistoricalUsd(id, formatDay(dayStartUnix), env)
-    if (typeof res.body.usd === 'number' && res.body.usd > 0) return { value: res.body.usd, approx: false }
-    if (attempt < 2) await wait(2000 * (attempt + 1))
+    if (typeof res.body.usd === 'number' && res.body.usd > 0) coingecko = res.body.usd
+    else if (attempt < 2) await wait(2000 * (attempt + 1))
   }
-  const backup = await llamaUsd(id, dayStartUnix)
-  return backup === null ? null : { value: backup, approx: true }
+  const llama = await backup
+  return coingecko === null && llama === null ? null : { coingecko, llama }
 }
 
 async function pairOn(base: string, quote: string, dayStartUnix: number, env: AutoResolveEnv): Promise<Quote | null> {
@@ -147,8 +151,35 @@ async function pairOn(base: string, quote: string, dayStartUnix: number, env: Au
   if (baseUsd === null) return null
   if (quote.toUpperCase() === 'USD') return baseUsd
   const quoteUsd = await usdOn(quote, dayStartUnix, env)
-  return quoteUsd === null ? null : { value: baseUsd.value / quoteUsd.value, approx: baseUsd.approx || quoteUsd.approx }
+  if (quoteUsd === null) return null
+  const ratio = (a: number | null, b: number | null) => (a !== null && b !== null ? a / b : null)
+  return { coingecko: ratio(baseUsd.coingecko, quoteUsd.coingecko), llama: ratio(baseUsd.llama, quoteUsd.llama) }
 }
+
+/** The answer of the rules below: YES or NO, null while there is not enough data, or 'disagree' when the sources conflict. */
+type Outcome = boolean | null | 'disagree'
+
+/**
+ * Decides one comparison with two sources. CoinGecko is the official source and DefiLlama prices are the cross-check:
+ * - both answer and agree: record the result;
+ * - both answer and differ on the outcome or by more than 1%: record nothing, flag it;
+ * - only CoinGecko answers: record the result;
+ * - only DefiLlama answers: record it only when it is not close to the line.
+ */
+export function decide(compare: (source: 'coingecko' | 'llama') => { yes: boolean; distance: number } | null, gap: () => number | null): Outcome {
+  const cg = compare('coingecko')
+  const ll = compare('llama')
+  if (cg && ll) {
+    const spread = gap()
+    if (cg.yes !== ll.yes || (spread !== null && spread > MAX_SOURCE_GAP)) return 'disagree'
+    return cg.yes
+  }
+  if (cg) return cg.yes
+  if (ll && ll.distance >= BACKUP_MARGIN) return ll.yes
+  return null
+}
+
+const relGap = (a: number | null, b: number | null) => (a !== null && b !== null && b !== 0 ? Math.abs(a / b - 1) : null)
 
 async function getJson(url: string): Promise<unknown> {
   const controller = new AbortController()
@@ -177,20 +208,31 @@ function pick(rows: unknown, dayStartUnix: number, read: (row: Record<string, un
 }
 
 /** Reads the source named by the rule and returns whether YES won, or null while the source has no data yet. */
-async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv): Promise<boolean | null> {
+async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv): Promise<Outcome> {
   if (rule.kind === 'price') {
     // One after the other: two calls at once is how the free CoinGecko limit gets hit.
     const start = await pairOn(rule.base, rule.quote, rule.startDay, env)
     const end = start === null ? null : await pairOn(rule.base, rule.quote, rule.endDay, env)
     if (start === null || end === null) return null
-    if ((start.approx || end.approx) && Math.abs(end.value / start.value - 1) < BACKUP_MARGIN) return null
-    return end.value > start.value
+    return decide(
+      (source) => {
+        const s0 = source === 'llama' ? start.llama : start.coingecko
+        const e0 = source === 'llama' ? end.llama : end.coingecko
+        return s0 === null || e0 === null ? null : { yes: e0 > s0, distance: Math.abs(e0 / s0 - 1) }
+      },
+      () => Math.max(relGap(end.coingecko, end.llama) ?? 0, relGap(start.coingecko, start.llama) ?? 0),
+    )
   }
   if (rule.kind === 'price-level') {
     const quote = await pairOn(rule.base, 'USD', rule.day, env)
     if (quote === null) return null
-    if (quote.approx && Math.abs(quote.value / rule.level - 1) < BACKUP_MARGIN) return null
-    return rule.below ? quote.value < rule.level : quote.value > rule.level
+    return decide(
+      (source) => {
+        const v = source === 'llama' ? quote.llama : quote.coingecko
+        return v === null ? null : { yes: rule.below ? v < rule.level : v > rule.level, distance: Math.abs(v / rule.level - 1) }
+      },
+      () => relGap(quote.coingecko, quote.llama),
+    )
   }
   if (rule.kind === 'stock') {
     const [start, end] = await Promise.all([stockClose(rule.ticker, rule.startDay), stockClose(rule.ticker, rule.endDay)])
@@ -303,6 +345,10 @@ async function settleOne(
     const rule = parseRule(evidenceText(parsed.title, parsed.description, resultTime, market.closeTime))
     if (!rule) return wait('no-rule')
     const yesWins = await outcomeOf(rule, env)
+    if (yesWins === 'disagree') {
+      // Two sources conflict, so nothing is recorded. It is tried again later, in case one of them corrects itself.
+      return wait('sources-disagree', 'CoinGecko and DefiLlama prices differ too much, so the result was not recorded')
+    }
     if (yesWins === null) {
       // The source has no data yet. A fresh try is allowed on the next request.
       lastTry.set(uid, Date.now() - RETRY_AFTER_MS / 2)
