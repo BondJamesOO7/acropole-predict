@@ -14,7 +14,8 @@
     "check": "bash scripts/check.sh",
     "contracts:build": "forge build",
     "contracts:test": "forge test",
-    "check:api": "bun run ./scripts/check-api-imports.ts"
+    "check:api": "bun run ./scripts/check-api-imports.ts",
+    "check:i18n": "bun run ./scripts/check-translations.ts"
   },
   "dependencies": {
     "@circle-fin/adapter-viem-v2": "^1.19.2",
