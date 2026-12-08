@@ -1,7 +1,7 @@
 import { evidenceText } from '@/lib/marketData'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Lock, Check } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { useWallet } from '@/lib/wallet'
 import { T, useI18n, useT } from '@/lib/i18n'
@@ -15,9 +15,9 @@ import {
   autoResolveCountdown,
   buildBetRows,
   userResult,
+  formatCents,
   formatCountdown,
   formatMinSec,
-  formatSigned,
   kindOfNet,
   marketFor,
   parseQuestion,
@@ -33,17 +33,23 @@ interface MyBetsProps {
   onChanged: () => void
 }
 
-type StatusFilter = 'all' | BetStatus
+/** My bets is grouped the way people think about it: still running, won, lost (and refunds when there are any). */
+type StatusFilter = 'all' | 'open' | 'won' | 'lost' | 'refund'
 
 const FILTERS: { id: StatusFilter; label: string }[] = [
   { id: 'all', label: T('All') },
   { id: 'open', label: T('Open') },
-  { id: 'awaiting', label: T('Awaiting resolution') },
   { id: 'won', label: T('Won') },
   { id: 'lost', label: T('Lost') },
-  { id: 'claimed', label: T('Claimed') },
   { id: 'refund', label: T('Refund') },
 ]
+
+function groupOf(row: BetRow): Exclude<StatusFilter, 'all'> {
+  if (row.outcome === 'win') return 'won'
+  if (row.outcome === 'loss') return 'lost'
+  if (row.outcome === 'refund') return 'refund'
+  return 'open'
+}
 
 const STATUS_STYLE: Record<BetStatus, { label: string; color: string; bg: string }> = {
   open: { label: T('Open'), color: 'var(--success)', bg: 'var(--success-bg)' },
@@ -63,10 +69,15 @@ export function MyBets({ markets, now, onChanged }: MyBetsProps) {
   const summary = useMemo(() => summarizeBets(rows), [rows])
   const counts = useMemo(() => {
     const map = new Map<StatusFilter, number>([['all', rows.length]])
-    for (const r of rows) map.set(r.status, (map.get(r.status) ?? 0) + 1)
+    for (const r of rows) map.set(groupOf(r), (map.get(groupOf(r)) ?? 0) + 1)
     return map
   }, [rows])
-  const visible = filter === 'all' ? rows : rows.filter((r) => r.status === filter)
+  const visible = filter === 'all' ? rows : rows.filter((r) => groupOf(r) === filter)
+  // Total profit or loss over every bet whose result is recorded (a result that can still be corrected counts too).
+  const totalNet = rows.reduce((sum, r) => sum + (r.net ?? 0n), 0n)
+  const totalKind = kindOfNet(totalNet)
+  const decided = rows.filter((r) => r.outcome === 'win' || r.outcome === 'loss').length
+  const totalColor = totalKind === 'won' ? 'var(--success)' : totalKind === 'lost' ? 'var(--danger)' : 'var(--ink)'
 
   if (!isConnected) {
     return (
@@ -88,23 +99,40 @@ export function MyBets({ markets, now, onChanged }: MyBetsProps) {
 
   return (
     <div className="space-y-4">
-      <section className="glass grid grid-cols-3 gap-3 rounded-3xl p-5" aria-label={t('Betting summary')}>
-        <Stat label={t('Total wagered')} value={`${formatUsdc(summary.wagered)}`} />
-        <Stat label={t('Total won')} value={`${formatUsdc(summary.won)}`} color="var(--success)" />
-        <Stat
-          label={t('PnL (approx.)')}
-          value={formatSigned(summary.pnl, formatUsdc)}
-          color={summary.pnl > 0n ? 'var(--success)' : summary.pnl < 0n ? 'var(--danger)' : undefined}
-        />
-        <p className="col-span-3 text-xs" style={{ color: 'var(--subtle)' }}>
-          {t('USDC. PnL counts only settled bets (wins and refunds minus what you wagered). Open bets are not included.')}
+      <section
+        className="glass rounded-3xl p-5 sm:p-6"
+        aria-label={t('Betting summary')}
+        style={
+          totalKind === 'won'
+            ? { borderColor: 'var(--success-border)', backgroundImage: 'linear-gradient(var(--success-bg), var(--success-bg))' }
+            : totalKind === 'lost'
+              ? { borderColor: 'var(--danger-border)', backgroundImage: 'linear-gradient(var(--danger-bg), var(--danger-bg))' }
+              : undefined
+        }
+      >
+        <p className="text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
+          {t('Total profit / loss')}
+        </p>
+        <p className="display mt-1 text-5xl font-bold tabular-nums sm:text-6xl" style={{ color: totalColor }}>
+          {totalKind === 'even' ? '$0.00' : `${totalNet > 0n ? '+' : '-'}$${formatCents(totalNet)}`}
+        </p>
+        <p className="mt-1 text-sm font-medium" style={{ color: 'var(--ink-2)' }}>
+          {decided === 0 ? t('No result yet. Your profit or loss appears here once a market is resolved.') : t('Across {n} resolved bets', { n: decided })}
+        </p>
+        <dl className="mt-4 grid grid-cols-3 gap-3 border-t pt-4" style={{ borderColor: 'var(--border)' }}>
+          <Stat label={t('Total wagered')} value={`${formatUsdc(summary.wagered)}`} />
+          <Stat label={t('Total won')} value={`${formatUsdc(summary.won)}`} color="var(--success)" />
+          <Stat label={t('Open bets')} value={String(counts.get('open') ?? 0)} />
+        </dl>
+        <p className="mt-3 text-xs" style={{ color: 'var(--subtle)' }}>
+          {t('USDC. Profit counts every resolved bet, including results still inside the correction window.')}
         </p>
       </section>
 
       <div className="flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('Filter bets by status')}>
         {FILTERS.map((f) => {
           const count = counts.get(f.id) ?? 0
-          if (f.id !== 'all' && f.id !== 'open' && count === 0 && filter !== f.id) return null
+          if (f.id === 'refund' && count === 0 && filter !== f.id) return null
           return (
             <button
               key={f.id}
@@ -288,7 +316,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
         <button
           disabled={busy}
           onClick={claim}
-          className="btn-primary mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold transition-all active:scale-[0.99] disabled:opacity-40"
+          className="btn-primary mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold shadow-lg transition-all active:scale-[0.99] disabled:opacity-40"
         >
           {busy && <Loader2 className="size-4 animate-spin" />}
           {claimTx.isPending
@@ -298,6 +326,19 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
               : status === 'refund'
                 ? t('Claim refund {amount} USDC', { amount: formatUsdc(m.payout) })
                 : t('Claim {amount} USDC', { amount: formatUsdc(m.payout) })}
+        </button>
+      )}
+
+      {!row.claimable && row.outcome === 'win' && (
+        <button
+          disabled
+          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold opacity-80"
+          style={{ background: 'var(--success-bg)', color: 'var(--success)', border: '1px solid var(--success-border)' }}
+        >
+          {status === 'claimed' ? <Check className="size-4" /> : <Lock className="size-4" />}
+          {status === 'claimed'
+            ? t('Claimed')
+            : t('Claim opens in {time}', { time: formatCountdown(Math.max(0, m.finalizesAt - now)) })}
         </button>
       )}
     </li>

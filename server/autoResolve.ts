@@ -32,12 +32,14 @@ export interface AutoResolveResult {
   body: {
     ok: boolean
     error?: string
+    /** Address of the wallet that records results. It must be the creator, resolver or owner of a market. */
+    resolver?: string
     settled?: Array<{ version: 1 | 2; id: number; yesWins: boolean; tx: string }>
-    waiting?: Array<{ version: 1 | 2; id: number; reason: WaitReason }>
+    waiting?: Array<{ version: 1 | 2; id: number; reason: WaitReason; detail?: string }>
   }
 }
 
-export type WaitReason = 'not-due' | 'source-unavailable' | 'no-rule' | 'busy' | 'already-set' | 'failed'
+export type WaitReason = 'not-due' | 'source-unavailable' | 'no-rule' | 'busy' | 'already-set' | 'unauthorized' | 'failed'
 
 const ARC_TESTNET_ID = 5042002
 /** The contract only allows a result for 3 days after the result time. */
@@ -49,6 +51,7 @@ const RETRY_AFTER_MS = 30_000
 const MARKET_ABI_V1 = parseAbi([
   'function marketCount() view returns (uint256)',
   'function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins))',
+  'function owner() view returns (address)',
   'function resolve(uint256 id, bool yesWins)',
 ])
 
@@ -56,6 +59,8 @@ const MARKET_ABI_V2 = parseAbi([
   'function marketCount() view returns (uint256)',
   'function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins, uint64 resultTime, bool proposed, uint256 proposedAt, uint256 finalizesAt))',
   'function isRefundable(uint256 id) view returns (bool)',
+  'function owner() view returns (address)',
+  'function resolver() view returns (address)',
   'function resolve(uint256 id, bool yesWins)',
 ])
 
@@ -103,21 +108,46 @@ function formatDay(dayStartUnix: number): string {
   return `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`
 }
 
-async function usdOn(symbol: string, dayStartUnix: number, env: AutoResolveEnv): Promise<number | null> {
+/** A price, and whether it came from the backup source (DefiLlama prices, same CoinGecko ids) instead of CoinGecko. */
+interface Quote {
+  value: number
+  approx: boolean
+}
+
+/** Results closer than this are never decided from the backup source. They wait for CoinGecko. */
+const BACKUP_MARGIN = 0.001
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+async function llamaUsd(id: string, unixSeconds: number): Promise<number | null> {
+  const json = (await getJson(`https://coins.llama.fi/prices/historical/${unixSeconds}/coingecko:${id}`)) as {
+    coins?: Record<string, { price?: unknown }>
+  } | null
+  const price = json?.coins?.[`coingecko:${id}`]?.price
+  return typeof price === 'number' && price > 0 ? price : null
+}
+
+async function usdOn(symbol: string, dayStartUnix: number, env: AutoResolveEnv): Promise<Quote | null> {
   const id = coinId(symbol)
   if (!id) return null
   // A day that has not started has no price yet. Without this check the source would answer with today's price.
   if (dayStartUnix > Math.floor(Date.now() / 1000)) return null
-  const res = await getHistoricalUsd(id, formatDay(dayStartUnix), env)
-  return typeof res.body.usd === 'number' && res.body.usd > 0 ? res.body.usd : null
+  // CoinGecko limits free calls hard, so ask up to three times with a pause before using the backup.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const res = await getHistoricalUsd(id, formatDay(dayStartUnix), env)
+    if (typeof res.body.usd === 'number' && res.body.usd > 0) return { value: res.body.usd, approx: false }
+    if (attempt < 2) await wait(2000 * (attempt + 1))
+  }
+  const backup = await llamaUsd(id, dayStartUnix)
+  return backup === null ? null : { value: backup, approx: true }
 }
 
-async function pairOn(base: string, quote: string, dayStartUnix: number, env: AutoResolveEnv): Promise<number | null> {
+async function pairOn(base: string, quote: string, dayStartUnix: number, env: AutoResolveEnv): Promise<Quote | null> {
   const baseUsd = await usdOn(base, dayStartUnix, env)
   if (baseUsd === null) return null
   if (quote.toUpperCase() === 'USD') return baseUsd
   const quoteUsd = await usdOn(quote, dayStartUnix, env)
-  return quoteUsd === null ? null : baseUsd / quoteUsd
+  return quoteUsd === null ? null : { value: baseUsd.value / quoteUsd.value, approx: baseUsd.approx || quoteUsd.approx }
 }
 
 async function getJson(url: string): Promise<unknown> {
@@ -149,16 +179,18 @@ function pick(rows: unknown, dayStartUnix: number, read: (row: Record<string, un
 /** Reads the source named by the rule and returns whether YES won, or null while the source has no data yet. */
 async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv): Promise<boolean | null> {
   if (rule.kind === 'price') {
-    const [start, end] = await Promise.all([
-      pairOn(rule.base, rule.quote, rule.startDay, env),
-      pairOn(rule.base, rule.quote, rule.endDay, env),
-    ])
-    return start === null || end === null ? null : end > start
+    // One after the other: two calls at once is how the free CoinGecko limit gets hit.
+    const start = await pairOn(rule.base, rule.quote, rule.startDay, env)
+    const end = start === null ? null : await pairOn(rule.base, rule.quote, rule.endDay, env)
+    if (start === null || end === null) return null
+    if ((start.approx || end.approx) && Math.abs(end.value / start.value - 1) < BACKUP_MARGIN) return null
+    return end.value > start.value
   }
   if (rule.kind === 'price-level') {
-    const value = await pairOn(rule.base, 'USD', rule.day, env)
-    if (value === null) return null
-    return rule.below ? value < rule.level : value > rule.level
+    const quote = await pairOn(rule.base, 'USD', rule.day, env)
+    if (quote === null) return null
+    if (quote.approx && Math.abs(quote.value / rule.level - 1) < BACKUP_MARGIN) return null
+    return rule.below ? quote.value < rule.level : quote.value > rule.level
   }
   if (rule.kind === 'stock') {
     const [start, end] = await Promise.all([stockClose(rule.ticker, rule.startDay), stockClose(rule.ticker, rule.endDay)])
@@ -205,6 +237,7 @@ function readQuestion(raw: string): { title: string; description: string; result
 
 interface MarketRead {
   question: string
+  creator: Address
   closeTime: number
   resultTime: number | null
   alreadySet: boolean
@@ -218,13 +251,13 @@ async function readMarket(
 ): Promise<MarketRead> {
   if (version === 1) {
     const m = await publicClient.readContract({ address, abi: MARKET_ABI_V1, functionName: 'getMarket', args: [BigInt(id)] })
-    return { question: m.question, closeTime: Number(m.closeTime), resultTime: null, alreadySet: m.resolved }
+    return { question: m.question, creator: m.creator, closeTime: Number(m.closeTime), resultTime: null, alreadySet: m.resolved }
   }
   const [m, refundable] = await Promise.all([
     publicClient.readContract({ address, abi: MARKET_ABI_V2, functionName: 'getMarket', args: [BigInt(id)] }),
     publicClient.readContract({ address, abi: MARKET_ABI_V2, functionName: 'isRefundable', args: [BigInt(id)] }),
   ])
-  return { question: m.question, closeTime: Number(m.closeTime), resultTime: Number(m.resultTime), alreadySet: m.proposed || m.resolved || refundable }
+  return { question: m.question, creator: m.creator, closeTime: Number(m.closeTime), resultTime: Number(m.resultTime), alreadySet: m.proposed || m.resolved || refundable }
 }
 
 type Settled = NonNullable<AutoResolveResult['body']['settled']>[number]
@@ -238,7 +271,7 @@ async function settleOne(
   id: number,
 ): Promise<{ settled?: Settled; waiting?: Waiting }> {
   const uid = `${version}-${id}`
-  const wait = (reason: WaitReason): { waiting: Waiting } => ({ waiting: { version, id, reason } })
+  const wait = (reason: WaitReason, detail?: string): { waiting: Waiting } => ({ waiting: { version, id, reason, detail } })
   if (inFlight.has(uid)) return wait('busy')
   if (Date.now() - (lastTry.get(uid) ?? 0) < RETRY_AFTER_MS) return wait('busy')
   inFlight.add(uid)
@@ -255,6 +288,18 @@ async function settleOne(
     if (now < resultTime + AUTO_RESOLVE_DELAY_SECONDS) return wait('not-due')
     if (version === 2 && now >= resultTime + RESOLUTION_WINDOW_SECONDS) return wait('already-set')
 
+    // The contract only accepts a result from the market creator, the resolver or the owner. Say so plainly
+    // instead of sending a transaction that is certain to fail.
+    const me = walletClient.account.address.toLowerCase()
+    const allowed = new Set<string>([market.creator.toLowerCase()])
+    const owner = await publicClient.readContract({ address, abi: MARKET_ABI_V1, functionName: 'owner' })
+    allowed.add(owner.toLowerCase())
+    if (version === 2) {
+      const resolver = await publicClient.readContract({ address, abi: MARKET_ABI_V2, functionName: 'resolver' })
+      allowed.add(resolver.toLowerCase())
+    }
+    if (!allowed.has(me)) return wait('unauthorized', `wallet ${walletClient.account.address} is not the creator, resolver or owner`)
+
     const rule = parseRule(evidenceText(parsed.title, parsed.description, resultTime, market.closeTime))
     if (!rule) return wait('no-rule')
     const yesWins = await outcomeOf(rule, env)
@@ -266,10 +311,11 @@ async function settleOne(
 
     const abi = version === 1 ? MARKET_ABI_V1 : MARKET_ABI_V2
     const hash = await walletClient.writeContract({ address, abi, functionName: 'resolve', args: [BigInt(id), yesWins] })
-    await publicClient.waitForTransactionReceipt({ hash })
+    await publicClient.waitForTransactionReceipt({ hash, timeout: 20_000 })
     return { settled: { version, id, yesWins, tx: hash } }
-  } catch {
-    return wait('failed')
+  } catch (error) {
+    const detail = error instanceof Error ? ((error as { shortMessage?: string }).shortMessage ?? error.message).slice(0, 200) : undefined
+    return wait('failed', detail)
   } finally {
     inFlight.delete(uid)
   }
@@ -284,7 +330,8 @@ export async function runAutoResolve(env: AutoResolveEnv, req: AutoResolveReques
   const named = typeof req.marketId === 'number' && Number.isInteger(req.marketId) && req.marketId >= 0
   const versions: Array<1 | 2> = req.version === 1 ? [1] : req.version === 2 ? [2] : named ? [2] : [2, 1]
 
-  const { publicClient } = clients(key)
+  const { publicClient, walletClient } = clients(key)
+  const account = walletClient.account
   for (const version of versions) {
     const address = contractFor(env, version)
     if (!address) continue
@@ -308,14 +355,18 @@ export async function runAutoResolve(env: AutoResolveEnv, req: AutoResolveReques
   const run = async (): Promise<AutoResolveResult> => {
     const settled: Settled[] = []
     const waiting: Waiting[] = []
+    // A serverless function has a time limit. Whatever is left is picked up by the next request or the daily job.
+    const deadline = Date.now() + 45_000
     for (const target of targets) {
       for (const id of target.ids) {
+        if (Date.now() > deadline) break
         const out = await settleOne(key, env, target.address, target.version, id)
         if (out.settled) settled.push(out.settled)
-        else if (out.waiting && named) waiting.push(out.waiting)
+        // Reasons that need a human are always reported, so opening /api/auto-resolve in a browser shows what is wrong.
+        else if (out.waiting && (named || !['not-due', 'already-set', 'busy'].includes(out.waiting.reason))) waiting.push(out.waiting)
       }
     }
-    return { status: 200, body: { ok: true, settled, waiting } }
+    return { status: 200, body: { ok: true, resolver: account.address, settled, waiting } }
   }
 
   // One batch at a time, so the resolver wallet never sends two transactions with the same nonce.

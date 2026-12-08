@@ -1,7 +1,7 @@
 import { useRef, useState, type MouseEvent } from 'react'
 import { evidenceText } from '@/lib/marketData'
 import { toast } from 'sonner'
-import { Clock, Eye, EyeOff, Info, Loader2, Share2, Timer, Users } from 'lucide-react'
+import { Check, Clock, Eye, EyeOff, Info, Loader2, Lock, Share2, Timer, Users } from 'lucide-react'
 import { buildShareLink } from '@/lib/share'
 import { MARKET_NOTES } from '@/lib/marketNotes'
 import { localizeDescription, localizeTitle } from '@/lib/questionText'
@@ -430,11 +430,22 @@ export function MarketCard({ data, now, roles, bettors, highlight, admin, onBet,
             </p>
           )}
 
+          {!canClaim && result?.kind === 'won' && (
+            <button
+              disabled
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-bold opacity-80"
+              style={{ background: 'var(--success-bg)', color: 'var(--success)', border: '1px solid var(--success-border)' }}
+            >
+              {data.claimed ? <Check className="size-4" /> : <Lock className="size-4" />}
+              {data.claimed ? t('Claimed') : t('Claim opens in {time}', { time: formatCountdown(Math.max(0, data.finalizesAt - now)) })}
+            </button>
+          )}
+
           {canClaim && (
             <button
               disabled={claimBusy}
               onClick={claim}
-              className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-all active:scale-[0.99] disabled:opacity-40"
+              className="btn-primary flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl text-base font-bold shadow-lg transition-all active:scale-[0.99] disabled:opacity-40"
             >
               {claimBusy && <Loader2 className="size-4 animate-spin" />}
               {claimTx.isPending

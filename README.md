@@ -45,6 +45,7 @@ bun install        # install dependencies
 bun run dev        # start the app on http://localhost:5173
 bun run build      # production build into dist/
 bun run check      # lint and type check
+bun run check:api  # make sure the server functions will start on Vercel
 bun run contracts:build   # compile the contracts
 bun run contracts:test    # run the contract tests
 ```
@@ -60,11 +61,11 @@ Copy `.env.example` to `.env` and fill in the values. Names ending in nothing sp
 | `VITE_CLIENT_URL` | Circle Modular Wallets endpoint (pre-filled). |
 | `VITE_CLIENT_KEY` | Optional. Circle client key that turns on passkey login. |
 | `FAUCET_PRIVATE_KEY` | Optional, server only. Key of a dedicated wallet holding **test USDC only**. Turns on automatic test USDC for new wallets. |
-| `RESOLVER_PRIVATE_KEY` | Optional, server only. Key of the wallet that is the owner or resolver of the market contract. It records results automatically. Falls back to `ORACLE_PRIVATE_KEY`, `FAUCET_PRIVATE_KEY` or `PRIVATE_KEY`. Without a key, results are set by hand by the market creator. Use a test wallet only. |
+| `RESOLVER_PRIVATE_KEY` | Optional, server only. Key of the wallet that is the owner or resolver of the market contract. It records results automatically. Falls back to `ORACLE_PRIVATE_KEY`, `FAUCET_PRIVATE_KEY` or `PRIVATE_KEY`. Without a key, results are set by hand by the market creator. The wallet must be the creator, resolver or owner of the markets (the contract owner can add it with `setResolver`). Open `/api/auto-resolve` in a browser to see which wallet is used and why a market is waiting. Use a test wallet only. |
 | `FAUCET_AMOUNT_USDC` | Optional. Test USDC sent per request, 1 to 20 (default 5). |
 | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Optional, server only. A small Upstash Redis (or the Vercel KV integration, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`). It stores the markets the admin hid, so they are hidden for everybody. |
 | `ADMIN_ADDRESSES` | Optional, server only. Extra admin wallets, separated by commas. The owner of the current contract is always an admin. |
-| `COINGECKO_API_KEY` | Optional, server only. CoinGecko demo key for the price cache route. Past prices are cached, so the free limit is rarely reached. |
+| `COINGECKO_API_KEY` | Recommended, server only. Free CoinGecko demo key. Automatic results read past prices from CoinGecko, which limits calls from shared servers hard; with a key it rarely does. Without one, a backup price source is used when CoinGecko refuses. |
 | `ZERION_API_KEY` | Optional, server only. Turns on Arc balances from Zerion. |
 | `ZERION_ENV` | Optional. Leave empty (Zerion covers Arc mainnet). Set `testnet` only if Zerion adds Arc Testnet. |
 | `ZERION_CHAIN_ID` | Optional. Zerion chain id for Arc (default `arc`). |

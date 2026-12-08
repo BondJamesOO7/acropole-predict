@@ -36,6 +36,8 @@ import { useHidden } from './hooks/useHidden'
 import { useMarkets } from './hooks/useMarkets'
 import { useNow } from './hooks/useNow'
 import { useAutoResolve } from './hooks/useAutoResolve'
+import { useResolutionToasts } from './hooks/useResolutionToasts'
+import { ResolvedBanner } from './components/ResolvedBanner'
 import { countBettorsByMarket, useBetEvents } from './hooks/useBetEvents'
 import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, type Category, type MarketView } from './lib/market'
 
@@ -136,6 +138,7 @@ export default function App() {
 
   // Two minutes after a result time: refresh the markets, read the official source and record the result.
   useAutoResolve(markets, () => refreshRef.current())
+  useResolutionToasts(markets)
 
   useEffect(() => {
     const onVisible = () => {
@@ -205,6 +208,14 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-28 pt-6 md:pb-24">
+        <ResolvedBanner
+          markets={markets}
+          now={now}
+          onOpenBets={() => {
+            setView('market')
+            setFilter('mine')
+          }}
+        />
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <button
             type="button"

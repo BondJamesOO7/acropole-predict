@@ -1,6 +1,4 @@
 import { useEffect, useRef } from 'react'
-import { toast } from 'sonner'
-import { tr } from '@/lib/i18n'
 import { AUTO_RESOLVE_DELAY_SECONDS, getStatus, resultTimeOf, type MarketView } from '@/lib/market'
 
 const CHECK_EVERY_MS = 2000
@@ -10,7 +8,7 @@ const RETRY_EVERY_MS = 45_000
 interface AutoResolveReply {
   ok?: boolean
   settled?: Array<{ version: number; id: number }>
-  waiting?: Array<{ version: number; id: number; reason: string }>
+  waiting?: Array<{ version: number; id: number; reason: string; detail?: string }>
 }
 
 /**
@@ -46,9 +44,10 @@ export function useAutoResolve(markets: MarketView[], onRefresh: () => void) {
         })
         const reply = res.ok ? ((await res.json()) as AutoResolveReply) : null
         if (reply?.ok && Array.isArray(reply.settled) && reply.settled.length > 0) {
-          toast.success(tr('A market result was recorded'))
           refreshRef.current()
-        } else if (reply?.waiting?.some((w) => w.reason === 'no-rule' || w.reason === 'already-set')) {
+        } else if (reply?.waiting?.some((w) => w.reason === 'no-rule' || w.reason === 'already-set' || w.reason === 'unauthorized')) {
+          const blocked = reply.waiting.find((w) => w.reason === 'unauthorized')
+          if (blocked) console.warn('Automatic results are off for this market:', blocked.detail ?? 'the results wallet is not allowed to resolve it')
           giveUp.add(m.uid)
           if (reply.waiting.some((w) => w.reason === 'already-set')) refreshRef.current()
         }

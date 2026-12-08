@@ -68,3 +68,9 @@ bun run dev
 - Sources: CoinGecko and DefiLlama as before; Nasdaq closes (NVDA, AAPL, GOOGL, TSLA, MSFT, AMZN, META, COIN, MSTR; list in `src/lib/stocks.ts`) from Yahoo Finance; US CPI (`CPIAUCNS`, year over year, one decimal) and the Fed funds upper limit (`DFEDTARU`) from FRED CSV. Yahoo and FRED block browser calls, so the browser reads them through `/api/source` (`server/sources.ts`). Rule sentences are parsed by `parseRule`; templates in `DailyBatchSheet` (stocks) and `CreateSheet` (CPI, Fed cut/hold/hike) write them. FOMC and CPI dates are in `src/lib/stocks.ts` and need a yearly refresh.
 - Break-even: `kindOfNet` in `src/lib/market.ts` (under half a cent counts as even). With YES and NO in one market, My bets shows the net of both.
 - Install on phones: `public/manifest.webmanifest`, manifest and icon links in `index.html`, QR modal in `src/components/MobileAppModal.tsx`.
+
+## Vercel functions
+
+- Files under `api/` run as plain Node ES modules on Vercel: every relative import (also inside `src/lib/*` that the functions import) needs its `.js` ending. A missing one crashes the function with ERR_MODULE_NOT_FOUND while Vite and tsc stay quiet. Run `bun run check:api` before pushing.
+- `/api/auto-resolve` (GET) lists the wallet it uses and why markets are waiting (`unauthorized`, `source-unavailable`, `failed` with detail). The wallet must be the market creator, the contract resolver or owner.
+- After a result: a banner at the top and a toast tell the user "You Won" or "You Lost" (`ResolvedBanner`, `useResolutionToasts`); My bets groups All / Open / Won / Lost with a total profit or loss card and a Claim button that shows its unlock time.

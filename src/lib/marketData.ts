@@ -3,7 +3,7 @@
  * closing prices) and FRED (US CPI and the Fed funds target). Nasdaq and FRED are read through the site's own route,
  * because those sources do not allow browser calls. No keys needed.
  */
-import { FRED_CPI_SERIES, FRED_FED_SERIES, isStockTicker } from './stocks'
+import { FRED_CPI_SERIES, FRED_FED_SERIES, isStockTicker } from './stocks.js'
 
 export const COINS = [
   { symbol: 'BTC', id: 'bitcoin' },
