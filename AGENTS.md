@@ -83,3 +83,12 @@ bun run dev
 ## Translations
 
 - Every visible text goes through `t('...')` or `T('...')` and must exist in all 14 files in `src/lib/translations/`. Run `bun run check:i18n` before pushing: it lists any text missing from a language. Roadmap and How it works are included.
+
+## Daily batch, resolution and admin (ladder)
+
+- `src/lib/ladder.ts` builds the batch from one start time (`ladderTimes`, `ladderMarket`, `stockSession`, `stockOpenMarket`). Betting closes 30 min after the start (60 min for 24h), results at start + duration. The contract needs at least 2 hours between the close and the result (`MIN_RESULT_DELAY`), which all markets meet. Stocks need a start between the open and 13:30 New York time. Early-close days are skipped. Holidays are in `src/lib/templates.ts` (`MARKET_HOLIDAYS`, `EARLY_CLOSE_DAYS`) and need a yearly refresh (listed to the end of 2027).
+- Rules written onchain: `price-window` (`BTC/USD price at ... [t=unix] is higher than $X (reference at ... [t=unix]: CoinGecko $a, DefiLlama $b)`) and `stock-open`. A tie is always NO. Parsed in `src/lib/marketData.ts`.
+- `server/sources.ts` reads both sources (`spotPrices`, `windowPrices`, `stockOpen`). `src/lib/priceSources.ts` holds the 0.5% rule (`MAX_SOURCE_SPREAD`). `server/records.ts` saves what the resolver saw (key-value store if configured, else memory) and `/api/records` serves it to the Transparency page.
+- Stock results use a single source (Yahoo Finance). No second source was specified.
+- Hiding: `server/hidden.ts` keeps reason, date and admin per market. A market with bets is only flagged (`review`). The admin screen is `AdminPanel`, the results wallet alert comes from `/api/auto-resolve?status=1` (`RESOLVER_MIN_BALANCE_USDC`).
+- Server code must not import through the `@/` alias (Node cannot load it). `bun run check:api` checks it.

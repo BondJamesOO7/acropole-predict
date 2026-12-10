@@ -16,6 +16,11 @@ Built with [Arc Studio](https://studio.arc.io)
 - See at a glance whether you won or lost: a green "You Won +$12.50" or red "You Lost -$5.00" banner on the market and in My bets, a soft green or red card and a Won or Lost badge. Markets you did not bet on look normal.
 - Claim your payout once the result is final.
 - Market creators can put the same amount on YES and NO so a market does not open empty. It is shown on the market as creator liquidity, so everybody can see it.
+- A daily batch, started by hand from the creator wallet, creates four markets per coin (BTC, ETH, SOL, HYPE at 4h, 8h, 12h and 24h) that share one reference price (the average of CoinGecko and DefiLlama), an ETH/BTC market at 24h, and "close higher than the open" markets for Nasdaq stocks after the open. The batch is blocked when the two price sources differ by more than 0.5%.
+- Results come 2 minutes after the result time from the same two sources. If they differ by more than 0.5%, no result is set and the 3 day refund applies. The Transparency page shows the reference, both source prices with their times and the decision. On a tie, NO wins.
+- All times show UTC with the local time next to them.
+- The feed groups the four horizons of each coin, with filters for 4h, 8h, 12h, 24h and Daily stocks.
+- Admins can hide a market without bets (with a reason, signed in the wallet) or flag a market with bets as "Result under review". Hidden markets are listed on the Transparency page. The admin screen warns when the results wallet is low on USDC.
 - Install the app on Android and iPhone: open it from a QR code and add it to the home screen.
 - Set up a wallet in a few clicks: add Arc Testnet, get free test USDC, or sign in with a passkey (no extension, no seed phrase).
 - Bring test USDC from Base, Ethereum or Arbitrum testnets to Arc with Circle App Kit.
@@ -66,6 +71,7 @@ Copy `.env.example` to `.env` and fill in the values. Names ending in nothing sp
 | `RESOLVER_PRIVATE_KEY` | Optional, server only. Key of the wallet that is the owner or resolver of the market contract. It records results automatically. Falls back to `ORACLE_PRIVATE_KEY`, `FAUCET_PRIVATE_KEY` or `PRIVATE_KEY`. Without a key, results are set by hand by the market creator. The wallet must be the creator, resolver or owner of the markets (the contract owner can add it with `setResolver`). Open `/api/auto-resolve` in a browser to see which wallet is used and why a market is waiting. Use a test wallet only. |
 | `FAUCET_AMOUNT_USDC` | Optional. Test USDC sent per request, 1 to 20 (default 5). |
 | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Optional, server only. A small Upstash Redis (or the Vercel KV integration, which sets `KV_REST_API_URL` and `KV_REST_API_TOKEN`). It stores the markets the admin hid, so they are hidden for everybody. |
+| `RESOLVER_MIN_BALANCE_USDC` | Optional, server only. Alert level for the results wallet balance, in USDC (default 1). |
 | `ADMIN_ADDRESSES` | Optional, server only. Extra admin wallets, separated by commas. The owner of the current contract is always an admin. |
 | `COINGECKO_API_KEY` | Recommended, server only. Free CoinGecko demo key. Automatic results read past prices from CoinGecko, which limits calls from shared servers hard; with a key it rarely does. Without one, a backup price source is used when CoinGecko refuses. |
 | `ZERION_API_KEY` | Optional, server only. Turns on Arc balances from Zerion. |
