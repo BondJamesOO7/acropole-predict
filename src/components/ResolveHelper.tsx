@@ -3,6 +3,7 @@ import { Loader2, SearchCheck } from 'lucide-react'
 import { localeTag, useI18n } from '@/lib/i18n'
 import { loadEvidence } from '@/lib/evidence'
 import { evidenceLines } from '@/lib/evidenceLines'
+import { formatUtcLocal } from '@/lib/timeFormat'
 import { parseRule } from '@/lib/marketData'
 
 type Outcome = { lines: string[]; suggestion: boolean | null }
@@ -29,7 +30,7 @@ export function ResolveHelper({ description }: { description: string }) {
       if (!data) throw new Error('missing')
       const day = (unix: number) =>
         new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(unix * 1000))
-      setOutcome({ lines: evidenceLines(data, t, day), suggestion: data.yesWins })
+      setOutcome({ lines: evidenceLines(data, t, day, (unix) => formatUtcLocal(unix, lang)), suggestion: data.kind === 'price-window' && data.disagree ? null : data.yesWins })
     } catch {
       setFailed(true)
     } finally {

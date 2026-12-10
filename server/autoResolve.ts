@@ -5,11 +5,13 @@
  */
 import { createPublicClient, createWalletClient, defineChain, http, parseAbi, type Address, type Hex } from 'viem'
 import { privateKeyToAccount } from 'viem/accounts'
-import { requireChain } from '../src/onchain-facts.js'
+import { requireChain, USDC_DECIMALS } from '../src/onchain-facts.js'
 import { COINS, compareLevel, evidenceText, parseRule, type ParsedRule } from '../src/lib/marketData.js'
+import { checkSources } from '../src/lib/priceSources.js'
+import { saveRecord, type ResolutionRecord } from './records.js'
 import { AUTO_RESOLVE_DELAY_SECONDS } from '../src/lib/resolveDelay.js'
 import { getHistoricalUsd } from './prices.js'
-import { cpiYoy, fedUpperLimit, stockClose } from './sources.js'
+import { cpiYoy, fedUpperLimit, stockClose, windowPrices } from './sources.js'
 
 export interface AutoResolveEnv {
   RESOLVER_PRIVATE_KEY?: string
@@ -19,12 +21,20 @@ export interface AutoResolveEnv {
   VITE_MARKET_ADDRESS?: string
   VITE_MARKET_V2_ADDRESS?: string
   COINGECKO_API_KEY?: string
+  /** Alert level for the resolver wallet, in USDC (default 1). Gas on Arc is paid in USDC. */
+  RESOLVER_MIN_BALANCE_USDC?: string
+  UPSTASH_REDIS_REST_URL?: string
+  UPSTASH_REDIS_REST_TOKEN?: string
+  KV_REST_API_URL?: string
+  KV_REST_API_TOKEN?: string
 }
 
 export interface AutoResolveRequest {
   /** Contract version. Leave out together with marketId to scan both versions (used by the daily job). */
   version?: number
   marketId?: number
+  /** Only report the resolver wallet and its balance. Nothing is resolved. */
+  status?: boolean
 }
 
 export interface AutoResolveResult {
@@ -34,6 +44,10 @@ export interface AutoResolveResult {
     error?: string
     /** Address of the wallet that records results. It must be the creator, resolver or owner of a market. */
     resolver?: string
+    /** Balance of the resolver wallet in USDC (the gas token), as text with 6 decimals. */
+    balanceUsdc?: string
+    minBalanceUsdc?: string
+    lowBalance?: boolean
     settled?: Array<{ version: 1 | 2; id: number; yesWins: boolean; tx: string }>
     waiting?: Array<{ version: 1 | 2; id: number; reason: WaitReason; detail?: string }>
   }
@@ -208,7 +222,39 @@ function pick(rows: unknown, dayStartUnix: number, read: (row: Record<string, un
 }
 
 /** Reads the source named by the rule and returns whether YES won, or null while the source has no data yet. */
-async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv): Promise<Outcome> {
+/** What a decision learned, so it can be saved next to the outcome. */
+interface Note {
+  record?: Omit<ResolutionRecord, 'uid' | 'status' | 'at' | 'yesWins' | 'reason' | 'tx'>
+}
+
+async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv, note: Note = {}): Promise<Outcome> {
+  if (rule.kind === 'price-window') {
+    const baseId = COINS.find((c) => c.symbol === rule.base)?.id
+    const quoteId = rule.quote === 'USD' ? null : COINS.find((c) => c.symbol === rule.quote)?.id
+    if (!baseId || (rule.quote !== 'USD' && !quoteId)) return null
+    const prices = await windowPrices(baseId, quoteId ?? null, rule.resultTime)
+    const check = checkSources(prices, rule.quote === 'USD' ? 2 : 6)
+    note.record = {
+      kind: 'price-window',
+      resultTime: rule.resultTime,
+      reference: rule.reference,
+      refTime: rule.refTime,
+      coingecko: prices.coingecko,
+      llama: prices.llama,
+      coingeckoAt: prices.coingeckoAt,
+      llamaAt: prices.llamaAt,
+      average: check.ok ? check.average : null,
+      spread: check.spread,
+    }
+    if (!check.ok) return check.reason === 'spread' ? 'disagree' : null
+    // A tie is NO: the price has to be strictly higher.
+    return check.average > rule.reference
+  }
+  if (rule.kind === 'stock-open') {
+    const close = await stockClose(rule.ticker, rule.day)
+    note.record = { kind: 'stock-open', resultTime: rule.day, reference: rule.reference, close }
+    return close === null ? null : close > rule.reference
+  }
   if (rule.kind === 'price') {
     // One after the other: two calls at once is how the free CoinGecko limit gets hit.
     const start = await pairOn(rule.base, rule.quote, rule.startDay, env)
@@ -344,10 +390,17 @@ async function settleOne(
 
     const rule = parseRule(evidenceText(parsed.title, parsed.description, resultTime, market.closeTime))
     if (!rule) return wait('no-rule')
-    const yesWins = await outcomeOf(rule, env)
+    const note: Note = {}
+    const yesWins = await outcomeOf(rule, env, note)
+    const save = (status: ResolutionRecord['status'], extra: Partial<ResolutionRecord>) =>
+      note.record ? saveRecord(env, { ...note.record, uid, status, at: Math.floor(Date.now() / 1000), ...extra }) : Promise.resolve()
     if (yesWins === 'disagree') {
-      // Two sources conflict, so nothing is recorded. It is tried again later, in case one of them corrects itself.
-      return wait('sources-disagree', 'CoinGecko and DefiLlama prices differ too much, so the result was not recorded')
+      // Two sources conflict by more than 0.5%, so nothing is recorded and the 3 day refund applies if it stays that way.
+      const r = note.record
+      const why = `CoinGecko ${r?.coingecko ?? '-'} and DefiLlama ${r?.llama ?? '-'} differ by ${((r?.spread ?? 0) * 100).toFixed(2)}%, more than 0.5%`
+      console.warn(`[auto-resolve] market ${uid} not resolved: ${why}`)
+      await save('skipped', { reason: 'sources-disagree' })
+      return wait('sources-disagree', why)
     }
     if (yesWins === null) {
       // The source has no data yet. A fresh try is allowed on the next request.
@@ -358,6 +411,7 @@ async function settleOne(
     const abi = version === 1 ? MARKET_ABI_V1 : MARKET_ABI_V2
     const hash = await walletClient.writeContract({ address, abi, functionName: 'resolve', args: [BigInt(id), yesWins] })
     await publicClient.waitForTransactionReceipt({ hash, timeout: 20_000 })
+    await save('resolved', { yesWins, tx: hash })
     return { settled: { version, id, yesWins, tx: hash } }
   } catch (error) {
     const detail = error instanceof Error ? ((error as { shortMessage?: string }).shortMessage ?? error.message).slice(0, 200) : undefined
@@ -371,6 +425,28 @@ async function settleOne(
 export async function runAutoResolve(env: AutoResolveEnv, req: AutoResolveRequest): Promise<AutoResolveResult> {
   const key = resolverKey(env)
   if (!key) return { status: 503, body: { ok: false, error: 'No resolver key is configured on the server.' } }
+
+  if (req.status) {
+    const { publicClient, walletClient } = clients(key)
+    const minUsdc = Number(env.RESOLVER_MIN_BALANCE_USDC ?? '1')
+    const min = Number.isFinite(minUsdc) && minUsdc >= 0 ? minUsdc : 1
+    try {
+      const native = await publicClient.getBalance({ address: walletClient.account.address })
+      const info = requireChain(ARC_TESTNET_ID)
+      // On Arc the gas token is USDC with more decimals than the ERC-20 view. Rescaled here (the money module uses a
+      // browser-only import alias, so the server cannot load it), rounding down.
+      const raw = native / 10n ** BigInt(info.nativeCurrency.decimals - USDC_DECIMALS)
+      const whole = raw / 10n ** BigInt(USDC_DECIMALS)
+      const fraction = String(raw % 10n ** BigInt(USDC_DECIMALS)).padStart(USDC_DECIMALS, '0')
+      const balanceUsdc = `${whole}.${fraction}`
+      return {
+        status: 200,
+        body: { ok: true, resolver: walletClient.account.address, balanceUsdc, minBalanceUsdc: String(min), lowBalance: Number(balanceUsdc) < min },
+      }
+    } catch {
+      return { status: 502, body: { ok: false, resolver: walletClient.account.address, error: 'The balance could not be read.' } }
+    }
+  }
 
   const targets: Array<{ version: 1 | 2; address: Address; ids: number[] }> = []
   const named = typeof req.marketId === 'number' && Number.isInteger(req.marketId) && req.marketId >= 0

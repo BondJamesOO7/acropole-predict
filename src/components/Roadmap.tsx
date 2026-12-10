@@ -2,7 +2,7 @@ import { ArrowLeft, Check, CircleDashed, Hammer, Fingerprint, QrCode, Smartphone
 import { T, useT } from '@/lib/i18n'
 import { MobileAppModal } from './MobileAppModal'
 
-type Status = 'live' | 'built' | 'planned'
+type Status = 'live' | 'built' | 'planned' | 'maybe'
 
 interface Item {
   title: string
@@ -13,6 +13,8 @@ interface Item {
 interface Phase {
   name: string
   label: string
+  /** A plain note shown before the items. */
+  notice?: string
   items: Item[]
 }
 
@@ -111,28 +113,29 @@ const PHASES: Phase[] = [
     ],
   },
   {
-    name: T('Phase 4'),
-    label: T('Ready for real money'),
+    name: T('Possible next steps'),
+    label: '',
+    notice: T('Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.'),
     items: [
       {
         title: T('Independent security audit'),
         detail: T('Third-party review of the market contract before any mainnet use.'),
-        status: 'planned',
+        status: 'maybe',
       },
       {
         title: T('Protocol fee and admin safety'),
         detail: T('Optional small fee, multisig-controlled pause and timelock, published on the roadmap before launch.'),
-        status: 'planned',
+        status: 'maybe',
       },
       {
         title: T('Portfolio view with Zerion on mainnet'),
         detail: T('On mainnet, show balances and activity with Zerion (USDC, EURC, cirBTC and more). Today the wallet panel already reads Arc mainnet balances.'),
-        status: 'planned',
+        status: 'maybe',
       },
       {
         title: T('Mainnet deployment'),
         detail: T('Deployed and operated by the project owner after the audit. Not part of the testnet demo.'),
-        status: 'planned',
+        status: 'maybe',
       },
     ],
   },
@@ -150,6 +153,7 @@ const STATUS: Record<Status, { label: string; color: string; Icon: typeof Check 
   live: { label: T('Live on testnet'), color: 'var(--success)', Icon: Check },
   built: { label: T('Built, needs setup to test'), color: 'var(--accent)', Icon: Hammer },
   planned: { label: T('Planned'), color: 'var(--subtle)', Icon: CircleDashed },
+  maybe: { label: T('Planned, not guaranteed'), color: 'var(--subtle)', Icon: CircleDashed },
 }
 
 export function Roadmap({ onBack }: { onBack: () => void }) {
@@ -224,11 +228,22 @@ export function Roadmap({ onBack }: { onBack: () => void }) {
         {PHASES.map((phase) => (
           <li key={phase.name}>
             <div className="mb-3 flex items-baseline gap-3">
-              <span className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--subtle)' }}>
-                {t(phase.name)}
-              </span>
-              <h3 className="display text-xl font-semibold">{t(phase.label)}</h3>
+              {phase.label ? (
+                <>
+                  <span className="text-xs font-semibold uppercase tracking-[0.1em]" style={{ color: 'var(--subtle)' }}>
+                    {t(phase.name)}
+                  </span>
+                  <h3 className="display text-xl font-semibold">{t(phase.label)}</h3>
+                </>
+              ) : (
+                <h3 className="display text-xl font-semibold">{t(phase.name)}</h3>
+              )}
             </div>
+            {phase.notice && (
+              <p className="mb-3 rounded-2xl px-4 py-3 text-sm leading-relaxed" style={{ background: 'var(--surface-strong)', border: '1px solid var(--border)', color: 'var(--ink-2)' }} role="note">
+                {t(phase.notice)}
+              </p>
+            )}
             <ul className="grid gap-3 md:grid-cols-3">
               {phase.items.map((item) => {
                 const s = STATUS[item.status]

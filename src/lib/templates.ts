@@ -72,12 +72,12 @@ export async function buildReferenceMarket(asset: DailyAsset, start: number, end
 /* ---------- Stock market calendar (Nasdaq) ---------- */
 
 /** NYSE and Nasdaq closed days. Check the exchange calendar before relying on dates far ahead. */
-const MARKET_HOLIDAYS = new Set([
+export const MARKET_HOLIDAYS = new Set([
   '2026-12-25',
   '2027-01-01', '2027-01-18', '2027-02-15', '2027-03-26', '2027-05-31', '2027-06-18', '2027-07-05', '2027-09-06', '2027-11-25', '2027-12-24',
 ])
 /** Days the market closes early. Betting would still be open after the price is known, so no stock market is created. */
-const EARLY_CLOSE_DAYS = new Set(['2026-12-24', '2027-11-26'])
+export const EARLY_CLOSE_DAYS = new Set(['2026-11-27', '2026-12-24', '2027-11-26'])
 
 function dayKey(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toISOString().slice(0, 10)

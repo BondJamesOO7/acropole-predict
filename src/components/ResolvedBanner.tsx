@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { X } from 'lucide-react'
 import { useWallet } from '@/lib/wallet'
 import { useI18n } from '@/lib/i18n'
-import { localizeTitle } from '@/lib/questionText'
+import { displayTitle } from '@/lib/questionText'
 import { parseQuestion, resultTimeOf, userResult, type MarketView } from '@/lib/market'
 import { ResultBanner } from './ResultBanner'
 
@@ -50,7 +50,7 @@ export function ResolvedBanner({ markets, now, onOpenBets }: { markets: MarketVi
       {alerts.slice(0, MAX_SHOWN).map(({ m, r }) =>
         r ? (
           <div key={m.uid} className="rounded-3xl p-1.5 shadow-xl" style={{ background: 'var(--bg, #090d16)', border: '1px solid var(--border)' }}>
-            <ResultBanner kind={r.kind} net={r.net} final={r.final} finalizesAt={m.finalizesAt} now={now} note={localizeTitle(parseQuestion(m.question).title, lang)} />
+            <ResultBanner kind={r.kind} net={r.net} final={r.final} finalizesAt={m.finalizesAt} now={now} note={displayTitle(parseQuestion(m.question).title, resultTimeOf(m), lang)} />
             <div className="mt-1.5 flex items-center justify-end gap-1.5 px-1">
               <button
                 type="button"

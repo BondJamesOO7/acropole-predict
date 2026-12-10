@@ -2,6 +2,7 @@ import { ExternalLink, Flag, Loader2, ShieldCheck } from 'lucide-react'
 import { localeTag, useI18n, type Lang } from '@/lib/i18n'
 import { evidenceLinks, useEvidence } from '@/lib/evidence'
 import { closingValue, evidenceLines, sourceName } from '@/lib/evidenceLines'
+import { formatUtcLocal } from '@/lib/timeFormat'
 
 interface EvidencePanelProps {
   description: string
@@ -66,15 +67,17 @@ export function EvidencePanel({ description, ready, onchain }: EvidencePanelProp
 
       {data && (
         <div className="mt-2 space-y-1 tabular-nums">
-          {evidenceLines(data, t, day).map((line) => (
+          {evidenceLines(data, t, day, (unix) => formatUtcLocal(unix, lang)).map((line) => (
             <p key={line} style={{ color: 'var(--muted)' }}>
               {line}
             </p>
           ))}
-          <p className="font-bold" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}>
-            {data.yesWins ? outcomeCopy.yes : outcomeCopy.no}
-          </p>
-          {onchain.proposedOrFinal && (
+          {!(data.kind === 'price-window' && data.disagree) && (
+            <p className="font-bold" style={{ color: data.yesWins ? 'var(--success)' : 'var(--danger)' }}>
+              {data.yesWins ? outcomeCopy.yes : outcomeCopy.no}
+            </p>
+          )}
+          {onchain.proposedOrFinal && !(data.kind === 'price-window' && data.disagree) && (
             <p className="text-xs font-semibold" style={{ color: data.yesWins === onchain.yesWins ? 'var(--success)' : 'var(--danger)' }}>
               {t('Onchain result: {side}', { side: onchain.yesWins ? t('YES') : t('NO') })}{' · '}
               {data.yesWins === onchain.yesWins

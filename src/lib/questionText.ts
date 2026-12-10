@@ -1,4 +1,5 @@
 import { T, localeTag, tr, type Lang } from './i18n'
+import { localizeUtcTimes } from './timeFormat'
 
 /**
  * Market questions are written in English and stored that way onchain. Most of them follow a few fixed shapes
@@ -18,6 +19,8 @@ interface Shape {
 }
 
 const TITLE_SHAPES: Shape[] = [
+  { re: /^Will ([A-Z]{2,6}(?:\/[A-Z]{2,6})?) be higher at (\d{2}:\d{2} UTC) than its price of (.+) at (\d{2}:\d{2} UTC)\?$/, key: T('Will {pair} be higher at {time} than its price of {ref} at {start}?'), vars: ['pair', 'time', 'ref', 'start'] },
+  { re: /^Will ([A-Z]{2,6}) close higher today than its open of (\$[\d,]+\.\d{2})\?$/, key: T('Will {ticker} close higher today than its open of {ref}?'), vars: ['ticker', 'ref'] },
   { re: new RegExp(`^Will ${ASSET} close higher on ${DATE} than its ${DATE} close of (.+)\\?$`), key: T('Will {asset} close higher on {end} than its {start} close of {ref}?'), vars: ['asset', 'end', 'start', 'ref'] },
   { re: new RegExp(`^Will ${ASSET} close higher on ${DATE} than on ${DATE}\\?$`), key: T('Will {asset} close higher on {end} than on {start}?'), vars: ['asset', 'end', 'start'] },
   { re: new RegExp(`^Will ${ASSET} close above ${LEVEL} on ${DATE} at 00:00 UTC\\?$`), key: T('Will {asset} close above {level} on {end} at 00:00 UTC?'), vars: ['asset', 'level', 'end'] },
@@ -95,4 +98,16 @@ export function localizeDescription(description: string, lang: Lang): string {
     })
   }
   return result
+}
+
+/** The question as shown on screen: in the reader's language, with the local time next to every UTC time. */
+export function displayTitle(title: string, resultTime: number | null, lang: Lang): string {
+  const text = localizeTitle(title, lang)
+  return resultTime === null ? text : localizeUtcTimes(text, resultTime, lang)
+}
+
+/** The rule text as shown on screen: no machine tags, local time next to every UTC time. */
+export function displayDescription(description: string, resultTime: number | null, lang: Lang): string {
+  const text = localizeDescription(description, lang).replace(/ \[t=\d+\]/g, '')
+  return resultTime === null ? text : localizeUtcTimes(text, resultTime, lang)
 }

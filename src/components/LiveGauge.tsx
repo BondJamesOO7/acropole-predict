@@ -15,10 +15,10 @@ export function LiveGauge({ description }: { description: string }) {
   const { t } = useI18n()
   const prices = usePrices()
   const rule = parseRule(description)
-  if (!rule || (rule.kind !== 'price' && rule.kind !== 'price-level') || (rule.kind === 'price-level' && rule.below)) return null
+  if (!rule || (rule.kind !== 'price' && rule.kind !== 'price-level' && rule.kind !== 'price-window') || (rule.kind === 'price-level' && rule.below)) return null
 
-  const quote = rule.kind === 'price' ? rule.quote : 'USD'
-  const target = rule.kind === 'price' ? rule.reference : rule.level
+  const quote = rule.kind === 'price' || rule.kind === 'price-window' ? rule.quote : 'USD'
+  const target = rule.kind === 'price' || rule.kind === 'price-window' ? rule.reference : rule.level
   if (target === null || target <= 0) return null
 
   const usd = (symbol: string) => prices.data?.find((row) => row.symbol === symbol)?.usd

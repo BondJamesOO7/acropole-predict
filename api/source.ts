@@ -13,7 +13,7 @@ interface Res {
 export default async function handler(req: Req, res: Res) {
   const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   const q = req.query ?? {}
-  const result = await getSourceValue({ type: first(q.type), ticker: first(q.ticker), day: first(q.day), month: first(q.month) })
+  const result = await getSourceValue({ type: first(q.type), ticker: first(q.ticker), day: first(q.day), month: first(q.month), ids: first(q.ids), base: first(q.base), quote: first(q.quote), t: first(q.t) })
   res.setHeader('Cache-Control', result.cache)
   return res.status(result.status).json(result.body)
 }

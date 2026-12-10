@@ -26,7 +26,8 @@ function toRequest(body: unknown): AutoResolveRequest {
 export default async function handler(req: Req, res: Res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
-    const result = await runAutoResolve(process.env as AutoResolveEnv, req.method === 'POST' ? toRequest(req.body) : {})
+    const statusOnly = req.method !== 'POST' && (Array.isArray(req.query?.status) ? req.query?.status[0] : req.query?.status) === '1'
+    const result = await runAutoResolve(process.env as AutoResolveEnv, statusOnly ? { status: true } : req.method === 'POST' ? toRequest(req.body) : {})
     return res.status(result.status).json(result.body)
   } catch {
     return res.status(500).json({ ok: false, error: 'Unexpected server error' })

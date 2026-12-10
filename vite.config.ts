@@ -8,6 +8,7 @@ import { getHistoricalUsd } from './server/prices.js'
 import { changeHidden, listHidden, type HideRequest } from './server/hidden.js'
 import { runAutoResolve, type AutoResolveRequest } from './server/autoResolve.js'
 import { getSourceValue } from './server/sources.js'
+import { listRecords } from './server/records.js'
 
 /** Serves /api/zerion-wallet and /api/faucet in the dev server, with the same code the Vercel functions run. */
 function zerionDevApi(): Plugin {
@@ -37,10 +38,18 @@ function zerionDevApi(): Plugin {
         }
         void listHidden(env).then((r) => send(r.status, r.body))
       })
+      server.middlewares.use('/api/records', (_req, res) => {
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        void listRecords(env).then((r) => {
+          res.statusCode = 200
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(r))
+        })
+      })
       server.middlewares.use('/api/source', (req, res) => {
         const url = new URL(req.url ?? '', 'http://localhost')
         const param = (name: string) => url.searchParams.get(name) ?? undefined
-        void getSourceValue({ type: param('type'), ticker: param('ticker'), day: param('day'), month: param('month') }).then((r) => {
+        void getSourceValue({ type: param('type'), ticker: param('ticker'), day: param('day'), month: param('month'), ids: param('ids'), base: param('base'), quote: param('quote'), t: param('t') }).then((r) => {
           res.statusCode = r.status
           res.setHeader('content-type', 'application/json')
           res.setHeader('cache-control', r.cache)
@@ -61,7 +70,7 @@ function zerionDevApi(): Plugin {
             () => send(500, { ok: false, error: 'Unexpected server error' }),
           )
         if (req.method !== 'POST') {
-          run({})
+          run(new URL(req.url ?? '', 'http://localhost').searchParams.get('status') === '1' ? { status: true } : {})
           return
         }
         let raw = ''

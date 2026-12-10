@@ -9,12 +9,13 @@ import { DAILY_ASSETS, buildReferenceMarket, tonightWindow } from '@/lib/templat
 import { CPI_RELEASES, FOMC_DECISIONS, FRED_CPI_SERIES, FRED_FED_SERIES } from '@/lib/stocks'
 import { fetchCpiYoy, fetchFedUpper } from '@/lib/marketData'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
+import { formatUtcLocal } from '@/lib/timeFormat'
 import { Sheet } from './Sheet'
 import { OddsBlock } from './OddsBlock'
 import { SourceNote } from './SourceNote'
 import { useArcStats, usePrices } from '@/hooks/useMarketData'
 import { useNow } from '@/hooks/useNow'
-import { T, localeTag, useI18n, useT } from '@/lib/i18n'
+import { T, useI18n, useT } from '@/lib/i18n'
 import { marketAbi } from '@/lib/marketAbi'
 import { marketAbiV2 } from '@/lib/marketAbiV2'
 import {
@@ -242,7 +243,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
   })()
   const midnights = [0, 1, 2, 3].map((i) => firstMidnight + i * DAY_SECONDS)
   const closeText = closeValid
-    ? new Date(closeTime * 1000).toLocaleString(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' })
+    ? formatUtcLocal(closeTime, lang)
     : ''
   const titleOk = title.trim().length >= 5 && title.trim().length <= 100
   const yesRaw = toRaw(seedYes)
@@ -810,7 +811,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
           showSource={isCrypto || useLlama || useFred}
           sourceKind={useFred ? 'fred' : useLlama ? 'defillama' : nasdaqRule ? 'nasdaq' : 'coingecko'}
           secondsLeft={closeValid ? closeTime - now : null}
-          resultText={closeValid ? new Date(resultTime * 1000).toLocaleString(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' }) : null}
+          resultText={closeValid ? formatUtcLocal(resultTime, lang) : null}
           resultSeconds={closeValid ? resultTime - now : null}
           yes={yesRaw}
           no={noRaw}

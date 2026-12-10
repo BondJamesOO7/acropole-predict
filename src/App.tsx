@@ -13,6 +13,12 @@ import { ActivityFeed } from './components/ActivityFeed'
 import { MarketDataStrip } from './components/MarketDataStrip'
 import { StatsBar } from './components/StatsBar'
 import { Transparency } from './components/Transparency'
+import { AdminPanel, ResolverLowBalance } from './components/AdminPanel'
+import { HideReasonSheet } from './components/HideReasonSheet'
+import { LadderGroup } from './components/LadderGroup'
+import { useResolverStatus } from './hooks/useResolverStatus'
+import { HORIZONS, batchInfo, groupForFeed, type Horizon } from './lib/feedGroups'
+import type { HideReason } from './lib/hideMessage'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { BetSheet } from './components/BetSheet'
 import { NetworkSheet } from './components/NetworkSheet'
@@ -76,7 +82,9 @@ export default function App() {
   const [bridging, setBridging] = useState(false)
   const [passkeyOpen, setPasskeyOpen] = useState(false)
   const [setupOpen, setSetupOpen] = useState(false)
-  const [view, setView] = useState<'market' | 'roadmap' | 'transparency'>('market')
+  const [view, setView] = useState<'market' | 'roadmap' | 'transparency' | 'admin'>('market')
+  const [horizon, setHorizon] = useState<Horizon>('all')
+  const [hideTarget, setHideTarget] = useState<{ uid: string; hasBets: boolean } | null>(null)
   const [entered, setEntered] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     if (new URLSearchParams(window.location.search).has('market')) return true
@@ -153,8 +161,15 @@ export default function App() {
   }, [])
 
   const hiddenState = useHidden()
-  const listed = markets.filter((m) => !hiddenState.hidden.has(m.uid) || (hiddenState.isAdmin && showHidden))
-  const notHidden = markets.filter((m) => !hiddenState.hidden.has(m.uid))
+  const resolverStatus = useResolverStatus(hiddenState.isAdmin)
+  const batch = useMemo(() => new Map(markets.map((m) => [m.uid, batchInfo(m)])), [markets])
+  const hasBets = (m: MarketView) => m.totalYes + m.totalNo > 0n
+  // A market with bets is never fully hidden: it is flagged "Result under review" and stays visible.
+  const fullyHidden = (m: MarketView) => hiddenState.hidden.has(m.uid) && !hasBets(m)
+  const flagged = (m: MarketView) => hiddenState.review.has(m.uid) || (hiddenState.hidden.has(m.uid) && hasBets(m))
+  const listed = markets.filter((m) => !fullyHidden(m) || (hiddenState.isAdmin && showHidden))
+  const notHidden = markets.filter((m) => !fullyHidden(m))
+  const hiddenMarkets = markets.filter(fullyHidden).map((m) => ({ m, entry: hiddenState.entries[m.uid] }))
   const parsed = listed.map((m) => ({ m, q: parseQuestion(m.question) }))
   const topicCounts = new Map<Category, number>()
   for (const { q } of parsed) topicCounts.set(q.category, (topicCounts.get(q.category) ?? 0) + 1)
@@ -177,11 +192,21 @@ export default function App() {
     if (f === 'mine') return m.yesStake > 0n || m.noStake > 0n
     return true
   }
+  const matchesHorizon = (m: MarketView, h: Horizon) => {
+    const info = batch.get(m.uid)
+    if (h === 'all') return true
+    if (h === 'stocks') return info?.kind === 'stock'
+    return info?.kind === 'ladder' && String(info.hours) === h
+  }
   const filterCounts = Object.fromEntries(FILTERS.map((f) => [f.id, bySearch.filter(({ m }) => matchesFilter(m, f.id)).length])) as Record<Filter, number>
-  const visible = bySearch.filter(({ m }) => filter !== 'mine' && matchesFilter(m, filter)).map(({ m }) => m)
-  const pageKey = `${filter}|${category}|${asset}|${needle}`
+  // "My bets" always counts every market where the wallet has a position, hidden or not.
+  filterCounts.mine = markets.filter((m) => m.yesStake > 0n || m.noStake > 0n).length
+  const horizonCounts = Object.fromEntries(HORIZONS.map((h) => [h, bySearch.filter(({ m }) => matchesFilter(m, filter) && matchesHorizon(m, h)).length])) as Record<Horizon, number>
+  const visible = bySearch.filter(({ m }) => filter !== 'mine' && matchesFilter(m, filter) && matchesHorizon(m, horizon)).map(({ m }) => m)
+  const blocks = groupForFeed(visible, batch)
+  const pageKey = `${filter}|${category}|${asset}|${needle}|${horizon}`
   const shown = pages.key === pageKey ? pages.n : PAGE_SIZE
-  const shownMarkets = visible.slice(0, shown)
+  const shownBlocks = blocks.slice(0, shown)
   const focusReady = focusId !== null && markets.some((m) => m.uid === focusId)
   useEffect(() => {
     if (focusId === null || !focusReady) return
@@ -266,6 +291,17 @@ export default function App() {
             >
               {t('Roadmap')}
             </button>
+            {hiddenState.isAdmin && (
+              <button
+                onClick={() => setView(view === 'admin' ? 'market' : 'admin')}
+                aria-pressed={view === 'admin'}
+                className="glass flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+                style={{ color: 'var(--ink)' }}
+              >
+                {resolverStatus.data?.lowBalance && <TriangleAlert className="size-4" style={{ color: 'var(--danger)' }} />}
+                {t('Admin')}
+              </button>
+            )}
             <button
               onClick={() => setPasskeyOpen(true)}
               className="glass flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
@@ -290,10 +326,22 @@ export default function App() {
           </div>
         )}
 
+        {hiddenState.isAdmin && view !== 'admin' && <ResolverLowBalance status={resolverStatus.data} />}
+
         {view === 'roadmap' ? (
           <Roadmap onBack={() => setView('market')} />
         ) : view === 'transparency' ? (
-          <Transparency markets={notHidden} now={now} onBack={() => setView('market')} />
+          <Transparency markets={notHidden} hiddenMarkets={hiddenMarkets} flagged={flagged} now={now} onBack={() => setView('market')} />
+        ) : view === 'admin' && hiddenState.isAdmin ? (
+          <AdminPanel
+            status={resolverStatus.data}
+            loading={resolverStatus.isLoading}
+            markets={markets}
+            entries={hiddenState.entries}
+            busy={hiddenState.busy}
+            onUnhide={(uid) => void hiddenState.change(uid, 'unhide')}
+            onBack={() => setView('market')}
+          />
         ) : (
           <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
             <WalletPanel
@@ -380,14 +428,33 @@ export default function App() {
                 </label>
               )}
 
-              {hiddenState.isAdmin && hiddenState.hidden.size > 0 && filter !== 'mine' && (
+              {hiddenState.isAdmin && hiddenMarkets.length > 0 && filter !== 'mine' && (
                 <button
                   onClick={() => setShowHidden((v) => !v)}
                   className="glass-inner mb-3 inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-xs font-semibold"
                   style={{ color: 'var(--ink-2)' }}
                 >
-                  {showHidden ? t('Stop showing hidden') : t('Show hidden ({n})', { n: hiddenState.hidden.size })}
+                  {showHidden ? t('Stop showing hidden') : t('Show hidden ({n})', { n: hiddenMarkets.length })}
                 </button>
+              )}
+              {filter !== 'mine' && (
+                <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('Daily batch')}>
+                  {HORIZONS.map((h) => {
+                    const active = horizon === h
+                    return (
+                      <button
+                        key={h}
+                        onClick={() => setHorizon(h)}
+                        aria-pressed={active}
+                        className="inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-all duration-150 active:scale-95"
+                        style={{ background: active ? 'var(--accent)' : 'var(--surface)', color: active ? 'var(--accent-ink)' : 'var(--ink-2)', border: '1px solid var(--border)' }}
+                      >
+                        {h === 'all' ? t('All horizons') : h === 'stocks' ? t('Daily stocks') : t('Crypto {h}h', { h })}
+                        <span className="text-xs tabular-nums opacity-70">{horizonCounts[h]}</span>
+                      </button>
+                    )
+                  })}
+                </div>
               )}
               <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label={t('Filter markets')}>
                 {FILTERS.map((f) => {
@@ -461,35 +528,60 @@ export default function App() {
                   )}
 
                   <div className="space-y-4">
-                    {shownMarkets.map((m, index) => (
-                      <motion.div
-                        key={m.uid}
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
-                      >
+                    {shownBlocks.map((block, index) => {
+                      const cards = block.items.map((m) => (
                         <MarketCard
+                          key={m.uid}
                           data={m}
                           now={now}
                           roles={roles[m.version]}
                           bettors={bettorsReady ? (bettors.get(m.uid) ?? 0) : undefined}
                           creatorStake={seeds.get(m.uid)}
                           highlight={focusId === m.uid}
-                          admin={hiddenState.isAdmin ? { hidden: hiddenState.hidden.has(m.uid), busy: hiddenState.busy, onToggle: () => void hiddenState.change(m.uid, hiddenState.hidden.has(m.uid) ? 'unhide' : 'hide') } : undefined}
+                          review={flagged(m)}
+                          admin={
+                            hiddenState.isAdmin
+                              ? {
+                                  hidden: hiddenState.hidden.has(m.uid) || hiddenState.review.has(m.uid),
+                                  hasBets: hasBets(m),
+                                  busy: hiddenState.busy,
+                                  onToggle: () =>
+                                    hiddenState.hidden.has(m.uid) || hiddenState.review.has(m.uid)
+                                      ? void hiddenState.change(m.uid, 'unhide')
+                                      : setHideTarget({ uid: m.uid, hasBets: hasBets(m) }),
+                                }
+                              : undefined
+                          }
                           onBet={(market, isYes) => setBet({ market, isYes })}
                           onChanged={refreshAll}
                         />
-                      </motion.div>
-                    ))}
+                      ))
+                      return (
+                        <motion.div
+                          key={block.key}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
+                        >
+                          {block.ladder ? (
+                            <LadderGroup pair={block.ladder.pair} refTime={block.ladder.refTime} reference={block.ladder.reference} quote={block.ladder.quote}>
+                              {cards}
+                            </LadderGroup>
+                          ) : (
+                            cards
+                          )}
+                        </motion.div>
+                      )
+                    })}
                   </div>
 
-                  {visible.length > shown && (
+                  {blocks.length > shown && (
                     <button
                       onClick={() => setPages({ key: pageKey, n: shown + PAGE_SIZE })}
                       className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
                       style={{ color: 'var(--ink-2)' }}
                     >
-                      {t('Show more ({n} left)', { n: visible.length - shown })}
+                      {t('Show more ({n} left)', { n: blocks.length - shown })}
                     </button>
                   )}
                 </>
@@ -523,7 +615,20 @@ export default function App() {
         <LeaderboardSheet open={leaderboard} onClose={() => setLeaderboard(false)} />
         <HowItWorksSheet open={howOpen} onClose={() => setHowOpen(false)} />
         <CreateSheet open={creating} onClose={() => setCreating(false)} onCreated={showCreated} markets={notHidden} />
-        <DailyBatchSheet open={daily} onClose={() => setDaily(false)} onCreated={showCreated} markets={notHidden} />
+        <DailyBatchSheet open={daily} onClose={() => setDaily(false)} onCreated={showCreated} markets={markets} />
+        <HideReasonSheet
+          uid={hideTarget?.uid ?? null}
+          hasBets={hideTarget?.hasBets ?? false}
+          busy={hiddenState.busy}
+          onClose={() => setHideTarget(null)}
+          onConfirm={(reason: HideReason) => {
+            const target = hideTarget
+            if (!target) return
+            void hiddenState.change(target.uid, 'hide', reason).then((ok) => {
+              if (ok) setHideTarget(null)
+            })
+          }}
+        />
         <BetSheet
           target={bet}
           onClose={() => setBet(null)}

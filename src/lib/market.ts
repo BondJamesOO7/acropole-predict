@@ -260,6 +260,12 @@ export const NASDAQ_SOURCE_POLICY = 'Resolved by the official Nasdaq closing pri
 /** Wording of the first Nasdaq markets. Kept so those markets are still recognised. */
 const NASDAQ_SOURCE_POLICY_LEGACY = 'Resolved by the official Nasdaq closing price of that trading day. The result is set by the market creator.'
 
+/** Written into every ladder market (crypto): the average of two sources, the 0.5% rule and the tie rule. */
+export const LADDER_SOURCE_POLICY = 'Resolved by the average of the CoinGecko and DefiLlama prices. If the two differ by more than 0.5%, no result is set and everyone is refunded after 3 days. If the prices are exactly equal, NO wins.'
+
+/** Written into every "close higher than the open" stock market. */
+export const STOCK_OPEN_SOURCE_POLICY = 'Resolved by the official Nasdaq closing price (Yahoo Finance). If the prices are exactly equal, NO wins.'
+
 export const FRED_SOURCE_POLICY = 'Resolved by the FRED data of the Federal Reserve Bank of St. Louis. The result is recorded automatically.'
 
 export const DEFILLAMA_SOURCE_POLICY = 'Resolved by the DefiLlama data for the Arc chain. If DefiLlama is unavailable, the result is set when it is back.'
@@ -275,6 +281,8 @@ export interface ParsedQuestion {
   nasdaqSource: boolean
   /** True when the market carries the FRED (US CPI or Fed funds target) resolution policy. */
   fredSource: boolean
+  /** True when the market carries the two-source (CoinGecko and DefiLlama) ladder policy. */
+  ladderSource: boolean
   /** When the outcome is decided (unix seconds). Betting closes before this. Null on older markets. */
   resultTime: number | null
 }
@@ -298,7 +306,7 @@ export const MIN_BUFFER_HOURS = 2
 
 export function parseQuestion(raw: string): ParsedQuestion {
   const match = /^\[(Crypto|RWA|Economy|Sports|Politics|Arc Ecosystem|Other)\] ([^\n]*)(?:\n([\s\S]*))?$/.exec(raw)
-  if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, nasdaqSource: false, fredSource: false, resultTime: null }
+  if (!match) return { category: 'Other', title: raw, description: '', coinGeckoSource: false, defiLlamaSource: false, nasdaqSource: false, fredSource: false, ladderSource: false, resultTime: null }
   let description = (match[3] ?? '').trim()
   let resultTime: number | null = null
   const rt = /(?:^|\n)Result time \(unix\): (\d{9,11})\s*$/.exec(description)
@@ -310,12 +318,14 @@ export function parseQuestion(raw: string): ParsedQuestion {
   if (coinGeckoSource) description = description.slice(0, -CRYPTO_SOURCE_POLICY.length).trim()
   const defiLlamaSource = description.endsWith(DEFILLAMA_SOURCE_POLICY)
   if (defiLlamaSource) description = description.slice(0, -DEFILLAMA_SOURCE_POLICY.length).trim()
-  const nasdaqPolicy = [NASDAQ_SOURCE_POLICY, NASDAQ_SOURCE_POLICY_LEGACY].find((p) => description.endsWith(p))
+  const ladderSource = description.endsWith(LADDER_SOURCE_POLICY)
+  if (ladderSource) description = description.slice(0, -LADDER_SOURCE_POLICY.length).trim()
+  const nasdaqPolicy = [STOCK_OPEN_SOURCE_POLICY, NASDAQ_SOURCE_POLICY, NASDAQ_SOURCE_POLICY_LEGACY].find((p) => description.endsWith(p))
   const nasdaqSource = nasdaqPolicy !== undefined
   if (nasdaqPolicy) description = description.slice(0, -nasdaqPolicy.length).trim()
   const fredSource = description.endsWith(FRED_SOURCE_POLICY)
   if (fredSource) description = description.slice(0, -FRED_SOURCE_POLICY.length).trim()
-  return { category: match[1] as Category, title: match[2], description, coinGeckoSource, defiLlamaSource, nasdaqSource, fredSource, resultTime }
+  return { category: match[1] as Category, title: match[2], description, coinGeckoSource, defiLlamaSource, nasdaqSource, fredSource, ladderSource, resultTime }
 }
 
 /** The deployed contract takes no fee. */

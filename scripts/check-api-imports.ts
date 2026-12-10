@@ -1,7 +1,8 @@
 /**
  * Vercel runs the files in api/ as plain Node ES modules, where a relative import needs its ".js" ending.
  * A missing ending crashes the function (ERR_MODULE_NOT_FOUND) even though Vite and TypeScript are happy.
- * This walks every import reachable from api/ and fails on any relative import without the ending.
+ * This walks every import reachable from api/ and fails on any relative import without the ending, and on any import
+ * through the browser alias "@/" (Node does not know it), which is how a server file that reaches a browser module breaks.
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
@@ -14,6 +15,7 @@ function visit(file: string) {
   if (seen.has(file)) return
   seen.add(file)
   const source = readFileSync(file, 'utf8')
+  if (/^(?:import|export)\b[^'"]*?from\s+['"]@\//m.test(source)) problems.push(`${file}: imports through the browser alias "@/", which Node cannot load`)
   for (const match of source.matchAll(importRe)) {
     const spec = match[1] ?? match[2]
     if (!/\.(js|json|mjs)$/.test(spec)) {

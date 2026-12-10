@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Check, Loader2, TriangleAlert } from 'lucide-react'
+import { Check, Clock, Loader2, TriangleAlert } from 'lucide-react'
 import { ConnectKitButton } from 'connectkit'
 import { erc20Abi, parseEventLogs, type Address } from 'viem'
 import { usePublicClient, useReadContract } from 'wagmi'
@@ -9,15 +9,12 @@ import { useWallet, type ContractCall } from '@/lib/wallet'
 import { useNow } from '@/hooks/useNow'
 import { formatUsdc, parseUsdc } from '@/onchain-money'
 import { Sheet } from './Sheet'
-import { localeTag, useI18n } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
 import { marketAbiV2 } from '@/lib/marketAbiV2'
 import {
   ARC_CHAIN_ID,
-  CRYPTO_SOURCE_POLICY,
-  NASDAQ_SOURCE_POLICY,
   CURRENT_VERSION,
   MARKET_ADDRESS,
-  MIN_BUFFER_HOURS,
   USDC_ADDRESS,
   encodeQuestion,
   market,
@@ -25,24 +22,17 @@ import {
   type MarketView,
 } from '@/lib/market'
 import { findDuplicate, fingerprintOf } from '@/lib/duplicates'
-import { DAILY_ASSETS, EQUITY_IDS, buildReferenceMarket, buildStockReference, windowFor, type DailyAsset, type MarketWindow, type ReferenceMarket } from '@/lib/templates'
+import { BATCH_WARNING_SECONDS, LADDER_COINS, LADDER_PAIRS, hoursFor, ladderMarket, stockOpenMarket, stockSession, type LadderReference, type PlannedMarket, type StockBlock } from '@/lib/ladder'
+import { fetchSpot, fetchStockOpen } from '@/lib/marketData'
+import { checkSources, formatRatio6, formatUsd2, roundTo, type SourcePrices } from '@/lib/priceSources'
+import { STOCKS } from '@/lib/stocks'
+import { formatUtcLocal } from '@/lib/timeFormat'
 
-const MIN_LEAD_SECONDS = 120
 const SEEDS = ['0', '1', '2', '5']
-
-const isEquity = (asset: DailyAsset) => EQUITY_IDS.includes(asset.id)
+/** The first transaction has to leave betting open for a while, so a batch is refused when it is too late to finish. */
+const MIN_LEAD_SECONDS = 120
 
 type RowState = 'waiting' | 'creating' | 'created' | 'seeding' | 'done' | 'failed'
-
-interface Row {
-  asset: DailyAsset
-  selected: boolean
-  /** undefined while loading, null if the price could not be read. */
-  built: ReferenceMarket | null | undefined
-  /** A market that already asks the same question. Such a row is not created again. */
-  existing: MarketView | null
-  state: RowState
-}
 
 function toRaw(value: string): bigint {
   try {
@@ -52,9 +42,21 @@ function toRaw(value: string): bigint {
   }
 }
 
+/** Both sources for ETH/BTC, from the ETH and BTC prices of each source. */
+function ratioPrices(eth: SourcePrices, btc: SourcePrices): SourcePrices {
+  const div = (a: number | null, b: number | null) => (a !== null && b !== null && b > 0 ? a / b : null)
+  return {
+    coingecko: div(eth.coingecko, btc.coingecko),
+    llama: div(eth.llama, btc.llama),
+    coingeckoAt: eth.coingeckoAt !== null && btc.coingeckoAt !== null ? Math.min(eth.coingeckoAt, btc.coingeckoAt) : null,
+    llamaAt: eth.llamaAt !== null && btc.llamaAt !== null ? Math.min(eth.llamaAt, btc.llamaAt) : null,
+  }
+}
+
 /**
- * Prepares the markets of the day in one place: five "higher than the previous close" questions, each with the
- * previous close written in the title. The creator only reviews and confirms in the wallet.
+ * The daily batch, started by hand from the creator wallet. It builds the crypto ladder (4h, 8h, 12h and 24h of BTC,
+ * ETH, SOL and HYPE, plus ETH/BTC at 24h) and the Nasdaq "close higher than the open" markets. Every time is fixed once,
+ * when the creator presses start.
  */
 export function DailyBatchSheet({
   open,
@@ -70,8 +72,8 @@ export function DailyBatchSheet({
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
   return (
-    <Sheet open={open} title={t("Create today's markets")} onClose={busy ? () => undefined : onClose}>
-      <DailyBatchBody onClose={onClose} onCreated={onCreated} onBusy={setBusy} markets={markets} />
+    <Sheet open={open} title={t("Create today's markets")} onClose={busy ? () => undefined : onClose} wide>
+      {open && <DailyBatchBody onClose={onClose} onCreated={onCreated} onBusy={setBusy} markets={markets} />}
     </Sheet>
   )
 }
@@ -91,31 +93,36 @@ function DailyBatchBody({
   const wallet = useWallet()
   const client = usePublicClient({ chainId: ARC_CHAIN_ID })
   const now = useNow()
-  // Each asset follows its own schedule. The windows are fixed when the sheet opens, so the dates shown are the dates that get created.
-  const [wins] = useState<Record<string, MarketWindow>>(() =>
-    Object.fromEntries(DAILY_ASSETS.map((a) => [a.id, windowFor(a.id, now, MIN_LEAD_SECONDS, MIN_BUFFER_HOURS)])),
-  )
-  // Crypto and Nvidia are ticked at first. The other stocks are one tick away.
-  const [unselected, setUnselected] = useState<ReadonlySet<string>>(new Set(['ethbtc', ...EQUITY_IDS.filter((id) => id !== 'nvda')]))
-  const [states, setStates] = useState<Record<string, RowState>>({})
   const [seed, setSeed] = useState('1')
+  const [withCrypto, setWithCrypto] = useState(true)
+  const [withStocks, setWithStocks] = useState(true)
   const [running, setRunning] = useState(false)
+  /** Fixed once, when the batch starts. Null before that. */
+  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [plan, setPlan] = useState<PlannedMarket[] | null>(null)
+  const [problems, setProblems] = useState<string[]>([])
+  const [states, setStates] = useState<Record<string, RowState>>({})
+  const [confirmed, setConfirmed] = useState(0)
 
-  const references = useQueries({
-    queries: DAILY_ASSETS.map((asset) => ({
-      queryKey: ['daily-reference', asset.id, wins[asset.id].start],
-      queryFn: () =>
-        isEquity(asset) ? buildStockReference(asset, wins[asset.id]) : buildReferenceMarket(asset, wins[asset.id].start, wins[asset.id].end),
-      staleTime: Infinity,
-      retry: 1,
+  const session = useMemo(() => stockSession(Math.floor(now / 60) * 60), [now])
+  const stockBlock: StockBlock | null = withStocks ? session.block : null
+  const opens = useQueries({
+    queries: STOCKS.map((s) => ({
+      queryKey: ['stock-open', s.ticker, session.dayStart],
+      queryFn: () => fetchStockOpen(s.ticker, session.dayStart),
+      enabled: withStocks && session.block === null,
+      staleTime: 30_000,
+      refetchInterval: 60_000,
     })),
   })
-  const rows: Row[] = DAILY_ASSETS.map((asset, i) => {
-    const q = references[i]
-    const built: ReferenceMarket | null | undefined = q.isError ? null : q.data
-    const existing = built ? findDuplicate(markets, fingerprintOf(built.title, built.rule, wins[asset.id].end)) : null
-    return { asset, built, existing, selected: !unselected.has(asset.id) && !!built && !existing, state: states[asset.id] ?? 'waiting' }
-  })
+  const stocksReady = STOCKS.filter((_, i) => typeof opens[i].data === 'number').length
+
+  const cryptoCount = withCrypto ? LADDER_PAIRS.reduce((n, p) => n + hoursFor(p.symbol).length, 0) : 0
+  const stockCount = withStocks && session.block === null ? stocksReady : 0
+  const total = plan ? plan.length : cryptoCount + stockCount
+  const seedRaw = toRaw(seed)
+  const seedTotal = seedRaw * 2n * BigInt(total)
+  const confirmations = wallet.isPasskey ? (seedTotal > 0n ? 2 : 1) : total + (seedTotal > 0n ? 1 + 2 * total : 0)
 
   const balance = useReadContract({
     address: USDC_ADDRESS,
@@ -125,104 +132,173 @@ function DailyBatchBody({
     chainId: ARC_CHAIN_ID,
     query: { enabled: !!wallet.address },
   })
-
-  const chosen = rows.filter((r) => r.selected && r.built)
-  const seedRaw = toRaw(seed)
-  const seedTotal = seedRaw * 2n * BigInt(chosen.length)
   const insufficient = balance.data !== undefined && seedTotal > balance.data
-  const confirmations = wallet.isPasskey ? (seedTotal > 0n ? 2 : 1) : chosen.length + (seedTotal > 0n ? 1 + 2 * chosen.length : 0)
+  const late = startedAt !== null && running && now - startedAt > BATCH_WARNING_SECONDS
 
-  const fmtDate = useMemo(
-    () => new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' }),
-    [lang],
-  )
+  const blockText = (block: StockBlock): string => {
+    switch (block) {
+      case 'weekend':
+        return t('The Nasdaq is closed at the weekend. No stock markets today.')
+      case 'holiday':
+        return t('Today is a US market holiday. No stock markets today.')
+      case 'early-close':
+        return t('The market closes early today, which leaves too little time for the 2 hour rule. No stock markets today.')
+      case 'before-open':
+        return t('The Nasdaq opens at {time}. Stock markets can be created after the open.', { time: formatUtcLocal(session.open, lang) })
+      case 'too-late':
+        return t('Too late for stock markets today. The last start is {time}.', { time: formatUtcLocal(session.close - 9000, lang) })
+    }
+  }
 
-  const setState = (id: string, state: RowState) => setStates((prev) => ({ ...prev, [id]: state }))
+  const setState = (key: string, state: RowState) => setStates((prev) => ({ ...prev, [key]: state }))
+  const countConfirmed = () => setConfirmed((n) => n + 1)
+
+  /** Reads both price sources and builds every market of the batch. Nothing is sent to the wallet here. */
+  const prepare = async (start: number): Promise<{ list: PlannedMarket[]; problems: string[]; blocked: boolean }> => {
+    const found: string[] = []
+    let blocked = false
+    const list: PlannedMarket[] = []
+    if (withCrypto) {
+      const spot = await fetchSpot(LADDER_COINS.map((c) => c.id))
+      if (!spot) {
+        found.push(t('The price sources could not be reached. Try again in a moment.'))
+        blocked = true
+      } else {
+        for (const pair of LADDER_PAIRS) {
+          const prices = pair.quote ? ratioPrices(spot[pair.base], spot[pair.quote]) : spot[pair.base]
+          const decimals = pair.quote ? 6 : 2
+          const check = checkSources(prices, decimals)
+          const show = (v: number | null) => (v === null ? '-' : pair.quote ? formatRatio6(v, pair.quoteSymbol) : formatUsd2(v))
+          if (!check.ok) {
+            // One pair with sources that disagree (or a source that is down) blocks the whole batch.
+            blocked = true
+            found.push(
+              check.reason === 'spread'
+                ? t('{pair}: CoinGecko {a} and DefiLlama {b} differ by {spread}%, more than the 0.5% limit.', { pair: pair.symbol, a: show(prices.coingecko), b: show(prices.llama), spread: ((check.spread ?? 0) * 100).toFixed(2) })
+                : t('{pair}: one of the two price sources did not answer.', { pair: pair.symbol }),
+            )
+            continue
+          }
+          const ref: LadderReference = { average: check.average, coingecko: roundTo(prices.coingecko ?? 0, decimals), llama: roundTo(prices.llama ?? 0, decimals) }
+          for (const hours of hoursFor(pair.symbol)) list.push(ladderMarket(pair.symbol, hours, start, ref))
+        }
+      }
+    }
+    if (withStocks) {
+      const s = stockSession(start)
+      if (s.block) found.push(blockText(s.block))
+      else {
+        const missing: string[] = []
+        const fetched = await Promise.all(STOCKS.map((stock) => fetchStockOpen(stock.ticker, s.dayStart)))
+        STOCKS.forEach((stock, i) => {
+          const price = fetched[i]
+          if (price === null) missing.push(stock.ticker)
+          else list.push(stockOpenMarket(stock.ticker, start, s, price))
+        })
+        if (missing.length > 0) found.push(t('The opening price is not available yet for {list}. These markets were not created. Try again in a minute.', { list: missing.join(', ') }))
+      }
+    }
+    return { list: blocked ? [] : list, problems: found, blocked }
+  }
 
   const run = async () => {
-    if (!client || !wallet.address || !MARKET_ADDRESS || CURRENT_VERSION !== 2 || chosen.length === 0) return
-    if (chosen.some((r) => wins[r.asset.id].closeTime < now + MIN_LEAD_SECONDS)) {
-      toast.error(t('The window changed. Close this window and open it again.'))
-      return
-    }
-    const marketAddress: Address = MARKET_ADDRESS
+    if (!client || !wallet.address || !MARKET_ADDRESS || CURRENT_VERSION !== 2) return
+    setProblems([])
     setRunning(true)
     onBusy(true)
-    const createArgs = (r: Row) => {
-      const built = r.built as ReferenceMarket
-      const window = wins[r.asset.id]
-      return [
-        encodeQuestion(built.category, built.title, `${built.rule} ${isEquity(r.asset) ? NASDAQ_SOURCE_POLICY : CRYPTO_SOURCE_POLICY}`),
-        BigInt(window.closeTime),
-        BigInt(window.end),
-      ]
+    // Every time of the batch comes from this one moment.
+    const start = Math.floor(Date.now() / 1000 / 60) * 60
+    setStartedAt(start)
+    setConfirmed(0)
+    setStates({})
+    const { list, problems: prepared, blocked } = await prepare(start)
+    let found = prepared
+    const fresh = list.filter((m) => !findDuplicate(markets, fingerprintOf(m.title, m.rule, m.resultTime)))
+    if (fresh.length < list.length) found = [...found, t('{n} markets already exist and were skipped.', { n: list.length - fresh.length })]
+    setProblems(found)
+    if (fresh.length === 0 || blocked) {
+      setPlan(null)
+      setStartedAt(null)
+      setRunning(false)
+      onBusy(false)
+      return
     }
+    if (fresh.some((m) => m.closeTime < Math.floor(Date.now() / 1000) + MIN_LEAD_SECONDS)) {
+      setProblems([...found, t('The window changed. Close this window and open it again.')])
+      setPlan(null)
+      setStartedAt(null)
+      setRunning(false)
+      onBusy(false)
+      return
+    }
+    setPlan(fresh)
+
+    const marketAddress: Address = MARKET_ADDRESS
+    const perSeedTotal = seedRaw * 2n * BigInt(fresh.length)
+    const createArgs = (m: PlannedMarket) => [encodeQuestion(m.category, m.title, `${m.rule} ${m.policy}`), BigInt(m.closeTime), BigInt(m.resultTime)]
     const ids = new Map<string, number>()
     try {
-      const readIds = async (hash: `0x${string}`, assets: Row[]) => {
+      const readIds = async (hash: `0x${string}`, items: PlannedMarket[]) => {
         const receipt = await client.waitForTransactionReceipt({ hash })
         const logs = parseEventLogs({ abi: marketAbiV2, eventName: 'MarketCreated', logs: receipt.logs })
-        assets.forEach((r, i) => {
+        items.forEach((m, i) => {
           const id = logs[i] ? Number(logs[i].args.marketId) : null
-          if (id !== null) ids.set(r.asset.id, id)
+          if (id !== null) ids.set(m.key, id)
         })
       }
       const betCalls = (id: number): ContractCall[] =>
-        [true, false].map((isYes) => ({
-          address: marketAddress,
-          ...market,
-          functionName: 'bet' as const,
-          args: [BigInt(id), isYes, seedRaw] as const,
-        }))
-      const approveCall: ContractCall = { address: USDC_ADDRESS, abi: erc20Abi, functionName: 'approve' as const, args: [marketAddress, seedTotal] as const }
+        [true, false].map((isYes) => ({ address: marketAddress, ...market, functionName: 'bet' as const, args: [BigInt(id), isYes, seedRaw] as const }))
+      const approveCall: ContractCall = { address: USDC_ADDRESS, abi: erc20Abi, functionName: 'approve' as const, args: [marketAddress, perSeedTotal] as const }
 
       if (wallet.isPasskey) {
-        // One confirmation creates every market, a second one seeds them.
-        chosen.forEach((r) => setState(r.asset.id, 'creating'))
-        const createCalls: ContractCall[] = chosen.map((r) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(r) }))
-        const hash = await wallet.writeBatch(createCalls)
-        await readIds(hash, chosen)
-        chosen.forEach((r) => setState(r.asset.id, 'created'))
-        onCreated(ids.get(chosen[0].asset.id) ?? null)
-        if (seedTotal > 0n) {
-          chosen.forEach((r) => setState(r.asset.id, 'seeding'))
-          const seedCalls: ContractCall[] = [approveCall, ...chosen.flatMap((r) => (ids.has(r.asset.id) ? betCalls(ids.get(r.asset.id) as number) : []))]
-          const h = await wallet.writeBatch(seedCalls)
+        fresh.forEach((m) => setState(m.key, 'creating'))
+        const hash = await wallet.writeBatch(fresh.map((m) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(m) })))
+        await readIds(hash, fresh)
+        countConfirmed()
+        fresh.forEach((m) => setState(m.key, 'created'))
+        onCreated(ids.get(fresh[0].key) ?? null)
+        if (perSeedTotal > 0n) {
+          fresh.forEach((m) => setState(m.key, 'seeding'))
+          const h = await wallet.writeBatch([approveCall, ...fresh.flatMap((m) => (ids.has(m.key) ? betCalls(ids.get(m.key) as number) : []))])
           await client.waitForTransactionReceipt({ hash: h })
+          countConfirmed()
         }
-        chosen.forEach((r) => setState(r.asset.id, 'done'))
+        fresh.forEach((m) => setState(m.key, 'done'))
       } else {
-        for (const r of chosen) {
-          setState(r.asset.id, 'creating')
-          const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(r) })
-          await readIds(hash, [r])
-          setState(r.asset.id, 'created')
-          onCreated(ids.get(r.asset.id) ?? null)
+        for (const m of fresh) {
+          setState(m.key, 'creating')
+          const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(m) })
+          await readIds(hash, [m])
+          countConfirmed()
+          setState(m.key, 'created')
+          onCreated(ids.get(m.key) ?? null)
         }
-        if (seedTotal > 0n) {
+        if (perSeedTotal > 0n) {
           const approveHash = await wallet.write(approveCall)
           await client.waitForTransactionReceipt({ hash: approveHash })
-          for (const r of chosen) {
-            const id = ids.get(r.asset.id)
+          countConfirmed()
+          for (const m of fresh) {
+            const id = ids.get(m.key)
             if (id === undefined) continue
-            setState(r.asset.id, 'seeding')
+            setState(m.key, 'seeding')
             for (const call of betCalls(id)) {
               const h = await wallet.write(call)
               await client.waitForTransactionReceipt({ hash: h })
+              countConfirmed()
             }
-            setState(r.asset.id, 'done')
+            setState(m.key, 'done')
           }
         } else {
-          chosen.forEach((r) => setState(r.asset.id, 'done'))
+          fresh.forEach((m) => setState(m.key, 'done'))
         }
       }
-      toast.success(t('{done} of {total} markets created', { done: ids.size, total: chosen.length }))
+      toast.success(t('{done} of {total} markets created', { done: ids.size, total: fresh.length }))
       onCreated(null)
       onClose()
     } catch (error) {
       const text = parseTxError(error)
       if (text) toast.error(text)
-      if (ids.size > 0) toast.info(t('{done} of {total} markets created', { done: ids.size, total: chosen.length }))
+      if (ids.size > 0) toast.info(t('{done} of {total} markets created', { done: ids.size, total: fresh.length }))
       onCreated(null)
       setStates((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v === 'creating' || v === 'seeding' ? 'failed' : v])))
       setRunning(false)
@@ -230,72 +306,116 @@ function DailyBatchBody({
     }
   }
 
-  const label = rows.some((r) => r.built === undefined)
-    ? t('Loading the source data...')
-    : chosen.length === 0
-      ? t('The source data is not available yet. We check again every minute.')
+  const label = running
+    ? t('Working...')
+    : total === 0
+      ? t('Nothing to create right now')
       : insufficient
         ? t('Seed is higher than your USDC balance')
-        : running
-          ? t('Working...')
-          : t('Create {n} markets', { n: chosen.length })
-
-  const disabled = running || chosen.length === 0 || insufficient || rows.some((r) => r.built === undefined)
+        : t('Create {n} markets', { n: total })
+  const disabled = running || total === 0 || insufficient || (!withCrypto && !withStocks)
 
   return (
-      <div className="space-y-4">
-        <p className="text-sm" style={{ color: 'var(--muted)' }}>
-          {t('Each market asks if the price will close higher than the previous close (00:00 UTC for crypto, the Nasdaq close for stocks). That close is written in the title.')}
-        </p>
+    <div className="space-y-4">
+      <p className="text-sm" style={{ color: 'var(--muted)' }}>
+        {t('One batch creates four markets for each coin with the same reference price, and the Nasdaq markets after the open. Times and prices are fixed when you press the button.')}
+      </p>
 
-        <ul className="space-y-2">
-          {rows.map((r) => (
-            <li key={r.asset.id}>
-              <label
-                className="glass-inner flex min-h-14 cursor-pointer items-start gap-3 rounded-2xl px-4 py-3 text-sm"
-                style={{ opacity: r.built === null ? 0.5 : 1 }}
-              >
-                <input
-                  type="checkbox"
-                  className="mt-1 size-4 shrink-0 accent-[var(--accent)]"
-                  checked={r.selected && !!r.built}
-                  disabled={running || !r.built || !!r.existing}
-                  onChange={(e) => setUnselected((prev) => { const next = new Set(prev); if (e.target.checked) next.delete(r.asset.id); else next.add(r.asset.id); return next })}
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold" style={{ color: 'var(--ink)' }}>
-                    {r.built === undefined
-                      ? r.asset.label
-                      : r.built
-                        ? r.built.title
-                        : `${r.asset.label}: ${t('Could not read the reference price. Try again in a moment.')}`}
-                  </span>
-                  {r.existing && (
-                    <span className="mt-1 block text-xs font-semibold" style={{ color: 'var(--danger)' }}>
-                      {t('This market already exists (Market #{id})', { id: r.existing.id + 1 })}
-                    </span>
-                  )}
-                  <span className="mt-1 block text-xs font-medium tabular-nums" style={{ color: 'var(--subtle)' }}>
-                    {t('Result time: {time}. Betting closes: {close}.', {
-                      time: fmtDate.format(new Date(wins[r.asset.id].end * 1000)),
-                      close: fmtDate.format(new Date(wins[r.asset.id].closeTime * 1000)),
-                    })}
-                  </span>
+      {!running && (
+        <div className="glass-inner space-y-3 rounded-2xl p-4 text-sm">
+          <label className="flex min-h-10 cursor-pointer items-start gap-3">
+            <input type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={withCrypto} onChange={(e) => setWithCrypto(e.target.checked)} />
+            <span>
+              <span className="block font-semibold" style={{ color: 'var(--ink)' }}>
+                {t('Crypto ladder')} <span className="font-normal tabular-nums" style={{ color: 'var(--subtle)' }}>· {LADDER_PAIRS.reduce((n, p) => n + hoursFor(p.symbol).length, 0)}</span>
+              </span>
+              <span className="mt-0.5 block text-xs" style={{ color: 'var(--muted)' }}>
+                {t('BTC, ETH, SOL and HYPE at 4h, 8h, 12h and 24h, plus ETH/BTC at 24h. The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.')}
+              </span>
+            </span>
+          </label>
+          <label className="flex min-h-10 cursor-pointer items-start gap-3">
+            <input type="checkbox" className="mt-1 size-4 accent-[var(--accent)]" checked={withStocks} onChange={(e) => setWithStocks(e.target.checked)} />
+            <span className="min-w-0">
+              <span className="block font-semibold" style={{ color: 'var(--ink)' }}>
+                {t('Nasdaq stocks')} <span className="font-normal tabular-nums" style={{ color: 'var(--subtle)' }}>· {session.block === null ? `${stocksReady}/${STOCKS.length}` : 0}</span>
+              </span>
+              <span className="mt-0.5 block text-xs" style={{ color: 'var(--muted)' }}>
+                {t('"Will NVDA close higher today than its open?" for {list}. Weekdays only, after the open.', { list: STOCKS.map((s) => s.ticker).join(', ') })}
+              </span>
+              {stockBlock && (
+                <span className="mt-1 flex items-start gap-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }}>
+                  <TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {blockText(stockBlock)}
                 </span>
-                <span className="shrink-0 pt-0.5" aria-hidden>
-                  {r.built === undefined || r.state === 'creating' || r.state === 'seeding' ? (
-                    <Loader2 className="size-4 animate-spin" style={{ color: 'var(--subtle)' }} />
-                  ) : r.state === 'done' || r.state === 'created' ? (
-                    <Check className="size-4" style={{ color: 'var(--success)' }} />
-                  ) : r.state === 'failed' || r.built === null ? (
-                    <TriangleAlert className="size-4" style={{ color: 'var(--danger)' }} />
-                  ) : null}
+              )}
+              {withStocks && session.block === null && stocksReady < STOCKS.length && (
+                <span className="mt-1 block text-xs" style={{ color: 'var(--subtle)' }}>
+                  {t('The opening price is not available yet for {list}. These markets were not created. Try again in a minute.', { list: STOCKS.filter((_, i) => typeof opens[i].data !== 'number').map((s) => s.ticker).join(', ') })}
                 </span>
-              </label>
+              )}
+            </span>
+          </label>
+          <p className="flex items-start gap-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
+            <Clock className="mt-0.5 size-3.5 shrink-0" />
+            {t('Betting closes 30 minutes after you start (60 minutes for the 24h market). The result comes at the start time plus the duration. Stocks end at the Nasdaq close.')}
+          </p>
+        </div>
+      )}
+
+      {problems.length > 0 && (
+        <ul className="space-y-1.5 rounded-2xl p-3 text-xs font-semibold" style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', color: 'var(--danger)' }} role="alert">
+          {problems.map((p) => (
+            <li key={p} className="flex items-start gap-1.5">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" /> {p}
             </li>
           ))}
         </ul>
+      )}
 
+      {startedAt !== null && (
+        <div className="glass-inner rounded-2xl p-4 text-sm tabular-nums">
+          <p className="font-semibold" style={{ color: 'var(--ink)' }}>
+            {t('Batch start')}: {formatUtcLocal(startedAt, lang)}
+          </p>
+          <p className="mt-1" style={{ color: 'var(--ink-2)' }} aria-live="polite">
+            {t('{done} of {total} confirmed', { done: confirmed, total: confirmations })}
+          </p>
+          {late && (
+            <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }} role="alert">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
+              {t('More than 10 minutes have passed since the batch start. Betting on the shortest markets may close before they exist, so a market can fail. Confirm faster or start again.')}
+            </p>
+          )}
+        </div>
+      )}
+
+      {plan && (
+        <ul className="max-h-72 space-y-1.5 overflow-y-auto pr-1">
+          {plan.map((m) => (
+            <li key={m.key} className="glass-inner flex items-start gap-2.5 rounded-xl px-3 py-2 text-xs">
+              <span className="mt-0.5 shrink-0" aria-hidden>
+                {states[m.key] === 'creating' || states[m.key] === 'seeding' ? (
+                  <Loader2 className="size-3.5 animate-spin" style={{ color: 'var(--subtle)' }} />
+                ) : states[m.key] === 'done' || states[m.key] === 'created' ? (
+                  <Check className="size-3.5" style={{ color: 'var(--success)' }} />
+                ) : states[m.key] === 'failed' ? (
+                  <TriangleAlert className="size-3.5" style={{ color: 'var(--danger)' }} />
+                ) : (
+                  <span className="inline-block size-3.5" />
+                )}
+              </span>
+              <span className="min-w-0">
+                <span className="block font-semibold" style={{ color: 'var(--ink)' }}>{m.title}</span>
+                <span className="block tabular-nums" style={{ color: 'var(--subtle)' }}>
+                  {t('Betting closes {close}. Result {result}.', { close: formatUtcLocal(m.closeTime, lang, false), result: formatUtcLocal(m.resultTime, lang, false) })}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {!running && (
         <div>
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
             {t('Seed per side (USDC)')}
@@ -305,50 +425,55 @@ function DailyBatchBody({
               <button
                 key={s}
                 type="button"
-                disabled={running}
                 onClick={() => setSeed(s)}
                 aria-pressed={seed === s}
-                className="glass-inner min-h-10 min-w-14 rounded-full px-4 text-sm font-semibold disabled:opacity-40"
-                style={{
-                  color: 'var(--ink)',
-                  borderColor: seed === s ? 'var(--accent)' : undefined,
-                  background: seed === s ? 'var(--surface-strong)' : undefined,
-                }}
+                className="glass-inner min-h-10 min-w-14 rounded-full px-4 text-sm font-semibold"
+                style={{ color: 'var(--ink)', borderColor: seed === s ? 'var(--accent)' : undefined, background: seed === s ? 'var(--surface-strong)' : undefined }}
               >
                 {s === '0' ? t('No seed') : s}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>
-            {seedTotal > 0n ? `${t('Total seed')}: ${formatUsdc(seedTotal)} USDC. ` : ''}
-            {seedTotal > 0n ? `${t('The same amount goes on YES and NO, and it is shown on each market as creator liquidity.')} ` : ''}
-            {wallet.isPasskey
-              ? t('Just {n} confirmations with your passkey.', { n: confirmations })
-              : t('About {n} confirmations in your wallet.', { n: confirmations })}
-          </p>
         </div>
+      )}
 
-        {wallet.isConnected ? (
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => void run()}
-            className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40"
-          >
-            {running && <Loader2 className="size-4 animate-spin" />} {label}
-          </button>
-        ) : (
-          <ConnectKitButton.Custom>
-            {({ show }) => (
-              <button type="button" onClick={show} className="btn-primary min-h-12 w-full rounded-2xl text-sm font-semibold">
-                {t('Connect wallet')}
-              </button>
-            )}
-          </ConnectKitButton.Custom>
-        )}
-        <p className="text-xs" style={{ color: 'var(--subtle)' }}>
-          {t('Each market ends at the Result time, and betting closes 2 hours before it.')}
-        </p>
-      </div>
+      <dl className="glass-inner grid grid-cols-3 gap-3 rounded-2xl p-4 text-center tabular-nums">
+        <div>
+          <dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Markets')}</dt>
+          <dd className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>{total}</dd>
+        </div>
+        <div>
+          <dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Total seed')}</dt>
+          <dd className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>{formatUsdc(seedTotal)}</dd>
+        </div>
+        <div>
+          <dt className="text-xs" style={{ color: 'var(--subtle)' }}>{t('Wallet confirmations')}</dt>
+          <dd className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>{confirmations}</dd>
+        </div>
+      </dl>
+      <p className="text-xs" style={{ color: 'var(--subtle)' }}>
+        {seedTotal > 0n ? `${t('The same amount goes on YES and NO, and it is shown on each market as creator liquidity.')} ` : ''}
+        {t('USDC. The seed is spent from your wallet.')}
+      </p>
+
+      {wallet.isConnected ? (
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => void run()}
+          className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40"
+        >
+          {running && <Loader2 className="size-4 animate-spin" />} {label}
+        </button>
+      ) : (
+        <ConnectKitButton.Custom>
+          {({ show }) => (
+            <button type="button" onClick={show} className="btn-primary min-h-12 w-full rounded-2xl text-sm font-semibold">
+              {t('Connect wallet')}
+            </button>
+          )}
+        </ConnectKitButton.Custom>
+      )}
+    </div>
   )
 }

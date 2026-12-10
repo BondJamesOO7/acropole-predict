@@ -4,6 +4,7 @@
  * because those sources do not allow browser calls. No keys needed.
  */
 import { FRED_CPI_SERIES, FRED_FED_SERIES, isStockTicker } from './stocks.js'
+import type { SourcePrices } from './priceSources.js'
 
 export const COINS = [
   { symbol: 'BTC', id: 'bitcoin' },
@@ -58,6 +59,11 @@ export async function fetchPrices(): Promise<PriceRow[]> {
     if (usd !== null) rows.push({ symbol: coin.symbol, usd, change24h: entry ? num(entry.usd_24h_change) : null })
   }
   return rows
+}
+
+/** CoinGecko id of a ticker such as BTC, or null when it is not one of the coins of this app. */
+export function coinIdOf(symbol: string): string | null {
+  return coinId(symbol)
 }
 
 function coinId(symbol: string): string | null {
@@ -220,6 +226,10 @@ export type ParsedRule =
   | { kind: 'stock-level'; ticker: string; day: number; level: number; below: boolean }
   | { kind: 'cpi'; month: number; threshold: number; below: boolean }
   | { kind: 'fomc'; day: number; level: number; compare: LevelCompare }
+  /** A ladder market: the price at the result time (average of two sources) against a reference taken at the batch start. */
+  | { kind: 'price-window'; base: string; quote: string; resultTime: number; refTime: number; reference: number; refCoingecko: number | null; refLlama: number | null; hours: number }
+  /** "Will it close higher today than its open?": the official close against the official opening price of the same day. */
+  | { kind: 'stock-open'; ticker: string; day: number; reference: number }
 
 /** Year over year inflation in percent with one decimal, the way the BLS headline number is written. */
 export function cpiYoyFrom(index: number, indexYearAgo: number): number {
@@ -234,6 +244,34 @@ export function compareLevel(value: number, level: number, compare: LevelCompare
 }
 
 export function parseRule(description: string): ParsedRule | null {
+  const WIN_DATE = '[A-Z][a-z]{2} \\d{1,2}, \\d{4}'
+  const windowRule = new RegExp(
+    `([A-Z]{2,6})/([A-Z]{2,6}) price at \\d{2}:\\d{2} UTC on ${WIN_DATE} \\[t=(\\d+)\\] is higher than \\$?([\\d,]+(?:\\.\\d+)?)(?: [A-Z]{2,6})? ` +
+      `\\(reference at \\d{2}:\\d{2} UTC on ${WIN_DATE} \\[t=(\\d+)\\]: CoinGecko \\$?([\\d,]+(?:\\.\\d+)?)(?: [A-Z]{2,6})?, DefiLlama \\$?([\\d,]+(?:\\.\\d+)?)`,
+  ).exec(description)
+  if (windowRule) {
+    const num = (v: string) => Number(v.replace(/,/g, ''))
+    const resultTime = Number(windowRule[3])
+    const refTime = Number(windowRule[5])
+    return {
+      kind: 'price-window',
+      base: windowRule[1],
+      quote: windowRule[2],
+      resultTime,
+      refTime,
+      reference: num(windowRule[4]),
+      refCoingecko: num(windowRule[6]),
+      refLlama: num(windowRule[7]),
+      hours: Math.round((resultTime - refTime) / 3600),
+    }
+  }
+  const stockOpenRule = new RegExp(
+    `([A-Z]{2,6}) official Nasdaq closing price on (${WIN_DATE}) is higher than its official opening price of \\$([\\d,]+(?:\\.\\d+)?) on ${WIN_DATE}`,
+  ).exec(description)
+  if (stockOpenRule && isStockTicker(stockOpenRule[1])) {
+    const day = parseRuleDay(stockOpenRule[2])
+    if (day !== null) return { kind: 'stock-open', ticker: stockOpenRule[1], day, reference: Number(stockOpenRule[3].replace(/,/g, '')) }
+  }
   const price =
     /([A-Z]{2,6})\/([A-Z]{2,6}) price on CoinGecko at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4}) is higher than at 00:00 UTC on ([A-Z][a-z]{2} \d{1,2}, \d{4})/.exec(
       description,
@@ -316,6 +354,35 @@ async function fromSourceRoute(query: string): Promise<number | null> {
     if (value === null) sourceMemory.delete(query)
   })
   return job
+}
+
+/** Current price of each coin (by CoinGecko id) from both sources. */
+export async function fetchSpot(ids: string[]): Promise<Record<string, SourcePrices> | null> {
+  try {
+    const res = await fetch(`/api/source?type=spot&ids=${ids.join(',')}`)
+    if (!(res.headers.get('content-type') ?? '').includes('application/json')) return null
+    const body = obj(await res.json())
+    const prices = body ? obj(body.prices) : null
+    return prices ? (prices as unknown as Record<string, SourcePrices>) : null
+  } catch {
+    return null
+  }
+}
+
+/** Price at one moment from both sources (quote is a coin id for a ratio such as ETH/BTC, or null for USD). */
+export async function fetchWindowPrices(base: string, quote: string | null, t: number): Promise<SourcePrices | null> {
+  try {
+    const res = await fetch(`/api/source?type=window&base=${base}${quote ? `&quote=${quote}` : ''}&t=${t}`)
+    if (!(res.headers.get('content-type') ?? '').includes('application/json')) return null
+    return (await res.json()) as SourcePrices
+  } catch {
+    return null
+  }
+}
+
+/** Official Nasdaq opening price of a ticker on one trading day, or null while it is not available yet. */
+export function fetchStockOpen(ticker: string, dayStartUnix: number): Promise<number | null> {
+  return fromSourceRoute(`type=stock-open&ticker=${encodeURIComponent(ticker)}&day=${dayStartUnix}`)
 }
 
 /** Official Nasdaq closing price (Yahoo Finance) of a ticker on one trading day (00:00 UTC of that day). */

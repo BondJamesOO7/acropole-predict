@@ -1,13 +1,15 @@
 import type { EvidenceData } from './evidence'
 import { formatCompactUsd, formatUsdPrice, type ParsedRule } from './marketData'
+import { formatRatio6, formatUsd2 } from './priceSources'
 import type { tr } from './i18n'
 
 type Translate = typeof tr
 
 /** Name of the public source a rule is read from. Proper names, so not translated. */
 export function sourceName(rule: ParsedRule): string {
+  if (rule.kind === 'price-window') return 'CoinGecko + DefiLlama'
   if (rule.kind === 'price' || rule.kind === 'price-level') return 'CoinGecko'
-  if (rule.kind === 'stock' || rule.kind === 'stock-level') return 'Yahoo Finance'
+  if (rule.kind === 'stock' || rule.kind === 'stock-level' || rule.kind === 'stock-open') return 'Yahoo Finance'
   if (rule.kind === 'cpi' || rule.kind === 'fomc') return 'FRED'
   return 'DefiLlama'
 }
@@ -19,8 +21,26 @@ export function priceText(value: number, quote: string): string {
 const compareWord = (t: Translate, below: boolean) => (below ? t('below') : t('above'))
 
 /** The numbers behind a result, one per line, in the reader's language. `day` formats a unix time as a date. */
-export function evidenceLines(d: EvidenceData, t: Translate, day: (unix: number) => string): string[] {
+export function evidenceLines(d: EvidenceData, t: Translate, day: (unix: number) => string, time: (unix: number) => string = day): string[] {
   switch (d.kind) {
+    case 'price-window': {
+      const money = (v: number) => (d.quote === 'USD' ? formatUsd2(v) : formatRatio6(v, d.quote))
+      const lines = [t('Reference price ({time}): {value}', { time: time(d.refTime), value: money(d.reference) })]
+      if (d.prices.coingecko !== null) lines.push(t('CoinGecko ({time}): {value}', { time: time(d.prices.coingeckoAt ?? d.resultTime), value: money(d.prices.coingecko) }))
+      if (d.prices.llama !== null) lines.push(t('DefiLlama ({time}): {value}', { time: time(d.prices.llamaAt ?? d.resultTime), value: money(d.prices.llama) }))
+      if (d.average !== null) lines.push(t('Average of both sources: {value}', { value: money(d.average) }))
+      if (d.spread !== null) lines.push(t('Difference between the two sources: {value}%', { value: (d.spread * 100).toFixed(2) }))
+      if (d.disagree) lines.push(t('The sources differ by more than 0.5%. No result is set and everyone is refunded after 3 days.'))
+      return lines
+    }
+    case 'stock-open': {
+      const change = ((d.close - d.open) / d.open) * 100
+      return [
+        t('Opening price ({date}): {value}', { date: day(d.day), value: formatUsd2(d.open) }),
+        t('Closing price ({date}): {value}', { date: day(d.day), value: formatUsd2(d.close) }),
+        t('Change: {value}%', { value: change.toFixed(2) }),
+      ]
+    }
     case 'price': {
       const change = ((d.end - d.start) / d.start) * 100
       return [
@@ -70,6 +90,10 @@ export function evidenceLines(d: EvidenceData, t: Translate, day: (unix: number)
 /** One short value and the unix time it refers to, for the closing note under a market card. */
 export function closingValue(d: EvidenceData, t: Translate): { value: string; when: number } {
   switch (d.kind) {
+    case 'price-window':
+      return { value: `${d.base}/${d.quote} ${d.average === null ? '-' : d.quote === 'USD' ? formatUsd2(d.average) : formatRatio6(d.average, d.quote)}`, when: d.resultTime }
+    case 'stock-open':
+      return { value: `${d.ticker} ${formatUsd2(d.close)}`, when: d.day }
     case 'price':
       return { value: `${d.base}/${d.quote} ${priceText(d.end, d.quote)}`, when: d.endDay }
     case 'price-level':
@@ -85,4 +109,11 @@ export function closingValue(d: EvidenceData, t: Translate): { value: string; wh
     default:
       return { value: `${d.kind === 'arc-tvl' ? t('Arc TVL') : t('Arc stablecoins')} ${formatCompactUsd(d.value)}`, when: d.day }
   }
+}
+
+/** What happens when the compared values are exactly equal. The contract only stores YES or NO, so this is the market rule. */
+export function tieNote(rule: ParsedRule | null, t: Translate): string {
+  if (!rule) return t('Tie: the person who sets the result decides, following the market rule.')
+  if (rule.kind === 'fomc' && rule.compare === 'at') return t('Tie: YES only if the rate is exactly equal. Otherwise NO wins.')
+  return t('Tie: if the values are exactly equal, NO wins.')
 }

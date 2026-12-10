@@ -29,6 +29,9 @@ export function fingerprintOf(title: string, description: string, resultTime: nu
   if (resultTime === null) return null
   const rule = parseRule(description)
   const day = Math.floor(resultTime / DAY_SECONDS) * DAY_SECONDS
+  // A ladder market is told apart by its exact result time and its pair (underscores keep the asset lookup from merging ETH/BTC with ETH).
+  if (rule?.kind === 'price-window') return { asset: `w_${rule.base}_${rule.quote}`, level: null, day: rule.resultTime }
+  if (rule?.kind === 'stock-open') return { asset: `s_${rule.ticker}`, level: null, day: Math.floor(rule.day / DAY_SECONDS) * DAY_SECONDS }
   if (rule?.kind === 'price-level') return { asset: rule.base, level: rule.level, day }
   // A title with a price in it ("close above $60,500") is what bettors read, so it wins over a comparison rule.
   if (rule?.kind === 'price') return { asset: rule.base, level: levelFromTitle(title), day }

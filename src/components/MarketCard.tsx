@@ -1,16 +1,17 @@
 import { useRef, useState, type MouseEvent } from 'react'
-import { evidenceText } from '@/lib/marketData'
+import { evidenceText, parseRule } from '@/lib/marketData'
 import { toast } from 'sonner'
 import { Check, Clock, Eye, EyeOff, Info, Loader2, Lock, Share2, Timer, Users } from 'lucide-react'
 import { buildShareLink } from '@/lib/share'
 import { MARKET_NOTES } from '@/lib/marketNotes'
-import { localizeDescription, localizeTitle } from '@/lib/questionText'
+import { displayDescription, displayTitle } from '@/lib/questionText'
+import { formatUtcLocal } from '@/lib/timeFormat'
 import { LiveGauge } from './LiveGauge'
 import { SimulateBet } from './SimulateBet'
 import { useWallet } from '@/lib/wallet'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
-import { T, localeTag, useI18n } from '@/lib/i18n'
+import { T, useI18n } from '@/lib/i18n'
 import {
   CATEGORY_LABELS,
   RESOLUTION_WINDOW_SECONDS,
@@ -33,6 +34,7 @@ import { SourceNote } from './SourceNote'
 import { ResolveHelper } from './ResolveHelper'
 import { ClosingNote, EvidencePanel } from './EvidencePanel'
 import { OutcomeChip, outcomeOf } from './OutcomeChip'
+import { tieNote } from '@/lib/evidenceLines'
 import { ResultBanner } from './ResultBanner'
 import { CreatorLiquidity } from './CreatorLiquidity'
 import type { CreatorStake } from '@/hooks/useBetEvents'
@@ -46,7 +48,9 @@ interface MarketCardProps {
   /** What the market creator has put on each side (their opening liquidity). */
   creatorStake?: CreatorStake
   highlight?: boolean
-  admin?: { hidden: boolean; busy: boolean; onToggle: () => void }
+  admin?: { hidden: boolean; hasBets: boolean; busy: boolean; onToggle: () => void }
+  /** The admin flagged this market: the result is being checked. It stays visible because it has bets. */
+  review?: boolean
   onBet: (m: MarketView, isYes: boolean) => void
   onChanged: () => void
 }
@@ -59,9 +63,8 @@ const PHASE_STYLE: Record<MarketPhase, { label: string; color: string }> = {
   refund: { label: T('Refund available'), color: 'var(--accent)' },
 }
 
-export function MarketCard({ data, now, roles, bettors, creatorStake, highlight, admin, onBet, onChanged }: MarketCardProps) {
+export function MarketCard({ data, now, roles, bettors, creatorStake, highlight, admin, review, onBet, onChanged }: MarketCardProps) {
   const { t, lang } = useI18n()
-  const dateFormat = new Intl.DateTimeFormat(localeTag(lang), { dateStyle: 'medium', timeStyle: 'short' })
   const { address } = useWallet()
   const cardRef = useRef<HTMLElement>(null)
   const [spotPos, setSpotPos] = useState({ x: 0, y: 0 })
@@ -120,6 +123,8 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
   const hasPosition = data.yesStake > 0n || data.noStake > 0n
   const evidenceReady = now >= (resultTime ?? data.closeTime) && status !== 'open'
   const ruleText = evidenceText(meta.title, meta.description, data.resultTime ?? meta.resultTime, data.closeTime)
+  const parsedRule = parseRule(ruleText)
+  const tieText = tieNote(parsedRule, t)
   const evidence = useEvidence(ruleText, evidenceReady && status !== 'resolved' && status !== 'refund')
 
   const yesOutcome =
@@ -219,6 +224,11 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
                 {t('Hidden')}
               </span>
             )}
+            {review && (
+              <span className="rounded-full px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ background: 'var(--danger-bg)', border: '1px solid var(--danger-border)', color: 'var(--danger)' }}>
+                {t('Result under review')}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <span className="flex items-center gap-1.5 text-xs font-bold tabular-nums" style={{ color: 'var(--ink-2)' }}>
@@ -233,7 +243,7 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
                 style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}
               >
                 {admin.hidden ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-                {admin.hidden ? t('Unhide') : t('Hide')}
+                {admin.hidden ? (admin.hasBets ? t('Remove flag') : t('Unhide')) : admin.hasBets ? t('Flag for review') : t('Hide')}
               </button>
             )}
             <button
@@ -246,11 +256,11 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
           </div>
         </div>
         <h3 className="display mt-4 text-balance text-2xl font-bold leading-[1.3] tracking-tight" style={{ color: 'var(--ink)' }} title={meta.title}>
-          {localizeTitle(meta.title, lang)}
+          {displayTitle(meta.title, resultTime, lang)}
         </h3>
         {meta.description && (
           <p className="mt-1.5 line-clamp-2 text-pretty text-sm leading-relaxed" style={{ color: 'var(--muted)' }} title={meta.description}>
-            {localizeDescription(meta.description, lang)}
+            {displayDescription(meta.description, resultTime, lang)}
           </p>
         )}
         {MARKET_NOTES[data.uid] && (
@@ -263,6 +273,10 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
         {meta.defiLlamaSource && <SourceNote kind="defillama" />}
         {meta.nasdaqSource && <SourceNote kind="nasdaq" />}
         {meta.fredSource && <SourceNote kind="fred" />}
+        {meta.ladderSource && <SourceNote kind="ladder" />}
+        <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
+          {tieText}
+        </p>
         <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
           {t('Market #{id} by', { id: data.id + 1 })} <span className="mono">{shortAddress(data.creator)}</span>
           {data.version === 1 && <span className="mono"> · v1</span>}
@@ -278,7 +292,7 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
             {timeLabel}
           </span>
           <span className="hidden text-xs tabular-nums sm:block" style={{ color: 'var(--subtle)' }}>
-            {dateFormat.format(new Date(data.closeTime * 1000))}
+            {formatUtcLocal(data.closeTime, lang)}
           </span>
         </div>
 
@@ -291,13 +305,12 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
                 : t('Result time reached')}
             </span>
             <span style={{ color: 'var(--subtle)' }}>
-              {resultTime % 86400 === 0 ? '00:00 UTC · ' : ''}
-              {dateFormat.format(new Date(resultTime * 1000))}
+                            {formatUtcLocal(resultTime, lang)}
             </span>
           </div>
         ) : resultTime !== null ? (
           <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>
-            {t('Result time: {date}', { date: dateFormat.format(new Date(resultTime * 1000)) })}
+            {t('Result time: {date}', { date: formatUtcLocal(resultTime, lang) })}
           </p>
         ) : null}
 

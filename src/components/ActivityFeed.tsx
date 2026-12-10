@@ -3,8 +3,8 @@ import { buildTxExplorerUrl } from '@/onchain-facts'
 import { formatUsdc } from '@/onchain-money'
 import { useBetEvents } from '@/hooks/useBetEvents'
 import { useI18n } from '@/lib/i18n'
-import { localizeTitle } from '@/lib/questionText'
-import { ARC_CHAIN_ID, formatAgo, parseQuestion, shortAddress, type MarketView } from '@/lib/market'
+import { displayTitle } from '@/lib/questionText'
+import { ARC_CHAIN_ID, formatAgo, parseQuestion, resultTimeOf, shortAddress, type MarketView } from '@/lib/market'
 
 interface ActivityFeedProps {
   markets: MarketView[]
@@ -18,6 +18,7 @@ export function ActivityFeed({ markets, now }: ActivityFeedProps) {
   const { data, isLoading, isError, refetch } = useBetEvents()
   const events = data?.events.slice(0, FEED_SIZE) ?? []
   const questions = new Map(markets.map((m) => [m.uid, m.question]))
+  const resultTimes = new Map(markets.map((m) => [m.uid, resultTimeOf(m)]))
 
   return (
     <section className="glass mt-6 rounded-3xl p-5" aria-label={t('Live activity')}>
@@ -69,7 +70,7 @@ export function ActivityFeed({ markets, now }: ActivityFeedProps) {
                 </span>
               </p>
               <p className="truncate text-xs" style={{ color: 'var(--subtle)' }}>
-                {questions.get(e.uid) ? localizeTitle(parseQuestion(questions.get(e.uid) ?? '').title, lang) : t('Market #{id}', { id: e.marketId + 1 })}
+                {questions.get(e.uid) ? displayTitle(parseQuestion(questions.get(e.uid) ?? '').title, resultTimes.get(e.uid) ?? null, lang) : t('Market #{id}', { id: e.marketId + 1 })}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-2 text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>

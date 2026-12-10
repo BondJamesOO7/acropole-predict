@@ -1,46 +1,58 @@
 /**
- * Hidden markets, kept on the server so they are hidden for everybody. Only the admin can change the list, and the
- * server checks that with a wallet signature: the signed message must come from the owner of the market contract.
- * Hiding is only about what the app shows. Money in a hidden market is untouched and can still be claimed.
+ * Markets the admin hid or flagged, kept on the server so it holds for everybody. Only an admin can change the list, and
+ * the server checks that with a wallet signature over a message that names the action, the market and the reason.
+ * Every entry keeps the reason, the date and the admin address.
+ *
+ * A market that has bets is never fully hidden: it is flagged "Result under review" and stays visible. A market without
+ * bets is hidden from the main feed and listed under "Hidden by admin" on the Transparency page.
+ * Hiding is only about what the app shows. Money in a market is untouched and can still be claimed.
  */
 import { createPublicClient, http, isAddress, parseAbi, verifyMessage, type Address, type Hex } from 'viem'
 import { requireChain } from '../src/onchain-facts.js'
-import { hideMessage } from '../src/lib/hideMessage.js'
+import { hideMessage, isHideReason, type HideReason } from '../src/lib/hideMessage.js'
+import { kvCommand, kvOf, type KvEnv } from './kv.js'
 
-export interface HiddenEnv {
-  UPSTASH_REDIS_REST_URL?: string
-  UPSTASH_REDIS_REST_TOKEN?: string
-  KV_REST_API_URL?: string
-  KV_REST_API_TOKEN?: string
+export interface HiddenEnv extends KvEnv {
   /** Comma separated extra admin addresses (optional). The owner of the current contract is always an admin. */
   ADMIN_ADDRESSES?: string
   VITE_MARKET_V2_ADDRESS?: string
   VITE_MARKET_ADDRESS?: string
 }
 
+export interface HiddenEntry {
+  kind: 'hidden' | 'review'
+  reason: HideReason
+  /** Unix time of the decision. 0 for entries made before reasons existed. */
+  at: number
+  admin: string
+}
+
+export interface HiddenBody {
+  configured: boolean
+  /** Markets hidden from the main feed (they had no bets when they were hidden). */
+  hidden: string[]
+  /** Markets flagged "Result under review" (they have bets, so they stay visible). */
+  review: string[]
+  entries: Record<string, HiddenEntry>
+  admins: string[]
+  error?: string
+}
+
 export interface HiddenResult {
   status: number
-  body: { configured: boolean; hidden: string[]; admins: string[]; error?: string }
+  body: HiddenBody
 }
 
-const KEY = 'acropole:hidden-markets'
+/** Hash uid -> JSON entry. The first version of the list was a plain set, still read as "hidden, other". */
+const KEY = 'acropole:hidden-v2'
+const LEGACY_KEY = 'acropole:hidden-markets'
 const MAX_AGE_SECONDS = 5 * 60
 
-/** Upstash / Vercel KV speak the same REST protocol. */
-function store(env: HiddenEnv): { url: string; token: string } | null {
-  const url = env.UPSTASH_REDIS_REST_URL ?? env.KV_REST_API_URL
-  const token = env.UPSTASH_REDIS_REST_TOKEN ?? env.KV_REST_API_TOKEN
-  return url && token ? { url, token } : null
-}
+const V1_ABI = parseAbi(['function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins))'])
+const V2_ABI = parseAbi(['function getMarket(uint256 id) view returns ((string question, address creator, uint64 closeTime, uint256 totalYes, uint256 totalNo, bool resolved, bool yesWins, uint64 resultTime, bool proposed, uint256 proposedAt, uint256 finalizesAt))'])
 
-async function command(db: { url: string; token: string }, args: string[]): Promise<unknown> {
-  const res = await fetch(db.url, {
-    method: 'POST',
-    headers: { authorization: `Bearer ${db.token}`, 'content-type': 'application/json' },
-    body: JSON.stringify(args),
-  })
-  if (!res.ok) throw new Error(`Store answered ${res.status}`)
-  return ((await res.json()) as { result?: unknown }).result
+function chainClient() {
+  return createPublicClient({ transport: http(requireChain(5042002).rpcUrls[0]) })
 }
 
 async function owners(env: HiddenEnv): Promise<string[]> {
@@ -48,8 +60,7 @@ async function owners(env: HiddenEnv): Promise<string[]> {
   const contract = env.VITE_MARKET_V2_ADDRESS ?? env.VITE_MARKET_ADDRESS
   if (contract && isAddress(contract)) {
     try {
-      const client = createPublicClient({ transport: http(requireChain(5042002).rpcUrls[0]) })
-      const owner = await client.readContract({ address: contract as Address, abi: parseAbi(['function owner() view returns (address)']), functionName: 'owner' })
+      const owner = await chainClient().readContract({ address: contract as Address, abi: parseAbi(['function owner() view returns (address)']), functionName: 'owner' })
       list.push(owner.toLowerCase())
     } catch {
       // The contract could not be read. Only the extra admins stay valid.
@@ -58,40 +69,88 @@ async function owners(env: HiddenEnv): Promise<string[]> {
   return [...new Set(list)]
 }
 
-export async function listHidden(env: HiddenEnv): Promise<HiddenResult> {
-  const db = store(env)
-  const admins = await owners(env)
-  if (!db) return { status: 200, body: { configured: false, hidden: [], admins } }
+/** Whether anybody has bet in the market. Unknown (null) when the chain cannot be read. */
+async function hasBets(env: HiddenEnv, uid: string): Promise<boolean | null> {
+  const [version, rawId] = uid.split('-')
+  const address = version === '1' ? env.VITE_MARKET_ADDRESS : env.VITE_MARKET_V2_ADDRESS
+  if (!address || !isAddress(address)) return null
   try {
-    const members = (await command(db, ['SMEMBERS', KEY])) as string[]
-    return { status: 200, body: { configured: true, hidden: Array.isArray(members) ? members : [], admins } }
+    const market = await chainClient().readContract({
+      address: address as Address,
+      abi: version === '1' ? V1_ABI : V2_ABI,
+      functionName: 'getMarket',
+      args: [BigInt(rawId)],
+    })
+    return market.totalYes + market.totalNo > 0n
   } catch {
-    return { status: 502, body: { configured: true, hidden: [], admins, error: 'The list could not be read.' } }
+    return null
+  }
+}
+
+function build(configured: boolean, entries: Record<string, HiddenEntry>, admins: string[], error?: string): HiddenBody {
+  const ids = Object.keys(entries)
+  return {
+    configured,
+    hidden: ids.filter((id) => entries[id].kind === 'hidden'),
+    review: ids.filter((id) => entries[id].kind === 'review'),
+    entries,
+    admins,
+    ...(error ? { error } : {}),
+  }
+}
+
+async function readEntries(env: HiddenEnv): Promise<Record<string, HiddenEntry> | null> {
+  const db = kvOf(env)
+  if (!db) return null
+  const entries: Record<string, HiddenEntry> = {}
+  const legacy = (await kvCommand(db, ['SMEMBERS', LEGACY_KEY])) as string[] | null
+  for (const uid of Array.isArray(legacy) ? legacy : []) entries[uid] = { kind: 'hidden', reason: 'other', at: 0, admin: '' }
+  const flat = (await kvCommand(db, ['HGETALL', KEY])) as string[] | null
+  for (let i = 0; Array.isArray(flat) && i + 1 < flat.length; i += 2) {
+    try {
+      entries[flat[i]] = JSON.parse(flat[i + 1]) as HiddenEntry
+    } catch {
+      // A damaged entry is ignored.
+    }
+  }
+  return entries
+}
+
+export async function listHidden(env: HiddenEnv): Promise<HiddenResult> {
+  const admins = await owners(env)
+  if (!kvOf(env)) return { status: 200, body: build(false, {}, admins) }
+  try {
+    return { status: 200, body: build(true, (await readEntries(env)) ?? {}, admins) }
+  } catch {
+    return { status: 502, body: build(true, {}, admins, 'The list could not be read.') }
   }
 }
 
 export interface HideRequest {
   action?: string
   uid?: string
+  reason?: string
   address?: string
   message?: string
   signature?: string
 }
 
 export async function changeHidden(request: HideRequest, env: HiddenEnv): Promise<HiddenResult> {
-  const db = store(env)
+  const db = kvOf(env)
   const admins = await owners(env)
-  const fail = (status: number, error: string): HiddenResult => ({ status, body: { configured: !!db, hidden: [], admins, error } })
+  const fail = (status: number, error: string): HiddenResult => ({ status, body: build(!!db, {}, admins, error) })
   if (!db) return fail(200, 'Hiding is not set up on this server.')
 
-  const { action, uid, address, message, signature } = request
+  const { action, uid, address, message, signature, reason } = request
   if ((action !== 'hide' && action !== 'unhide') || !uid || !/^[12]-\d{1,6}$/.test(uid)) return fail(400, 'Bad request.')
   if (!address || !isAddress(address) || !message || !signature) return fail(400, 'Bad request.')
+  if (action === 'hide' && !isHideReason(reason)) return fail(400, 'A reason is required.')
 
-  // The message must be exactly the one for this action and market, and recent.
+  // The message must be exactly the one for this action, market and reason, and recent.
   const issued = Number(/Issued: (\d+)$/.exec(message)?.[1])
   const now = Math.floor(Date.now() / 1000)
-  if (!Number.isFinite(issued) || Math.abs(now - issued) > MAX_AGE_SECONDS || message !== hideMessage(action, uid, issued)) {
+  const expected = hideMessage(action, uid, issued, action === 'hide' && isHideReason(reason) ? reason : undefined)
+  if (!Number.isFinite(issued) || Math.abs(now - issued) > MAX_AGE_SECONDS || message !== expected) {
     return fail(400, 'The signed message is not valid or has expired.')
   }
   if (!admins.includes(address.toLowerCase())) return fail(403, 'This wallet is not an admin.')
@@ -104,7 +163,15 @@ export async function changeHidden(request: HideRequest, env: HiddenEnv): Promis
   if (!valid) return fail(403, 'The signature does not match this wallet.')
 
   try {
-    await command(db, [action === 'hide' ? 'SADD' : 'SREM', KEY, uid])
+    if (action === 'hide' && isHideReason(reason)) {
+      // A market with bets cannot be hidden. If the chain cannot be read, the safe choice is to flag instead of hide.
+      const bets = await hasBets(env, uid)
+      const entry: HiddenEntry = { kind: bets === false ? 'hidden' : 'review', reason, at: now, admin: address.toLowerCase() }
+      await kvCommand(db, ['HSET', KEY, uid, JSON.stringify(entry)])
+    } else {
+      await kvCommand(db, ['HDEL', KEY, uid])
+      await kvCommand(db, ['SREM', LEGACY_KEY, uid])
+    }
   } catch {
     return fail(502, 'The list could not be saved.')
   }
