@@ -13,7 +13,7 @@ import { formatUtcLocal } from '@/lib/timeFormat'
 import { useRecords, type ResolutionRecord } from '@/hooks/useRecords'
 import type { HiddenEntry } from '@/hooks/useHidden'
 import { ClosingNote } from './EvidencePanel'
-import { REASON_LABELS } from './HideReasonSheet'
+import { REASON_LABELS } from '@/lib/hideReasons'
 
 const PAGE = 10
 

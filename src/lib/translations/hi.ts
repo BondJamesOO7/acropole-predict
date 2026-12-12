@@ -683,4 +683,10 @@ export const hi: Record<string, string> = {
   "Possible next steps": "संभावित अगले कदम",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "मेननेट पर विचार हो रहा है, यह कोई वादा नहीं है। यह एक स्वतंत्र ऑडिट, कानूनी समीक्षा, फंडिंग और समुदाय की रुचि पर निर्भर है। यह प्रोजेक्ट सिर्फ़ टेस्टनेट पर चलता है।",
   "Planned, not guaranteed": "योजना में, गारंटी नहीं",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "बीच में रुक गया। जो मार्केट बन चुके हैं वे रहते हैं, और आप उन्हीं समयों के साथ आगे बढ़ सकते हैं।",
+  "Continue the remaining {n} markets": "बचे {n} मार्केट के साथ जारी रखें",
+  "Create only one horizon": "सिर्फ़ एक अवधि बनाएँ",
+  "{h}h markets": "{h} घंटे के मार्केट",
+  "{n} markets, {c} confirmations": "{n} मार्केट, {c} पुष्टियाँ",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "सिर्फ़ उस अवधि के क्रिप्टो मार्केट बनते हैं, पूरे बैच जैसे ही नियमों के साथ, और कोई स्टॉक नहीं।",
 }

@@ -5,7 +5,7 @@ import { displayTitle } from '@/lib/questionText'
 import { formatUtcLocal } from '@/lib/timeFormat'
 import type { HiddenEntry } from '@/hooks/useHidden'
 import type { ResolverStatus } from '@/hooks/useResolverStatus'
-import { REASON_LABELS } from './HideReasonSheet'
+import { REASON_LABELS } from '@/lib/hideReasons'
 
 /** Low balance alert for the wallet that records results. Shown at the top of the app and on the admin screen. */
 export function ResolverLowBalance({ status }: { status: ResolverStatus | null | undefined }) {

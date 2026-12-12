@@ -683,4 +683,10 @@ export const tr: Record<string, string> = {
   "Possible next steps": "Olası sonraki adımlar",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "Mainnet düşünülüyor, bir taahhüt değil. Bağımsız bir denetime, hukuki incelemeye, finansmana ve topluluk ilgisine bağlı. Bu proje yalnızca testnet'te çalışır.",
   "Planned, not guaranteed": "Planlandı, garanti yok",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "Yarıda kaldı. Oluşturulan pazarlar durur ve aynı saatlerle devam edebilirsiniz.",
+  "Continue the remaining {n} markets": "Kalan {n} pazarla devam et",
+  "Create only one horizon": "Yalnızca tek bir süre oluştur",
+  "{h}h markets": "{h}s pazarlar",
+  "{n} markets, {c} confirmations": "{n} pazar, {c} onay",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Yalnızca o süredeki kripto pazarlar, tam partiyle aynı kurallarla ve hisse olmadan oluşturulur.",
 }

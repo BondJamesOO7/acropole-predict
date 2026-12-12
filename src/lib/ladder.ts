@@ -120,7 +120,7 @@ export function stockOpenMarket(ticker: string, start: number, session: StockSes
     hours: null,
     category: 'RWA',
     title: `Will ${ticker} close higher today than its open of ${openText}?`,
-    rule: `${ticker} official Nasdaq closing price on ${day} is higher than its official opening price of ${openText} on ${day}.`,
+    rule: `${ticker} official Nasdaq closing price on ${day} is higher than its opening price of ${openText} on ${day} (Yahoo Finance, read when the market was created).`,
     policy: STOCK_OPEN_SOURCE_POLICY,
     closeTime,
     resultTime: session.close,

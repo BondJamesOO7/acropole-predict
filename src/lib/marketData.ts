@@ -266,7 +266,7 @@ export function parseRule(description: string): ParsedRule | null {
     }
   }
   const stockOpenRule = new RegExp(
-    `([A-Z]{2,6}) official Nasdaq closing price on (${WIN_DATE}) is higher than its official opening price of \\$([\\d,]+(?:\\.\\d+)?) on ${WIN_DATE}`,
+    `([A-Z]{2,6}) official Nasdaq closing price on (${WIN_DATE}) is higher than its (?:official )?opening price of \\$([\\d,]+(?:\\.\\d+)?) on ${WIN_DATE}`,
   ).exec(description)
   if (stockOpenRule && isStockTicker(stockOpenRule[1])) {
     const day = parseRuleDay(stockOpenRule[2])

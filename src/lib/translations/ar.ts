@@ -683,4 +683,10 @@ export const ar: Record<string, string> = {
   "Possible next steps": "خطوات تالية محتملة",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "يجري التفكير في الشبكة الرئيسية (mainnet) وهي ليست التزامًا. تعتمد على تدقيق مستقل ومراجعة قانونية وتمويل واهتمام المجتمع. يعمل هذا المشروع على الشبكة التجريبية فقط.",
   "Planned, not guaranteed": "مخطط له، دون ضمان",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "توقفت العملية في المنتصف. تبقى الأسواق التي أُنشئت ويمكنك المتابعة بنفس الأوقات.",
+  "Continue the remaining {n} markets": "تابع الأسواق المتبقية ({n})",
+  "Create only one horizon": "أنشئ مدة واحدة فقط",
+  "{h}h markets": "أسواق {h} ساعات",
+  "{n} markets, {c} confirmations": "{n} أسواق، {c} تأكيدات",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "تُنشأ فقط أسواق الكريبتو لتلك المدة، بنفس قواعد الدفعة الكاملة ودون أسهم.",
 }

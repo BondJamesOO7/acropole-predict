@@ -683,4 +683,10 @@ export const bn: Record<string, string> = {
   "Possible next steps": "সম্ভাব্য পরবর্তী ধাপ",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "মেইননেট বিবেচনায় আছে, এটি কোনো প্রতিশ্রুতি নয়। এটি স্বাধীন অডিট, আইনি পর্যালোচনা, তহবিল ও কমিউনিটির আগ্রহের উপর নির্ভর করে। এই প্রকল্প শুধু টেস্টনেটে চলে।",
   "Planned, not guaranteed": "পরিকল্পিত, নিশ্চয়তা নেই",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "মাঝপথে থেমে গেছে। যে মার্কেট তৈরি হয়েছে সেগুলো থাকে, আর আপনি একই সময় ধরে চালিয়ে যেতে পারেন।",
+  "Continue the remaining {n} markets": "বাকি {n}টি মার্কেট নিয়ে চালিয়ে যান",
+  "Create only one horizon": "শুধু একটি মেয়াদ তৈরি করুন",
+  "{h}h markets": "{h} ঘণ্টার মার্কেট",
+  "{n} markets, {c} confirmations": "{n}টি মার্কেট, {c}টি নিশ্চিতকরণ",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "শুধু সেই মেয়াদের ক্রিপ্টো মার্কেট তৈরি হয়, পুরো ব্যাচের মতো একই নিয়মে, কোনো স্টক ছাড়া।",
 }

@@ -1,14 +1,9 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import { T, useI18n } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
+import { REASON_LABELS } from '@/lib/hideReasons'
 import { HIDE_REASONS, type HideReason } from '@/lib/hideMessage'
 import { Sheet } from './Sheet'
-
-export const REASON_LABELS: Record<HideReason, string> = {
-  duplicate: T('Duplicate'),
-  'wrong-result': T('Wrong result'),
-  other: T('Other'),
-}
 
 /** The admin picks why a market is hidden or flagged, then signs. A market with bets can only be flagged. */
 export function HideReasonSheet({

@@ -683,4 +683,10 @@ export const fr: Record<string, string> = {
   "Possible next steps": "Prochaines étapes possibles",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "Le mainnet est envisagé, ce n'est pas un engagement. Cela dépend d'un audit indépendant, d'une revue juridique, d'un financement et de l'intérêt de la communauté. Ce projet fonctionne uniquement sur testnet.",
   "Planned, not guaranteed": "Prévu, sans garantie",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "Interrompu en cours de route. Les marchés déjà créés restent et vous pouvez continuer avec les mêmes heures.",
+  "Continue the remaining {n} markets": "Continuer avec les {n} marchés restants",
+  "Create only one horizon": "Créer une seule durée",
+  "{h}h markets": "Marchés de {h}h",
+  "{n} markets, {c} confirmations": "{n} marchés, {c} confirmations",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Seuls les marchés crypto de cette durée sont créés, avec les mêmes règles que le lot complet, et sans actions.",
 }

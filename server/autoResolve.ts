@@ -227,7 +227,7 @@ interface Note {
   record?: Omit<ResolutionRecord, 'uid' | 'status' | 'at' | 'yesWins' | 'reason' | 'tx'>
 }
 
-async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv, note: Note = {}): Promise<Outcome> {
+export async function outcomeOf(rule: ParsedRule, env: AutoResolveEnv, note: Note = {}): Promise<Outcome> {
   if (rule.kind === 'price-window') {
     const baseId = COINS.find((c) => c.symbol === rule.base)?.id
     const quoteId = rule.quote === 'USD' ? null : COINS.find((c) => c.symbol === rule.quote)?.id

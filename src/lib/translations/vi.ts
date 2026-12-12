@@ -683,4 +683,10 @@ export const vi: Record<string, string> = {
   "Possible next steps": "Các bước tiếp theo có thể có",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "Mainnet đang được cân nhắc, không phải cam kết. Nó phụ thuộc vào kiểm toán độc lập, rà soát pháp lý, nguồn vốn và sự quan tâm của cộng đồng. Dự án này chỉ chạy trên testnet.",
   "Planned, not guaranteed": "Dự kiến, không đảm bảo",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "Đã dừng giữa chừng. Các thị trường đã tạo vẫn còn và bạn có thể tiếp tục với cùng mốc giờ.",
+  "Continue the remaining {n} markets": "Tiếp tục với {n} thị trường còn lại",
+  "Create only one horizon": "Chỉ tạo một khung giờ",
+  "{h}h markets": "Thị trường {h} giờ",
+  "{n} markets, {c} confirmations": "{n} thị trường, {c} lần xác nhận",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Chỉ tạo các thị trường crypto của khung giờ đó, với cùng quy tắc như cả lô và không có cổ phiếu.",
 }

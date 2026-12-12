@@ -681,4 +681,10 @@ export const el: Record<string, string> = {
   "Possible next steps": "Πιθανά επόμενα βήματα",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "Το mainnet εξετάζεται, δεν είναι δέσμευση. Εξαρτάται από ανεξάρτητο έλεγχο ασφαλείας, νομική εξέταση, χρηματοδότηση και ενδιαφέρον της κοινότητας. Αυτό το έργο τρέχει μόνο στο testnet.",
   "Planned, not guaranteed": "Προγραμματισμένο, χωρίς εγγύηση",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "Διακόπηκε στη μέση. Οι αγορές που δημιουργήθηκαν μένουν και μπορείτε να συνεχίσετε με τις ίδιες ώρες.",
+  "Continue the remaining {n} markets": "Συνέχεια με τις {n} υπόλοιπες αγορές",
+  "Create only one horizon": "Δημιουργία μόνο μιας διάρκειας",
+  "{h}h markets": "Αγορές {h}ω",
+  "{n} markets, {c} confirmations": "{n} αγορές, {c} επιβεβαιώσεις",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Δημιουργούνται μόνο οι αγορές κρυπτονομισμάτων αυτής της διάρκειας, με τους ίδιους κανόνες της πλήρους παρτίδας και χωρίς μετοχές.",
 }

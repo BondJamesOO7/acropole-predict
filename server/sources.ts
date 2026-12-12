@@ -164,15 +164,17 @@ export async function spotPrices(ids: string[]): Promise<Record<string, SourcePr
   const out: Record<string, SourcePrices> = {}
   for (const id of ids) out[id] = { coingecko: null, llama: null, coingeckoAt: null, llamaAt: null }
   const list = ids.join(',')
-  const [gecko, llama] = await Promise.all([
-    getJson<Record<string, { usd?: number; last_updated_at?: number }>>(
-      `https://api.coingecko.com/api/v3/simple/price?ids=${list}&vs_currencies=usd&include_last_updated_at=true`,
-      geckoHeaders(),
-    ),
-    getJson<{ coins?: Record<string, { price?: number; timestamp?: number }> }>(
-      `https://coins.llama.fi/prices/current/${ids.map((i) => `coingecko:${i}`).join(',')}?searchWidth=15m`,
-    ),
-  ])
+  const geckoUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${list}&vs_currencies=usd&precision=full&include_last_updated_at=true`
+  const llamaCall = getJson<{ coins?: Record<string, { price?: number; timestamp?: number }> }>(
+    `https://coins.llama.fi/prices/current/${ids.map((i) => `coingecko:${i}`).join(',')}?searchWidth=15m`,
+  )
+  // CoinGecko answers 429 when it is asked too often (free use is very limited). Asking again after a pause usually works.
+  let gecko = await getJson<Record<string, { usd?: number; last_updated_at?: number }>>(geckoUrl, geckoHeaders())
+  for (let attempt = 0; attempt < 2 && !gecko; attempt++) {
+    await wait(8000)
+    gecko = await getJson<Record<string, { usd?: number; last_updated_at?: number }>>(geckoUrl, geckoHeaders())
+  }
+  const llama = await llamaCall
   for (const id of ids) {
     const g = gecko?.[id]
     if (typeof g?.usd === 'number' && g.usd > 0) {
@@ -190,12 +192,30 @@ export async function spotPrices(ids: string[]): Promise<Record<string, SourcePr
 
 /** Longest gap between the asked time and the time a source reports, for a price to count as "at that time". */
 const MAX_PRICE_AGE = 10 * 60
+/** CoinGecko only keeps points about five minutes apart for the last day. Older ones are hourly, so more distance is allowed. */
+const maxAgeFor = (t: number) => (Math.floor(Date.now() / 1000) - t > 23 * 3600 ? 35 * 60 : MAX_PRICE_AGE)
+
+/** Prices already read for one coin at one moment. A past price never changes, and the BTC series is needed by several markets. */
+const pointMemory = new Map<string, { price: number; at: number }>()
+/** Failed reads are not repeated for a short while, so a rate limited source is not hit again and again. */
+const failedUntil = new Map<string, number>()
 
 async function geckoAt(id: string, t: number): Promise<{ price: number; at: number } | null> {
+  const key = `g:${id}:${t}`
+  const known = pointMemory.get(key)
+  if (known) return known
+  if ((failedUntil.get(key) ?? 0) > Date.now()) return null
+  const found = await geckoAtFresh(id, t)
+  if (found && t <= Math.floor(Date.now() / 1000) - 15 * 60) pointMemory.set(key, found)
+  else if (!found) failedUntil.set(key, Date.now() + 45_000)
+  return found
+}
+
+async function geckoAtFresh(id: string, t: number): Promise<{ price: number; at: number } | null> {
   // For a range of under a day CoinGecko answers with points about five minutes apart. The nearest one is used.
   for (let attempt = 0; attempt < 3; attempt++) {
     const json = await getJson<{ prices?: Array<[number, number]> }>(
-      `https://api.coingecko.com/api/v3/coins/${id}/market_chart/range?vs_currency=usd&from=${t - 900}&to=${t + 900}`,
+      `https://api.coingecko.com/api/v3/coins/${id}/market_chart/range?vs_currency=usd&from=${t - 2400}&to=${t + 2400}`,
       geckoHeaders(),
     )
     const points = json?.prices
@@ -203,7 +223,7 @@ async function geckoAt(id: string, t: number): Promise<{ price: number; at: numb
       let best = points[0]
       for (const p of points) if (Math.abs(p[0] / 1000 - t) < Math.abs(best[0] / 1000 - t)) best = p
       const at = Math.round(best[0] / 1000)
-      return Math.abs(at - t) <= MAX_PRICE_AGE && best[1] > 0 ? { price: best[1], at } : null
+      return Math.abs(at - t) <= maxAgeFor(t) && best[1] > 0 ? { price: best[1], at } : null
     }
     if (attempt < 2) await wait(2000 * (attempt + 1))
   }
@@ -211,13 +231,22 @@ async function geckoAt(id: string, t: number): Promise<{ price: number; at: numb
 }
 
 async function llamaAt(id: string, t: number): Promise<{ price: number; at: number } | null> {
+  const key = `l:${id}:${t}`
+  const known = pointMemory.get(key)
+  if (known) return known
+  const found = await llamaAtFresh(id, t)
+  if (found && t <= Math.floor(Date.now() / 1000) - 15 * 60) pointMemory.set(key, found)
+  return found
+}
+
+async function llamaAtFresh(id: string, t: number): Promise<{ price: number; at: number } | null> {
   const json = await getJson<{ coins?: Record<string, { price?: number; timestamp?: number }> }>(
     `https://coins.llama.fi/prices/historical/${t}/coingecko:${id}?searchWidth=15m`,
   )
   const c = json?.coins?.[`coingecko:${id}`]
   if (typeof c?.price !== 'number' || c.price <= 0) return null
   const at = typeof c.timestamp === 'number' ? c.timestamp : t
-  return Math.abs(at - t) <= MAX_PRICE_AGE ? { price: c.price, at } : null
+  return Math.abs(at - t) <= maxAgeFor(t) ? { price: c.price, at } : null
 }
 
 /**

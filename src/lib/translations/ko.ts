@@ -683,4 +683,10 @@ export const ko: Record<string, string> = {
   "Possible next steps": "가능한 다음 단계",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "메인넷은 검토 중이며 약속이 아닙니다. 독립 감사, 법률 검토, 자금, 커뮤니티 관심에 달려 있습니다. 이 프로젝트는 테스트넷에서만 운영됩니다.",
   "Planned, not guaranteed": "계획 중, 보장 없음",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "중간에 멈췄습니다. 이미 만든 마켓은 그대로 남고, 같은 시각으로 이어서 진행할 수 있습니다.",
+  "Continue the remaining {n} markets": "남은 마켓 {n}개 이어서 만들기",
+  "Create only one horizon": "한 가지 기간만 만들기",
+  "{h}h markets": "{h}시간 마켓",
+  "{n} markets, {c} confirmations": "마켓 {n}개, 확인 {c}회",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "해당 기간의 암호화폐 마켓만 전체 묶음과 같은 규칙으로 만들어지며 주식은 포함되지 않습니다.",
 }

@@ -92,3 +92,4 @@ bun run dev
 - Stock results use a single source (Yahoo Finance). No second source was specified.
 - Hiding: `server/hidden.ts` keeps reason, date and admin per market. A market with bets is only flagged (`review`). The admin screen is `AdminPanel`, the results wallet alert comes from `/api/auto-resolve?status=1` (`RESOLVER_MIN_BALANCE_USDC`).
 - Server code must not import through the `@/` alias (Node cannot load it). `bun run check:api` checks it.
+- Batch flow (`DailyBatchSheet`): approval first, then each market is created and seeded in turn. `progress` keeps what is on chain so "Continue" reuses the same plan. `run('all')` is the full batch, `run(4|8|12|24)` only crypto of that horizon. A review of the markets is in `docs/market-review.md`.

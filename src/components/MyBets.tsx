@@ -9,7 +9,8 @@ import { displayTitle } from '@/lib/questionText'
 import { formatUsdc } from '@/onchain-money'
 import { useTx } from '@/hooks/useTx'
 import { useEvidence } from '@/lib/evidence'
-import { OutcomeChip, outcomeOf } from './OutcomeChip'
+import { OutcomeChip } from './OutcomeChip'
+import { outcomeOf } from '@/lib/outcome'
 import { ResultBanner } from './ResultBanner'
 import {
   autoResolveCountdown,

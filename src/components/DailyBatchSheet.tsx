@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Check, Clock, Loader2, TriangleAlert } from 'lucide-react'
@@ -29,10 +29,15 @@ import { STOCKS } from '@/lib/stocks'
 import { formatUtcLocal } from '@/lib/timeFormat'
 
 const SEEDS = ['0', '1', '2', '5']
+/** The horizons that have their own button. 24h also carries the ETH/BTC market. */
+const HORIZON_BUTTONS = [4, 8, 12, 24] as const
 /** The first transaction has to leave betting open for a while, so a batch is refused when it is too late to finish. */
 const MIN_LEAD_SECONDS = 120
 
 type RowState = 'waiting' | 'creating' | 'created' | 'seeding' | 'done' | 'failed'
+
+/** The whole batch, or only the crypto markets of one horizon (in hours). */
+type Scope = 'all' | 4 | 8 | 12 | 24
 
 function toRaw(value: string): bigint {
   try {
@@ -103,6 +108,10 @@ function DailyBatchBody({
   const [problems, setProblems] = useState<string[]>([])
   const [states, setStates] = useState<Record<string, RowState>>({})
   const [confirmed, setConfirmed] = useState(0)
+  /** What is already done on chain (market ids and seed bets), kept so a stopped batch can continue with the same times. */
+  const progress = useRef<{ ids: Map<string, number>; yes: Set<string>; no: Set<string> }>({ ids: new Map(), yes: new Set(), no: new Set() })
+  const [resumable, setResumable] = useState<PlannedMarket[] | null>(null)
+  const [planConfirmations, setPlanConfirmations] = useState(0)
 
   const session = useMemo(() => stockSession(Math.floor(now / 60) * 60), [now])
   const stockBlock: StockBlock | null = withStocks ? session.block : null
@@ -122,7 +131,9 @@ function DailyBatchBody({
   const total = plan ? plan.length : cryptoCount + stockCount
   const seedRaw = toRaw(seed)
   const seedTotal = seedRaw * 2n * BigInt(total)
-  const confirmations = wallet.isPasskey ? (seedTotal > 0n ? 2 : 1) : total + (seedTotal > 0n ? 1 + 2 * total : 0)
+  /** Wallet confirmations for n markets: a normal wallet signs every transaction, a passkey wallet signs them in groups. */
+  const confirmationsFor = (n: number) => (wallet.isPasskey ? (seedRaw > 0n ? 2 : 1) : n + (seedRaw > 0n ? 1 + 2 * n : 0))
+  const confirmations = plan ? planConfirmations : confirmationsFor(total)
 
   const balance = useReadContract({
     address: USDC_ADDRESS,
@@ -153,18 +164,24 @@ function DailyBatchBody({
   const setState = (key: string, state: RowState) => setStates((prev) => ({ ...prev, [key]: state }))
   const countConfirmed = () => setConfirmed((n) => n + 1)
 
-  /** Reads both price sources and builds every market of the batch. Nothing is sent to the wallet here. */
-  const prepare = async (start: number): Promise<{ list: PlannedMarket[]; problems: string[]; blocked: boolean }> => {
+  /**
+   * Reads both price sources and builds the markets of the batch. Nothing is sent to the wallet here.
+   * scope "all" is the whole batch (crypto and stocks as ticked). A number is one horizon only: the crypto markets of
+   * that many hours, and nothing else.
+   */
+  const prepare = async (start: number, scope: Scope): Promise<{ list: PlannedMarket[]; problems: string[]; blocked: boolean }> => {
     const found: string[] = []
     let blocked = false
     const list: PlannedMarket[] = []
-    if (withCrypto) {
+    if (scope !== 'all' || withCrypto) {
       const spot = await fetchSpot(LADDER_COINS.map((c) => c.id))
       if (!spot) {
         found.push(t('The price sources could not be reached. Try again in a moment.'))
         blocked = true
       } else {
         for (const pair of LADDER_PAIRS) {
+          const hours = hoursFor(pair.symbol).filter((h) => scope === 'all' || h === scope)
+          if (hours.length === 0) continue
           const prices = pair.quote ? ratioPrices(spot[pair.base], spot[pair.quote]) : spot[pair.base]
           const decimals = pair.quote ? 6 : 2
           const check = checkSources(prices, decimals)
@@ -180,11 +197,11 @@ function DailyBatchBody({
             continue
           }
           const ref: LadderReference = { average: check.average, coingecko: roundTo(prices.coingecko ?? 0, decimals), llama: roundTo(prices.llama ?? 0, decimals) }
-          for (const hours of hoursFor(pair.symbol)) list.push(ladderMarket(pair.symbol, hours, start, ref))
+          for (const h of hours) list.push(ladderMarket(pair.symbol, h, start, ref))
         }
       }
     }
-    if (withStocks) {
+    if (scope === 'all' && withStocks) {
       const s = stockSession(start)
       if (s.block) found.push(blockText(s.block))
       else {
@@ -201,9 +218,122 @@ function DailyBatchBody({
     return { list: blocked ? [] : list, problems: found, blocked }
   }
 
-  const run = async () => {
+  const stopRunning = () => {
+    setRunning(false)
+    onBusy(false)
+  }
+
+  /**
+   * Sends the transactions for a plan. The seed approval comes first, then each market is created and seeded one after
+   * the other, so a market that exists is never left empty if the creator stops half way. What is already done is
+   * remembered, so "Continue" picks up exactly where it stopped, with the same times.
+   */
+  const execute = async (items: PlannedMarket[]) => {
+    if (!client || !wallet.address || !MARKET_ADDRESS || CURRENT_VERSION !== 2) return
+    const marketAddress: Address = MARKET_ADDRESS
+    const done = progress.current
+    setRunning(true)
+    onBusy(true)
+    setResumable(null)
+    const todo = items.filter((m) => !(done.ids.has(m.key) && done.yes.has(m.key) && done.no.has(m.key)) || seedRaw === 0n)
+    const pending = todo.filter((m) => !done.ids.has(m.key))
+    // A market that is not created yet needs betting to still be open when it is created.
+    if (pending.some((m) => m.closeTime < Math.floor(Date.now() / 1000) + MIN_LEAD_SECONDS)) {
+      setProblems([t('The window changed. Close this window and open it again.')])
+      setResumable(null)
+      stopRunning()
+      return
+    }
+    const sides = (m: PlannedMarket) => (seedRaw === 0n ? 0 : (done.yes.has(m.key) ? 0 : 1) + (done.no.has(m.key) ? 0 : 1))
+    const seedLeft = todo.reduce((n, m) => n + BigInt(sides(m)) * seedRaw, 0n)
+    const createArgs = (m: PlannedMarket) => [encodeQuestion(m.category, m.title, `${m.rule} ${m.policy}`), BigInt(m.closeTime), BigInt(m.resultTime)]
+    const betCall = (id: number, isYes: boolean): ContractCall => ({ address: marketAddress, ...market, functionName: 'bet' as const, args: [BigInt(id), isYes, seedRaw] as const })
+    const approveCall: ContractCall = { address: USDC_ADDRESS, abi: erc20Abi, functionName: 'approve' as const, args: [marketAddress, seedLeft] as const }
+    const readIds = async (hash: `0x${string}`, list: PlannedMarket[]) => {
+      const receipt = await client.waitForTransactionReceipt({ hash })
+      const logs = parseEventLogs({ abi: marketAbiV2, eventName: 'MarketCreated', logs: receipt.logs })
+      list.forEach((m, i) => {
+        if (logs[i]) done.ids.set(m.key, Number(logs[i].args.marketId))
+      })
+    }
+    try {
+      if (wallet.isPasskey) {
+        if (pending.length > 0) {
+          pending.forEach((m) => setState(m.key, 'creating'))
+          const hash = await wallet.writeBatch(pending.map((m) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(m) })))
+          await readIds(hash, pending)
+          countConfirmed()
+          pending.forEach((m) => setState(m.key, 'created'))
+          onCreated(done.ids.get(pending[0].key) ?? null)
+        }
+        if (seedLeft > 0n) {
+          const calls: ContractCall[] = [approveCall]
+          for (const m of todo) {
+            const id = done.ids.get(m.key)
+            if (id === undefined) continue
+            if (!done.yes.has(m.key)) calls.push(betCall(id, true))
+            if (!done.no.has(m.key)) calls.push(betCall(id, false))
+          }
+          todo.forEach((m) => setState(m.key, 'seeding'))
+          const h = await wallet.writeBatch(calls)
+          await client.waitForTransactionReceipt({ hash: h })
+          countConfirmed()
+          for (const m of todo) {
+            done.yes.add(m.key)
+            done.no.add(m.key)
+          }
+        }
+        todo.forEach((m) => setState(m.key, 'done'))
+      } else {
+        if (seedLeft > 0n) {
+          const approveHash = await wallet.write(approveCall)
+          await client.waitForTransactionReceipt({ hash: approveHash })
+          countConfirmed()
+        }
+        for (const m of todo) {
+          if (!done.ids.has(m.key)) {
+            setState(m.key, 'creating')
+            const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(m) })
+            await readIds(hash, [m])
+            countConfirmed()
+            setState(m.key, 'created')
+            onCreated(done.ids.get(m.key) ?? null)
+          }
+          const id = done.ids.get(m.key)
+          if (id !== undefined && seedRaw > 0n) {
+            for (const isYes of [true, false]) {
+              const set = isYes ? done.yes : done.no
+              if (set.has(m.key)) continue
+              setState(m.key, 'seeding')
+              const h = await wallet.write(betCall(id, isYes))
+              await client.waitForTransactionReceipt({ hash: h })
+              set.add(m.key)
+              countConfirmed()
+            }
+          }
+          setState(m.key, 'done')
+        }
+      }
+      toast.success(t('{done} of {total} markets created', { done: done.ids.size, total: items.length }))
+      onCreated(null)
+      onClose()
+    } catch (error) {
+      const text = parseTxError(error)
+      if (text) toast.error(text)
+      if (done.ids.size > 0) toast.info(t('{done} of {total} markets created', { done: done.ids.size, total: items.length }))
+      onCreated(null)
+      setStates((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v === 'creating' || v === 'seeding' ? 'failed' : v])))
+      // What is left (not created, or created and not seeded) can be finished from where it stopped.
+      setResumable(items.filter((m) => !done.ids.has(m.key) || (seedRaw > 0n && !(done.yes.has(m.key) && done.no.has(m.key)))))
+      stopRunning()
+    }
+  }
+
+  const run = async (scope: Scope) => {
     if (!client || !wallet.address || !MARKET_ADDRESS || CURRENT_VERSION !== 2) return
     setProblems([])
+    setResumable(null)
+    progress.current = { ids: new Map(), yes: new Set(), no: new Set() }
     setRunning(true)
     onBusy(true)
     // Every time of the batch comes from this one moment.
@@ -211,7 +341,7 @@ function DailyBatchBody({
     setStartedAt(start)
     setConfirmed(0)
     setStates({})
-    const { list, problems: prepared, blocked } = await prepare(start)
+    const { list, problems: prepared, blocked } = await prepare(start, scope)
     let found = prepared
     const fresh = list.filter((m) => !findDuplicate(markets, fingerprintOf(m.title, m.rule, m.resultTime)))
     if (fresh.length < list.length) found = [...found, t('{n} markets already exist and were skipped.', { n: list.length - fresh.length })]
@@ -219,91 +349,12 @@ function DailyBatchBody({
     if (fresh.length === 0 || blocked) {
       setPlan(null)
       setStartedAt(null)
-      setRunning(false)
-      onBusy(false)
-      return
-    }
-    if (fresh.some((m) => m.closeTime < Math.floor(Date.now() / 1000) + MIN_LEAD_SECONDS)) {
-      setProblems([...found, t('The window changed. Close this window and open it again.')])
-      setPlan(null)
-      setStartedAt(null)
-      setRunning(false)
-      onBusy(false)
+      stopRunning()
       return
     }
     setPlan(fresh)
-
-    const marketAddress: Address = MARKET_ADDRESS
-    const perSeedTotal = seedRaw * 2n * BigInt(fresh.length)
-    const createArgs = (m: PlannedMarket) => [encodeQuestion(m.category, m.title, `${m.rule} ${m.policy}`), BigInt(m.closeTime), BigInt(m.resultTime)]
-    const ids = new Map<string, number>()
-    try {
-      const readIds = async (hash: `0x${string}`, items: PlannedMarket[]) => {
-        const receipt = await client.waitForTransactionReceipt({ hash })
-        const logs = parseEventLogs({ abi: marketAbiV2, eventName: 'MarketCreated', logs: receipt.logs })
-        items.forEach((m, i) => {
-          const id = logs[i] ? Number(logs[i].args.marketId) : null
-          if (id !== null) ids.set(m.key, id)
-        })
-      }
-      const betCalls = (id: number): ContractCall[] =>
-        [true, false].map((isYes) => ({ address: marketAddress, ...market, functionName: 'bet' as const, args: [BigInt(id), isYes, seedRaw] as const }))
-      const approveCall: ContractCall = { address: USDC_ADDRESS, abi: erc20Abi, functionName: 'approve' as const, args: [marketAddress, perSeedTotal] as const }
-
-      if (wallet.isPasskey) {
-        fresh.forEach((m) => setState(m.key, 'creating'))
-        const hash = await wallet.writeBatch(fresh.map((m) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(m) })))
-        await readIds(hash, fresh)
-        countConfirmed()
-        fresh.forEach((m) => setState(m.key, 'created'))
-        onCreated(ids.get(fresh[0].key) ?? null)
-        if (perSeedTotal > 0n) {
-          fresh.forEach((m) => setState(m.key, 'seeding'))
-          const h = await wallet.writeBatch([approveCall, ...fresh.flatMap((m) => (ids.has(m.key) ? betCalls(ids.get(m.key) as number) : []))])
-          await client.waitForTransactionReceipt({ hash: h })
-          countConfirmed()
-        }
-        fresh.forEach((m) => setState(m.key, 'done'))
-      } else {
-        for (const m of fresh) {
-          setState(m.key, 'creating')
-          const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(m) })
-          await readIds(hash, [m])
-          countConfirmed()
-          setState(m.key, 'created')
-          onCreated(ids.get(m.key) ?? null)
-        }
-        if (perSeedTotal > 0n) {
-          const approveHash = await wallet.write(approveCall)
-          await client.waitForTransactionReceipt({ hash: approveHash })
-          countConfirmed()
-          for (const m of fresh) {
-            const id = ids.get(m.key)
-            if (id === undefined) continue
-            setState(m.key, 'seeding')
-            for (const call of betCalls(id)) {
-              const h = await wallet.write(call)
-              await client.waitForTransactionReceipt({ hash: h })
-              countConfirmed()
-            }
-            setState(m.key, 'done')
-          }
-        } else {
-          fresh.forEach((m) => setState(m.key, 'done'))
-        }
-      }
-      toast.success(t('{done} of {total} markets created', { done: ids.size, total: fresh.length }))
-      onCreated(null)
-      onClose()
-    } catch (error) {
-      const text = parseTxError(error)
-      if (text) toast.error(text)
-      if (ids.size > 0) toast.info(t('{done} of {total} markets created', { done: ids.size, total: fresh.length }))
-      onCreated(null)
-      setStates((prev) => Object.fromEntries(Object.entries(prev).map(([k, v]) => [k, v === 'creating' || v === 'seeding' ? 'failed' : v])))
-      setRunning(false)
-      onBusy(false)
-    }
+    setPlanConfirmations(confirmationsFor(fresh.length))
+    await execute(fresh)
   }
 
   const label = running
@@ -314,6 +365,8 @@ function DailyBatchBody({
         ? t('Seed is higher than your USDC balance')
         : t('Create {n} markets', { n: total })
   const disabled = running || total === 0 || insufficient || (!withCrypto && !withStocks)
+  /** Crypto markets of one horizon: the four coins, and ETH/BTC too at 24 hours. */
+  const marketsAt = (h: number) => LADDER_PAIRS.filter((p) => hoursFor(p.symbol).includes(h)).length
 
   return (
     <div className="space-y-4">
@@ -456,11 +509,22 @@ function DailyBatchBody({
         {t('USDC. The seed is spent from your wallet.')}
       </p>
 
+      {resumable && resumable.length > 0 && !running && (
+        <div className="glass-inner space-y-2 rounded-2xl p-4 text-sm">
+          <p className="text-xs font-semibold" style={{ color: 'var(--ink-2)' }}>
+            {t('Stopped half way. The markets already created stay, and you can continue with the same times.')}
+          </p>
+          <button type="button" onClick={() => void execute(resumable)} className="btn-primary flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold">
+            {t('Continue the remaining {n} markets', { n: resumable.length })}
+          </button>
+        </div>
+      )}
+
       {wallet.isConnected ? (
         <button
           type="button"
           disabled={disabled}
-          onClick={() => void run()}
+          onClick={() => void run('all')}
           className="btn-primary flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold disabled:opacity-40"
         >
           {running && <Loader2 className="size-4 animate-spin" />} {label}
@@ -473,6 +537,38 @@ function DailyBatchBody({
             </button>
           )}
         </ConnectKitButton.Custom>
+      )}
+
+      {wallet.isConnected && !running && !resumable && (
+        <div>
+          <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
+            {t('Create only one horizon')}
+          </span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {HORIZON_BUTTONS.map((h) => {
+              const n = marketsAt(h)
+              const tooMuch = balance.data !== undefined && seedRaw * 2n * BigInt(n) > balance.data
+              return (
+                <button
+                  key={h}
+                  type="button"
+                  disabled={tooMuch}
+                  onClick={() => void run(h)}
+                  className="glass-inner flex min-h-16 flex-col items-center justify-center rounded-2xl px-3 py-2 text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
+                  style={{ color: 'var(--ink)' }}
+                >
+                  {t('{h}h markets', { h })}
+                  <span className="text-[11px] font-normal tabular-nums" style={{ color: 'var(--subtle)' }}>
+                    {t('{n} markets, {c} confirmations', { n, c: confirmationsFor(n) })}
+                  </span>
+                </button>
+              )
+            })}
+          </div>
+          <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
+            {t('Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.')}
+          </p>
+        </div>
       )}
     </div>
   )

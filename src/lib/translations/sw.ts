@@ -683,4 +683,10 @@ export const sw: Record<string, string> = {
   "Possible next steps": "Hatua zinazowezekana zijazo",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "Mainnet inazingatiwa, si ahadi. Inategemea ukaguzi huru, mapitio ya kisheria, ufadhili na hamu ya jamii. Mradi huu unaendeshwa kwenye testnet pekee.",
   "Planned, not guaranteed": "Imepangwa, bila hakikisho",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "Imesimama katikati. Masoko yaliyoundwa yanabaki na unaweza kuendelea na nyakati zilezile.",
+  "Continue the remaining {n} markets": "Endelea na masoko {n} yaliyosalia",
+  "Create only one horizon": "Unda muda mmoja tu",
+  "{h}h markets": "Masoko ya saa {h}",
+  "{n} markets, {c} confirmations": "Masoko {n}, uthibitisho {c}",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Masoko ya crypto ya muda huo pekee ndiyo huundwa, kwa kanuni zilezile za kundi kamili, bila hisa.",
 }

@@ -690,4 +690,10 @@ export const zh: Record<string, string> = {
   "Possible next steps": "可能的后续步骤",
   "Mainnet is under consideration, not a commitment. It depends on an independent audit, legal review, funding and community interest. This project runs on testnet only.": "主网仅在考虑中，并非承诺。这取决于独立审计、法律审查、资金和社区兴趣。本项目仅在测试网上运行。",
   "Planned, not guaranteed": "计划中，不保证",
+  "Stopped half way. The markets already created stay, and you can continue with the same times.": "中途停止了。已创建的市场会保留，你可以用相同的时间继续。",
+  "Continue the remaining {n} markets": "继续创建剩余的 {n} 个市场",
+  "Create only one horizon": "只创建一个时长",
+  "{h}h markets": "{h} 小时市场",
+  "{n} markets, {c} confirmations": "{n} 个市场，{c} 次确认",
+  "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "只创建该时长的加密货币市场，规则与完整批次相同，且不含股票。",
 }
