@@ -5,7 +5,7 @@ import { displayTitle } from '@/lib/questionText'
 import { formatUtcLocal } from '@/lib/timeFormat'
 import type { HiddenEntry } from '@/hooks/useHidden'
 import type { ResolverStatus } from '@/hooks/useResolverStatus'
-import { REASON_LABELS } from '@/lib/hideReasons'
+import { REASON_EXPLAIN, REASON_LABELS } from '@/lib/hideReasons'
 
 /** Low balance alert for the wallet that records results. Shown at the top of the app and on the admin screen. */
 export function ResolverLowBalance({ status }: { status: ResolverStatus | null | undefined }) {
@@ -32,6 +32,8 @@ export function AdminPanel({
   markets,
   entries,
   busy,
+  earlier,
+  onHideEarlier,
   onUnhide,
   onBack,
 }: {
@@ -40,6 +42,9 @@ export function AdminPanel({
   markets: MarketView[]
   entries: Record<string, HiddenEntry>
   busy: boolean
+  /** Markets created when betting closed 30 minutes after the start, far too early for their result time. */
+  earlier: MarketView[]
+  onHideEarlier: () => void
   onUnhide: (uid: string) => void
   onBack: () => void
 }) {
@@ -80,6 +85,29 @@ export function AdminPanel({
           </dl>
         )}
       </div>
+
+      {earlier.length > 0 && (
+        <div className="glass rounded-3xl p-5">
+          <h3 className="text-base font-semibold">{t('Markets created under the earlier rule ({n})', { n: earlier.length })}</h3>
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+            {t(REASON_EXPLAIN['earlier-rule'] ?? '')}
+          </p>
+          <ul className="mt-3 space-y-1.5 text-sm">
+            {earlier.map((m) => (
+              <li key={m.uid} className="glass-inner rounded-xl px-3 py-2 font-medium" style={{ color: 'var(--ink)' }}>
+                {displayTitle(parseQuestion(m.question).title, m.resultTime, lang)}
+              </li>
+            ))}
+          </ul>
+          <button
+            disabled={busy}
+            onClick={onHideEarlier}
+            className="btn-primary mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold disabled:opacity-40"
+          >
+            {t('Hide them with the reason (one signature each)')}
+          </button>
+        </div>
+      )}
 
       <div className="glass rounded-3xl p-5">
         <h3 className="text-base font-semibold">{t('Hidden or flagged markets')}</h3>

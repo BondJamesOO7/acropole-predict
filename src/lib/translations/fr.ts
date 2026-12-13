@@ -712,4 +712,12 @@ export const fr: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "On ne peut plus parier. Le résultat arrive à l'heure du résultat.",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Les paris restent ouverts jusqu'à 2 heures avant le résultat : 2 heures pour le marché de 4h, 6 heures pour celui de 8h, 10 heures pour celui de 12h et 22 heures pour celui de 24h. Les actions acceptent les paris jusqu'à 2 heures avant la clôture du Nasdaq.",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Plus de 10 minutes se sont écoulées depuis le départ du lot. Les prix de référence ont été lus au départ, donc les marchés créés maintenant partent de prix plus anciens. Confirmez plus vite ou recommencez.",
+  "Created under an earlier rule": "Créé selon une règle antérieure",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "Les paris ont fermé 30 minutes après la création de ce marché, bien avant son heure de résultat. Les marchés créés maintenant gardent les paris ouverts jusqu'à 2 heures avant le résultat. Ce marché reste sur la blockchain et est résolu et payé normalement.",
+  "Check the details": "Voir les détails",
+  "Markets created under the earlier rule ({n})": "Marchés créés selon la règle antérieure ({n})",
+  "Hide them with the reason (one signature each)": "Les masquer avec la raison (une signature chacun)",
+  "Showing the proof of this market only.": "Affichage de la preuve de ce marché uniquement.",
+  "Show all proofs": "Afficher toutes les preuves",
+  "Proof": "Preuve",
 }

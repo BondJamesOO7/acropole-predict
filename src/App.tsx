@@ -94,6 +94,14 @@ export default function App() {
   const [sectionPages, setSectionPages] = useState<Record<string, number>>({})
   const [earlierOpen, setEarlierOpen] = useState<Record<string, boolean>>({})
   const [detailUid, setDetailUid] = useState<string | null>(null)
+  // The market whose proof the Proofs tab shows on its own (the Proof button of a card).
+  const [proofUid, setProofUid] = useState<string | null>(null)
+  const openProof = (uid: string) => {
+    setDetailUid(null)
+    setProofUid(uid)
+    setView('transparency')
+    window.scrollTo({ top: 0 })
+  }
   const [hideTarget, setHideTarget] = useState<{ uid: string; hasBets: boolean } | null>(null)
   const [entered, setEntered] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -173,12 +181,21 @@ export default function App() {
   const hiddenState = useHidden()
   const resolverStatus = useResolverStatus(hiddenState.isAdmin)
   const batch = useMemo(() => new Map(markets.map((m) => [m.uid, batchInfo(m)])), [markets])
-  const hasBets = (m: MarketView) => m.totalYes + m.totalNo > 0n
-  // A market with bets is never fully hidden: it is flagged "Result under review" and stays visible.
+  // Bets from anybody but the creator. The creator's own opening liquidity does not stop a market from being hidden.
+  const hasBets = (m: MarketView) => {
+    const own = seeds.get(m.uid)
+    return m.totalYes + m.totalNo > (own ? own.yes + own.no : 0n)
+  }
+  // A market with such bets is never fully hidden: it is flagged "Result under review" and stays visible.
   const fullyHidden = (m: MarketView) => hiddenState.hidden.has(m.uid) && !hasBets(m)
   const flagged = (m: MarketView) => hiddenState.review.has(m.uid) || (hiddenState.hidden.has(m.uid) && hasBets(m))
   const listed = markets.filter((m) => !fullyHidden(m) || (hiddenState.isAdmin && showHidden))
   const notHidden = markets.filter((m) => !fullyHidden(m))
+  // Ladder markets of 8h or more whose betting closed within an hour of creation: made under the earlier 30 minute rule.
+  const earlierRule = markets.filter((m) => {
+    const info = batch.get(m.uid)
+    return info?.kind === 'ladder' && (info.hours ?? 0) >= 8 && info.refTime !== null && m.closeTime - info.refTime < 3600 && !hiddenState.entries[m.uid]
+  })
   const detailMarket = detailUid ? (markets.find((m) => m.uid === detailUid) ?? null) : null
   const hiddenMarkets = markets.filter(fullyHidden).map((m) => ({ m, entry: hiddenState.entries[m.uid] }))
   const detailCard: ComponentProps<typeof MarketCard> | null = detailMarket
@@ -205,6 +222,7 @@ export default function App() {
           setBet({ market, isYes })
         },
         onChanged: refreshAll,
+        onProof: (m) => openProof(m.uid),
       }
     : null
   const parsed = listed.map((m) => ({ m, q: parseQuestion(m.question) }))
@@ -279,6 +297,7 @@ export default function App() {
             flagged={flagged}
             onOpen={(m) => setDetailUid(m.uid)}
             onBet={(m, isYes) => setBet({ market: m, isYes })}
+            onProof={(m) => openProof(m.uid)}
           />
         ) : (
           <MarketTile
@@ -290,6 +309,7 @@ export default function App() {
             hiddenByAdmin={fullyHidden(block.items[0])}
             onOpen={() => setDetailUid(block.items[0].uid)}
             onBet={(isYes) => setBet({ market: block.items[0], isYes })}
+            onProof={() => openProof(block.items[0].uid)}
           />
         )}
       </CoinFrame>
@@ -364,7 +384,10 @@ export default function App() {
               {t('How it works')}
             </button>
             <button
-              onClick={() => setView(view === 'transparency' ? 'market' : 'transparency')}
+              onClick={() => {
+                setProofUid(null)
+                setView(view === 'transparency' ? 'market' : 'transparency')
+              }}
               aria-pressed={view === 'transparency'}
               className="glass flex min-h-11 items-center rounded-full px-4 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
               style={{ color: 'var(--ink)' }}
@@ -419,7 +442,7 @@ export default function App() {
         {view === 'roadmap' ? (
           <Roadmap onBack={() => setView('market')} />
         ) : view === 'transparency' ? (
-          <Transparency markets={notHidden} hiddenMarkets={hiddenMarkets} flagged={flagged} now={now} onBack={() => setView('market')} />
+          <Transparency markets={notHidden} hiddenMarkets={hiddenMarkets} flagged={flagged} now={now} focusUid={proofUid} onShowAll={() => setProofUid(null)} onBack={() => setView('market')} />
         ) : view === 'admin' && hiddenState.isAdmin ? (
           <AdminPanel
             status={resolverStatus.data}
@@ -427,6 +450,12 @@ export default function App() {
             markets={markets}
             entries={hiddenState.entries}
             busy={hiddenState.busy}
+            earlier={earlierRule}
+            onHideEarlier={() => {
+              void (async () => {
+                for (const m of earlierRule) if (!(await hiddenState.change(m.uid, 'hide', 'earlier-rule'))) break
+              })()
+            }}
             onUnhide={(uid) => void hiddenState.change(uid, 'unhide')}
             onBack={() => setView('market')}
           />
@@ -660,6 +689,7 @@ export default function App() {
                                       highlight={slot.m ? focusId === slot.m.uid : false}
                                       onOpen={() => slot.m && setDetailUid(slot.m.uid)}
                                       onBet={(isYes) => slot.m && setBet({ market: slot.m, isYes })}
+                                      onProof={() => slot.m && openProof(slot.m.uid)}
                                     />
                                   </CoinFrame>
                                 ))}

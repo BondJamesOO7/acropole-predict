@@ -3,8 +3,8 @@
  * the server checks that with a wallet signature over a message that names the action, the market and the reason.
  * Every entry keeps the reason, the date and the admin address.
  *
- * A market that has bets is never fully hidden: it is flagged "Result under review" and stays visible. A market without
- * bets is hidden from the main feed and listed under "Hidden by admin" on the Transparency page.
+ * A market that has bets from anybody but its creator is never fully hidden: it is flagged "Result under review" and stays
+ * visible. A market without such bets is hidden from the main feed and listed under "Hidden by admin" on the Transparency page.
  * Hiding is only about what the app shows. Money in a market is untouched and can still be claimed.
  */
 import { createPublicClient, http, isAddress, parseAbi, verifyMessage, type Address, type Hex } from 'viem'
@@ -69,7 +69,10 @@ async function owners(env: HiddenEnv): Promise<string[]> {
   return [...new Set(list)]
 }
 
-/** Whether anybody has bet in the market. Unknown (null) when the chain cannot be read. */
+/**
+ * Whether anybody other than the creator has bet in the market. The creator's own opening liquidity does not count, so a
+ * market that only holds it can be hidden. Unknown (null) when the chain cannot be read.
+ */
 async function hasBets(env: HiddenEnv, uid: string): Promise<boolean | null> {
   const [version, rawId] = uid.split('-')
   const address = version === '1' ? env.VITE_MARKET_ADDRESS : env.VITE_MARKET_V2_ADDRESS
@@ -81,7 +84,15 @@ async function hasBets(env: HiddenEnv, uid: string): Promise<boolean | null> {
       functionName: 'getMarket',
       args: [BigInt(rawId)],
     })
-    return market.totalYes + market.totalNo > 0n
+    const total = market.totalYes + market.totalNo
+    if (total === 0n) return false
+    const position = await chainClient().readContract({
+      address: address as Address,
+      abi: parseAbi(['function getUserPosition(uint256 id, address user) view returns (uint256 yesStake, uint256 noStake, bool claimed)']),
+      functionName: 'getUserPosition',
+      args: [BigInt(rawId), market.creator],
+    })
+    return total > position[0] + position[1]
   } catch {
     return null
   }

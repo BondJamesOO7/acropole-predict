@@ -13,7 +13,7 @@ import { formatUtcLocal } from '@/lib/timeFormat'
 import { useRecords, type ResolutionRecord } from '@/hooks/useRecords'
 import type { HiddenEntry } from '@/hooks/useHidden'
 import { ClosingNote } from './EvidencePanel'
-import { REASON_LABELS } from '@/lib/hideReasons'
+import { REASON_EXPLAIN, REASON_LABELS } from '@/lib/hideReasons'
 
 const PAGE = 10
 
@@ -188,7 +188,7 @@ function HiddenSection({ hidden }: { hidden: Array<{ m: MarketView; entry: Hidde
   const { t, lang } = useI18n()
   if (hidden.length === 0) return null
   return (
-    <details className="glass mt-6 rounded-3xl p-5">
+    <details className="glass mt-6 rounded-3xl p-5" open={hidden.length === 1}>
       <summary className="flex min-h-10 cursor-pointer list-none items-center justify-between gap-2 text-base font-semibold" style={{ color: 'var(--ink)' }}>
         {t('Hidden by admin ({n})', { n: hidden.length })}
         <ChevronDown className="size-4" />
@@ -206,6 +206,11 @@ function HiddenSection({ hidden }: { hidden: Array<{ m: MarketView; entry: Hidde
                 {entry && entry.at > 0 && ` · ${formatUtcLocal(entry.at, lang)}`}
                 {entry?.admin && ` · ${shortAddress(entry.admin)}`}
               </p>
+              {entry && REASON_EXPLAIN[entry.reason] && (
+                <p className="mt-1.5 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+                  {t(REASON_EXPLAIN[entry.reason] ?? '')}
+                </p>
+              )}
             </li>
           )
         })}
@@ -220,18 +225,25 @@ export function Transparency({
   hiddenMarkets,
   flagged,
   now,
+  focusUid,
+  onShowAll,
   onBack,
 }: {
   markets: MarketView[]
   hiddenMarkets: Array<{ m: MarketView; entry: HiddenEntry | undefined }>
   flagged: (m: MarketView) => boolean
   now: number
+  /** Opens the page on the proof of a single market (the Proof button on a market card). */
+  focusUid?: string | null
+  onShowAll?: () => void
   onBack: () => void
 }) {
   const { t } = useI18n()
   const [limit, setLimit] = useState(PAGE)
   const records = useRecords()
   const shown = markets.slice(0, limit)
+  const hiddenFocus = focusUid ? hiddenMarkets.find((h) => h.m.uid === focusUid) : undefined
+  const focused = focusUid ? (markets.find((m) => m.uid === focusUid) ?? hiddenFocus?.m ?? null) : null
 
   return (
     <section aria-label={t('Transparency')}>
@@ -251,6 +263,25 @@ export function Transparency({
           {t('The saved source prices are kept in the server memory only. Set up the key-value store to keep them for good.')}
         </p>
       )}
+      {focused ? (
+        <>
+          <div className="glass mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm" style={{ color: 'var(--ink-2)' }}>
+            <span>{t('Showing the proof of this market only.')}</span>
+            <button
+              onClick={onShowAll}
+              className="min-h-9 rounded-full px-4 text-xs font-semibold"
+              style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
+            >
+              {t('Show all proofs')}
+            </button>
+          </div>
+          <ul className="mt-4 space-y-4">
+            <Row m={focused} now={now} review={flagged(focused)} record={records.data?.records[focused.uid]} />
+          </ul>
+          {hiddenFocus && <HiddenSection hidden={[hiddenFocus]} />}
+        </>
+      ) : (
+        <>
       <ul className="mt-5 space-y-4">
         {shown.map((m) => (
           <Row key={m.uid} m={m} now={now} review={flagged(m)} record={records.data?.records[m.uid]} />
@@ -267,7 +298,9 @@ export function Transparency({
           </button>
         </div>
       )}
-      <HiddenSection hidden={hiddenMarkets} />
+          <HiddenSection hidden={hiddenMarkets} />
+        </>
+      )}
     </section>
   )
 }

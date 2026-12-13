@@ -719,4 +719,12 @@ export const zh: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "不能再投注。结果会在结果时间产生。",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "投注会开放到结果前 2 小时：4 小时市场开放 2 小时，8 小时市场 6 小时，12 小时市场 10 小时，24 小时市场 22 小时。股票市场开放到 Nasdaq 收盘前 2 小时。",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "批次开始已超过 10 分钟。参考价是在开始时读取的，所以现在创建的市场会从较旧的价格开始。请更快确认，或重新开始。",
+  "Created under an earlier rule": "按之前的规则创建",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "该市场创建 30 分钟后就停止了投注，远早于结果时间。现在创建的市场会让投注开放到结果前 2 小时。该市场仍在区块链上，并照常结算和支付。",
+  "Check the details": "查看详情",
+  "Markets created under the earlier rule ({n})": "按之前规则创建的市场（{n}）",
+  "Hide them with the reason (one signature each)": "连同原因一起隐藏（每个需一次签名）",
+  "Showing the proof of this market only.": "仅显示此市场的证明。",
+  "Show all proofs": "显示全部证明",
+  "Proof": "证明",
 }

@@ -721,4 +721,12 @@ export const pt: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "Não é mais possível apostar. O resultado sai no horário do resultado.",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "As apostas ficam abertas até 2 horas antes do resultado: 2 horas no mercado de 4h, 6 horas no de 8h, 10 horas no de 12h e 22 horas no de 24h. As ações recebem apostas até 2 horas antes do fechamento da Nasdaq.",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Passaram mais de 10 minutos desde o início do lote. Os preços de referência foram lidos no início, então os mercados criados agora partem de preços mais antigos. Confirme mais rápido ou comece de novo.",
+  "Created under an earlier rule": "Criado sob uma regra anterior",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "As apostas fecharam 30 minutos depois da criação deste mercado, muito antes do horário do resultado. Os mercados criados agora mantêm as apostas abertas até 2 horas antes do resultado. Este mercado continua na blockchain e é resolvido e pago normalmente.",
+  "Check the details": "Veja os detalhes",
+  "Markets created under the earlier rule ({n})": "Mercados criados sob a regra anterior ({n})",
+  "Hide them with the reason (one signature each)": "Ocultar com o motivo (uma assinatura para cada)",
+  "Showing the proof of this market only.": "Mostrando só a prova deste mercado.",
+  "Show all proofs": "Mostrar todas as provas",
+  "Proof": "Prova",
 }

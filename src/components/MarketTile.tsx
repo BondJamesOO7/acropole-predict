@@ -9,6 +9,7 @@ import { AssetIcon } from './AssetIcon'
 import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
+import { ProofButton } from './ProofButton'
 
 /** What the signed in wallet got from a market, for the small chip on a tile. */
 export function ResultChip({ m, now }: { m: MarketView; now: number }) {
@@ -40,6 +41,7 @@ export function MarketTile({
   hiddenByAdmin,
   onOpen,
   onBet,
+  onProof,
 }: {
   m: MarketView
   now: number
@@ -49,6 +51,8 @@ export function MarketTile({
   hiddenByAdmin?: boolean
   onOpen: () => void
   onBet: (isYes: boolean) => void
+  /** Opens the Proofs tab on this market. Offered once betting has closed. */
+  onProof?: () => void
 }) {
   const { t, lang } = useI18n()
   const meta = parseQuestion(m.question)
@@ -92,7 +96,7 @@ export function MarketTile({
             <ResultChip m={m} now={now} />
           </span>
         </div>
-        {phase === 'open' && <BetButtons onBet={onBet} />}
+        <BetButtons onBet={onBet} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
       </div>
 
       <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>
@@ -106,9 +110,12 @@ export function MarketTile({
             </span>
           )}
         </span>
-        <button type="button" onClick={onOpen} className="inline-flex shrink-0 items-center gap-0.5 font-semibold" style={{ color: 'var(--ink-2)' }} aria-label={t('Details')}>
-          {t('Details')} <ChevronRight className="size-3.5" aria-hidden="true" />
-        </button>
+        <span className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {phase !== 'open' && onProof && <ProofButton onClick={onProof} />}
+          <button type="button" onClick={onOpen} className="inline-flex items-center gap-0.5 font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--ink-2)' }}>
+            {t('Check the details')} <ChevronRight className="size-3.5" aria-hidden="true" />
+          </button>
+        </span>
       </footer>
     </article>
   )

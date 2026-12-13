@@ -712,4 +712,12 @@ export const ko: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "더 이상 베팅할 수 없습니다. 결과는 결과 시각에 나옵니다.",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "베팅은 결과 2시간 전까지 열려 있습니다. 4시간 마켓은 2시간, 8시간 마켓은 6시간, 12시간 마켓은 10시간, 24시간 마켓은 22시간 동안 가능합니다. 주식은 Nasdaq 종가 2시간 전까지 베팅할 수 있습니다.",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "묶음 시작 후 10분이 넘었습니다. 기준 가격은 시작 시점에 읽었으므로 지금 만든 마켓은 더 오래된 가격에서 시작합니다. 더 빨리 확인하거나 다시 시작하세요.",
+  "Created under an earlier rule": "이전 규칙으로 만든 마켓",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "이 마켓은 만든 지 30분 만에 베팅이 마감되어 결과 시각보다 훨씬 일찍 닫혔습니다. 지금 만드는 마켓은 결과 2시간 전까지 베팅이 열려 있습니다. 이 마켓은 블록체인에 그대로 남고 평소처럼 확정되고 지급됩니다.",
+  "Check the details": "자세히 확인하기",
+  "Markets created under the earlier rule ({n})": "이전 규칙으로 만든 마켓 ({n})",
+  "Hide them with the reason (one signature each)": "사유와 함께 숨기기 (마켓마다 서명 1번)",
+  "Showing the proof of this market only.": "이 마켓의 증거만 표시 중입니다.",
+  "Show all proofs": "모든 증거 보기",
+  "Proof": "증거",
 }

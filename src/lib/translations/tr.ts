@@ -712,4 +712,12 @@ export const tr: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "Artık bahis yapılamaz. Sonuç, sonuç saatinde gelir.",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Bahisler sonuçtan 2 saat öncesine kadar açık kalır: 4s pazarda 2 saat, 8s'de 6 saat, 12s'de 10 saat ve 24s'de 22 saat. Hisseler Nasdaq kapanışından 2 saat öncesine kadar bahis alır.",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Parti başlangıcından bu yana 10 dakikadan fazla geçti. Referans fiyatlar başlangıçta okundu, bu yüzden şimdi oluşturulan pazarlar daha eski fiyatlardan başlar. Daha hızlı onaylayın veya yeniden başlayın.",
+  "Created under an earlier rule": "Önceki bir kuralla oluşturuldu",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "Bu pazarda bahisler, oluşturulmasından 30 dakika sonra, sonuç saatinden çok önce kapandı. Şimdi oluşturulan pazarlarda bahisler sonuçtan 2 saat öncesine kadar açık kalır. Bu pazar blokzincirinde kalır ve normal şekilde sonuçlanır ve ödenir.",
+  "Check the details": "Ayrıntılara bakın",
+  "Markets created under the earlier rule ({n})": "Önceki kuralla oluşturulan pazarlar ({n})",
+  "Hide them with the reason (one signature each)": "Nedenle birlikte gizle (her biri için bir imza)",
+  "Showing the proof of this market only.": "Yalnızca bu pazarın kanıtı gösteriliyor.",
+  "Show all proofs": "Tüm kanıtları göster",
+  "Proof": "Kanıt",
 }

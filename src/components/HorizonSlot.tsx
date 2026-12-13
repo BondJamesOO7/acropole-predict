@@ -7,6 +7,7 @@ import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
+import { ProofButton } from './ProofButton'
 
 /**
  * One fixed place for a horizon (4h, 8h, 12h or 24h) of a coin: it always shows the newest market of that horizon, and
@@ -20,6 +21,7 @@ export function HorizonSlot({
   highlight,
   onOpen,
   onBet,
+  onProof,
 }: {
   label: string
   m: MarketView | null
@@ -28,6 +30,7 @@ export function HorizonSlot({
   highlight: boolean
   onOpen: () => void
   onBet: (isYes: boolean) => void
+  onProof?: () => void
 }) {
   const { t, lang } = useI18n()
   const phase = m ? getPhase(m, now) : null
@@ -64,18 +67,19 @@ export function HorizonSlot({
               </div>
             )}
           </div>
-          {phase === 'open' && (
-            <div className="mt-3">
-              <BetButtons onBet={onBet} />
-            </div>
-          )}
+          <div className="mt-3">
+            <BetButtons onBet={onBet} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
+          </div>
           <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>
             <span className="font-semibold" style={{ color: 'var(--ink-2)' }}>
               {t('{amount} USDC pooled', { amount: formatUsdc(m.totalYes + m.totalNo) })}
             </span>
-            <button type="button" onClick={onOpen} className="inline-flex items-center gap-0.5 font-semibold" style={{ color: 'var(--ink-2)' }} aria-label={t('Details')}>
-              {t('Details')} <ChevronRight className="size-3.5" aria-hidden="true" />
-            </button>
+            <span className="flex flex-wrap items-center justify-end gap-2">
+              {phase !== 'open' && onProof && <ProofButton onClick={onProof} />}
+              <button type="button" onClick={onOpen} className="inline-flex items-center gap-0.5 font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--ink-2)' }}>
+                {t('Check the details')} <ChevronRight className="size-3.5" aria-hidden="true" />
+              </button>
+            </span>
           </footer>
         </>
       ) : (

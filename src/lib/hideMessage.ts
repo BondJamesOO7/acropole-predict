@@ -1,5 +1,5 @@
 /** Why an admin hides or flags a market. */
-export const HIDE_REASONS = ['duplicate', 'wrong-result', 'other'] as const
+export const HIDE_REASONS = ['duplicate', 'wrong-result', 'earlier-rule', 'other'] as const
 export type HideReason = (typeof HIDE_REASONS)[number]
 
 export function isHideReason(value: unknown): value is HideReason {

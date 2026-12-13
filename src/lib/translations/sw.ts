@@ -712,4 +712,12 @@ export const sw: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "Dau haziwezi kuwekwa tena. Matokeo yanakuja wakati wa matokeo.",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Dau hubaki wazi hadi saa 2 kabla ya matokeo: saa 2 kwa soko la saa 4, saa 6 kwa la saa 8, saa 10 kwa la saa 12 na saa 22 kwa la saa 24. Hisa hupokea dau hadi saa 2 kabla ya Nasdaq kufunga.",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Zaidi ya dakika 10 zimepita tangu kundi lianze. Bei za marejeleo zilisomwa mwanzoni, kwa hiyo masoko yanayoundwa sasa yanaanza na bei za zamani zaidi. Thibitisha haraka au anza upya.",
+  "Created under an earlier rule": "Iliundwa kwa kanuni ya awali",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "Dau zilifungwa dakika 30 baada ya soko hili kuundwa, muda mrefu kabla ya wakati wa matokeo. Masoko yanayoundwa sasa yanaweka dau wazi hadi saa 2 kabla ya matokeo. Soko hili linabaki kwenye blockchain na linatatuliwa na kulipwa kama kawaida.",
+  "Check the details": "Angalia maelezo",
+  "Markets created under the earlier rule ({n})": "Masoko yaliyoundwa kwa kanuni ya awali ({n})",
+  "Hide them with the reason (one signature each)": "Yaficha pamoja na sababu (sahihi moja kwa kila moja)",
+  "Showing the proof of this market only.": "Inaonyesha uthibitisho wa soko hili pekee.",
+  "Show all proofs": "Onyesha uthibitisho wote",
+  "Proof": "Uthibitisho",
 }

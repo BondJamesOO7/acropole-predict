@@ -39,6 +39,7 @@ import { outcomeOf } from '@/lib/outcome'
 import { tieNote } from '@/lib/evidenceLines'
 import { ResultBanner } from './ResultBanner'
 import { CreatorLiquidity } from './CreatorLiquidity'
+import { ProofButton } from './ProofButton'
 import type { CreatorStake } from '@/hooks/useBetEvents'
 import { useEvidence } from '@/lib/evidence'
 
@@ -55,6 +56,8 @@ interface MarketCardProps {
   review?: boolean
   onBet: (m: MarketView, isYes: boolean) => void
   onChanged: () => void
+  /** Opens the Proofs tab on this market. Offered once betting has closed. */
+  onProof?: (m: MarketView) => void
 }
 
 const PHASE_STYLE: Record<MarketPhase, { label: string; color: string }> = {
@@ -65,7 +68,7 @@ const PHASE_STYLE: Record<MarketPhase, { label: string; color: string }> = {
   refund: { label: T('Refund available'), color: 'var(--accent)' },
 }
 
-export function MarketCard({ data, now, roles, bettors, creatorStake, highlight, admin, review, onBet, onChanged }: MarketCardProps) {
+export function MarketCard({ data, now, roles, bettors, creatorStake, highlight, admin, review, onBet, onChanged, onProof }: MarketCardProps) {
   const { t, lang } = useI18n()
   const { address } = useWallet()
   const cardRef = useRef<HTMLElement>(null)
@@ -316,7 +319,13 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
           </p>
         ) : null}
 
-        {status === 'open' && <LiveGauge description={ruleText} />}
+        {(status === 'open' || status === 'awaiting') && <LiveGauge description={ruleText} />}
+
+        {status !== 'open' && onProof && (
+          <div className="mt-4">
+            <ProofButton onClick={() => onProof(data)} />
+          </div>
+        )}
 
         <div className="mt-5">
           <OddsBlock totalYes={data.totalYes} totalNo={data.totalNo} />

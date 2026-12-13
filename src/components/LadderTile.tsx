@@ -9,6 +9,7 @@ import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
+import { ProofButton } from './ProofButton'
 import type { AssetId } from '@/lib/assets'
 
 /** The horizons (4h, 8h, 12h, 24h) of one coin from one batch in one tile, under their shared reference price. */
@@ -25,6 +26,7 @@ export function LadderTile({
   flagged,
   onOpen,
   onBet,
+  onProof,
 }: {
   pair: string
   asset: AssetId | null
@@ -39,6 +41,7 @@ export function LadderTile({
   flagged: (m: MarketView) => boolean
   onOpen: (m: MarketView) => void
   onBet: (m: MarketView, isYes: boolean) => void
+  onProof?: (m: MarketView) => void
 }) {
   const { t, lang } = useI18n()
   const pooled = items.reduce((sum, m) => sum + m.totalYes + m.totalNo, 0n)
@@ -82,21 +85,25 @@ export function LadderTile({
                   <MarketStatus m={m} now={now} compact />
                 </button>
               </div>
-              {(flagged(m) || phase !== 'open') && (
+              {flagged(m) && (
                 <div className="mt-1.5 flex items-center justify-end gap-1.5">
-                  {flagged(m) && (
-                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
-                      {t('Result under review')}
-                    </span>
-                  )}
+                  <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+                    {t('Result under review')}
+                  </span>
+                </div>
+              )}
+              <div className="mt-2">
+                <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
+              </div>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="flex items-center gap-1.5">
                   <ResultChip m={m} now={now} />
-                </div>
-              )}
-              {phase === 'open' && (
-                <div className="mt-2">
-                  <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} />
-                </div>
-              )}
+                  {phase !== 'open' && onProof && <ProofButton onClick={() => onProof(m)} />}
+                </span>
+                <button type="button" onClick={() => onOpen(m)} className="text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--ink-2)' }}>
+                  {t('Check the details')}
+                </button>
+              </div>
             </li>
           )
         })}

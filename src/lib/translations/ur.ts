@@ -712,4 +712,12 @@ export const ur: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "اب شرط نہیں لگائی جا سکتی۔ نتیجہ نتیجے کے وقت پر آئے گا۔",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "شرطیں نتیجے سے 2 گھنٹے پہلے تک کھلی رہتی ہیں: 4 گھنٹے کی مارکیٹ میں 2 گھنٹے، 8 گھنٹے میں 6 گھنٹے، 12 گھنٹے میں 10 گھنٹے اور 24 گھنٹے میں 22 گھنٹے۔ اسٹاکس میں Nasdaq کے اختتام سے 2 گھنٹے پہلے تک شرطیں لی جاتی ہیں۔",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "بیچ شروع ہوئے 10 منٹ سے زیادہ ہو گئے ہیں۔ حوالہ قیمتیں آغاز میں پڑھی گئی تھیں، اس لیے اب بنی مارکیٹس پرانی قیمتوں سے شروع ہوتی ہیں۔ جلدی تصدیق کریں یا دوبارہ شروع کریں۔",
+  "Created under an earlier rule": "پچھلے اصول کے تحت بنائی گئی",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "اس مارکیٹ کے بننے کے 30 منٹ بعد شرطیں بند ہو گئیں، نتیجے کے وقت سے بہت پہلے۔ اب بننے والی مارکیٹس میں شرطیں نتیجے سے 2 گھنٹے پہلے تک کھلی رہتی ہیں۔ یہ مارکیٹ بلاک چین پر رہتی ہے اور معمول کے مطابق طے اور ادا کی جاتی ہے۔",
+  "Check the details": "تفصیلات دیکھیں",
+  "Markets created under the earlier rule ({n})": "پچھلے اصول کے تحت بنی مارکیٹس ({n})",
+  "Hide them with the reason (one signature each)": "وجہ کے ساتھ چھپائیں (ہر ایک کے لیے ایک دستخط)",
+  "Showing the proof of this market only.": "صرف اس مارکیٹ کا ثبوت دکھایا جا رہا ہے۔",
+  "Show all proofs": "تمام ثبوت دکھائیں",
+  "Proof": "ثبوت",
 }

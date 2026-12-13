@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
-import { REASON_LABELS } from '@/lib/hideReasons'
+import { REASON_EXPLAIN, REASON_LABELS } from '@/lib/hideReasons'
 import { HIDE_REASONS, type HideReason } from '@/lib/hideMessage'
 import { Sheet } from './Sheet'
 
@@ -40,6 +40,11 @@ export function HideReasonSheet({
           </label>
         ))}
       </fieldset>
+      {REASON_EXPLAIN[reason] && (
+        <p className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+          {t(REASON_EXPLAIN[reason])}
+        </p>
+      )}
       <p className="mt-3 text-xs" style={{ color: 'var(--subtle)' }}>
         {t('You sign a message in your wallet. The reason, the date and your address are saved with it.')}
       </p>

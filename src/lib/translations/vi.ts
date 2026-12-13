@@ -712,4 +712,12 @@ export const vi: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "Không thể cược thêm. Kết quả sẽ có vào giờ có kết quả.",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Cược mở đến 2 giờ trước khi có kết quả: 2 giờ với thị trường 4 giờ, 6 giờ với 8 giờ, 10 giờ với 12 giờ và 22 giờ với 24 giờ. Cổ phiếu nhận cược đến 2 giờ trước khi Nasdaq đóng cửa.",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Đã hơn 10 phút kể từ khi bắt đầu lô. Giá tham chiếu được đọc lúc bắt đầu, nên các thị trường tạo bây giờ bắt đầu từ giá cũ hơn. Hãy xác nhận nhanh hơn hoặc bắt đầu lại.",
+  "Created under an earlier rule": "Được tạo theo quy tắc trước đây",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "Cược đã đóng 30 phút sau khi thị trường này được tạo, rất lâu trước giờ có kết quả. Các thị trường tạo bây giờ giữ cược mở đến 2 giờ trước khi có kết quả. Thị trường này vẫn nằm trên blockchain và được phân xử, trả thưởng bình thường.",
+  "Check the details": "Xem chi tiết",
+  "Markets created under the earlier rule ({n})": "Thị trường tạo theo quy tắc trước đây ({n})",
+  "Hide them with the reason (one signature each)": "Ẩn kèm lý do (mỗi thị trường một chữ ký)",
+  "Showing the proof of this market only.": "Chỉ hiển thị bằng chứng của thị trường này.",
+  "Show all proofs": "Hiện tất cả bằng chứng",
+  "Proof": "Bằng chứng",
 }

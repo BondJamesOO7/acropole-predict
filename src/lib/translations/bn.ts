@@ -712,4 +712,12 @@ export const bn: Record<string, string> = {
   "No more bets can be placed. The result comes at the result time.": "আর বাজি ধরা যাবে না। ফলাফল আসবে ফলাফলের সময়ে।",
   "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "বাজি ফলাফলের ২ ঘণ্টা আগে পর্যন্ত খোলা থাকে: ৪ ঘণ্টার মার্কেটে ২ ঘণ্টা, ৮ ঘণ্টায় ৬ ঘণ্টা, ১২ ঘণ্টায় ১০ ঘণ্টা এবং ২৪ ঘণ্টায় ২২ ঘণ্টা। স্টকে Nasdaq-এর ক্লোজের ২ ঘণ্টা আগে পর্যন্ত বাজি নেওয়া হয়।",
   "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "ব্যাচ শুরুর পর ১০ মিনিটের বেশি পার হয়েছে। রেফারেন্স দাম শুরুতে পড়া হয়েছিল, তাই এখন তৈরি মার্কেট পুরোনো দাম থেকে শুরু হয়। দ্রুত নিশ্চিত করুন বা আবার শুরু করুন।",
+  "Created under an earlier rule": "আগের নিয়মে তৈরি",
+  "Betting closed 30 minutes after this market was created, long before its result time. Markets created now keep betting open until 2 hours before the result. This market stays on the blockchain and is still resolved and paid as usual.": "এই মার্কেট তৈরির ৩০ মিনিট পরে বাজি বন্ধ হয়ে গেছে, ফলাফলের সময়ের অনেক আগে। এখন তৈরি মার্কেটে বাজি ফলাফলের ২ ঘণ্টা আগে পর্যন্ত খোলা থাকে। এই মার্কেট ব্লকচেইনে থাকে এবং স্বাভাবিকভাবে নিষ্পত্তি ও পেমেন্ট হয়।",
+  "Check the details": "বিস্তারিত দেখুন",
+  "Markets created under the earlier rule ({n})": "আগের নিয়মে তৈরি মার্কেট ({n})",
+  "Hide them with the reason (one signature each)": "কারণসহ লুকান (প্রতিটির জন্য একটি সই)",
+  "Showing the proof of this market only.": "শুধু এই মার্কেটের প্রমাণ দেখানো হচ্ছে।",
+  "Show all proofs": "সব প্রমাণ দেখান",
+  "Proof": "প্রমাণ",
 }
