@@ -1,5 +1,6 @@
 import { CircleCheck, CircleX, Undo2 } from 'lucide-react'
 import { useT } from '@/lib/i18n'
+import { EVEN_TEXT } from '@/lib/evenText'
 import { formatCents, formatCountdown, kindOfNet, type ResultKind } from '@/lib/market'
 
 interface ResultBannerProps {
@@ -15,7 +16,10 @@ interface ResultBannerProps {
   compact?: boolean
   /** A short line under the title, for example that the amount covers both of your bets. */
   note?: string
+  /** For break-even: says plainly why, and that the stake comes back. */
+  evenReason?: 'both' | 'alone'
 }
+
 
 const TONE = {
   won: { color: 'var(--success)', bg: 'var(--success-bg)', border: 'var(--success-border)', Icon: CircleCheck },
@@ -25,7 +29,7 @@ const TONE = {
 } as const
 
 /** The first thing a bettor sees after a result: "You Won +$12.50" in green or "You Lost -$5.00" in red. */
-export function ResultBanner({ kind: requested, net, final, finalizesAt, now, compact, note }: ResultBannerProps) {
+export function ResultBanner({ kind: requested, net, final, finalizesAt, now, compact, note, evenReason }: ResultBannerProps) {
   const t = useT()
   // Never show "You Won +$0.00": a net of zero is break-even, whatever kind was asked for.
   const kind = requested === 'won' || requested === 'lost' ? (kindOfNet(net) === 'even' ? 'even' : requested) : requested
@@ -49,6 +53,11 @@ export function ResultBanner({ kind: requested, net, final, finalizesAt, now, co
         {note && (
           <p className="mt-1 text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             {note}
+          </p>
+        )}
+        {kind === 'even' && evenReason && (
+          <p className="mt-1 text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
+            {t(EVEN_TEXT[evenReason])}
           </p>
         )}
         {!final && (

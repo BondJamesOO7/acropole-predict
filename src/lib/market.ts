@@ -123,6 +123,14 @@ export type ResultKind = 'won' | 'lost' | 'even' | 'refund'
 const HALF_CENT = 5000n
 
 /** Won, lost or break-even from the net profit. A net of zero (for example equal bets on both sides) is never "won". */
+/**
+ * Why a position ends even. "both": the wallet bet on YES and NO, so the two cancel out. "alone": it bet on one side and
+ * nobody bet against it, so the stake simply comes back.
+ */
+export function evenReasonOf(m: Pick<MarketView, 'yesStake' | 'noStake'>): 'both' | 'alone' {
+  return m.yesStake > 0n && m.noStake > 0n ? 'both' : 'alone'
+}
+
 export function kindOfNet(net: bigint): 'won' | 'lost' | 'even' {
   if (net >= HALF_CENT) return 'won'
   if (net <= -HALF_CENT) return 'lost'

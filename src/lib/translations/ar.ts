@@ -694,4 +694,9 @@ export const ar: Record<string, string> = {
   "Most traded": "الأكثر تداولًا",
   "Closing soon": "يُغلق قريبًا",
   "Chance": "الاحتمال",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "راهنت على الجانبين، لذا يلغي الرهانان بعضهما. تستعيد بالضبط ما راهنت به، دون ربح أو خسارة. استلمه عندما تُفتح المدفوعات.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "لم يراهن أحد ضدك، لذا لا شيء لتربحه. تستعيد بالضبط ما راهنت به. استلمه عندما تُفتح المدفوعات.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "انتهت {n} أسواق بالتعادل: تستعيد في كل منها بالضبط ما راهنت به، دون ربح أو خسارة.",
+  "Break-even and refunds": "التعادل والاسترداد",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "التعادل: يلغي رهاناك بعضهما (مثل المبلغ نفسه على نعم ولا) أو لم يراهن أحد ضدك، فتستعيد بالضبط ما راهنت به. الاسترداد: إذا لم يراهن أحد على الجانب الفائز، أو لم تُحدَّد نتيجة خلال 3 أيام، تُعاد كل الرهانات كاملة. في الحالتين تستلم المال مثل أي دفعة. لا توجد رسوم.",
 }

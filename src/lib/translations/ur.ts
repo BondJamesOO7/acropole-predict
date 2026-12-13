@@ -694,4 +694,9 @@ export const ur: Record<string, string> = {
   "Most traded": "سب سے زیادہ ٹریڈ",
   "Closing soon": "جلد بند",
   "Chance": "امکان",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "آپ نے دونوں طرف شرط لگائی، اس لیے دونوں شرطیں ایک دوسرے کو کاٹ دیتی ہیں۔ آپ کو ٹھیک وہی رقم واپس ملتی ہے جو آپ نے لگائی تھی، نہ منافع نہ نقصان۔ ادائیگیاں کھلنے پر کلیم کریں۔",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "کسی نے آپ کے خلاف شرط نہیں لگائی، اس لیے جیتنے کو کچھ نہیں۔ آپ کو ٹھیک وہی رقم واپس ملتی ہے جو آپ نے لگائی تھی۔ ادائیگیاں کھلنے پر کلیم کریں۔",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} مارکیٹس برابر پر ختم ہوئیں: ہر ایک میں آپ کو ٹھیک وہی رقم واپس ملتی ہے جو آپ نے لگائی تھی، نہ منافع نہ نقصان۔",
+  "Break-even and refunds": "برابر اور واپسی",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "برابر: آپ کی شرطیں ایک دوسرے کو کاٹ دیتی ہیں (مثلاً ہاں اور نہیں پر برابر رقم) یا کسی نے آپ کے خلاف شرط نہیں لگائی، اس لیے آپ کو ٹھیک وہی رقم واپس ملتی ہے جو آپ نے لگائی تھی۔ واپسی: اگر جیتنے والی طرف کسی نے شرط نہیں لگائی، یا 3 دن میں کوئی نتیجہ طے نہ ہوا، تو ہر شرط پوری واپس ہوتی ہے۔ دونوں صورتوں میں آپ رقم کو کسی بھی ادائیگی کی طرح کلیم کرتے ہیں۔ کوئی فیس نہیں۔",
 }

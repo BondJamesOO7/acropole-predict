@@ -692,4 +692,9 @@ export const el: Record<string, string> = {
   "Most traded": "Πιο συναλλασσόμενη",
   "Closing soon": "Κλείνει σύντομα",
   "Chance": "Πιθανότητα",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "Στοιχηματίσατε και στις δύο πλευρές, οπότε τα δύο στοιχήματα αλληλοαναιρούνται. Παίρνετε πίσω ακριβώς όσα βάλατε, χωρίς κέρδος ή ζημιά. Εισπράξτε όταν ανοίξουν οι πληρωμές.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Κανείς δεν στοιχημάτισε εναντίον σας, οπότε δεν υπάρχει κάτι να κερδίσετε. Παίρνετε πίσω ακριβώς όσα βάλατε. Εισπράξτε όταν ανοίξουν οι πληρωμές.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} αγορές έληξαν ισόπαλες: παίρνετε πίσω ακριβώς όσα βάλατε σε καθεμία, χωρίς κέρδος ή ζημιά.",
+  "Break-even and refunds": "Ισοπαλία και επιστροφές",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Ισοπαλία: τα στοιχήματά σας αλληλοαναιρούνται (π.χ. το ίδιο ποσό σε ΝΑΙ και ΟΧΙ) ή κανείς δεν στοιχημάτισε εναντίον σας, οπότε παίρνετε πίσω ακριβώς όσα βάλατε. Επιστροφή: αν κανείς δεν στοιχημάτισε στη νικήτρια πλευρά ή δεν οριστεί αποτέλεσμα σε 3 ημέρες, όλα τα στοιχήματα επιστρέφονται ολόκληρα. Και στις δύο περιπτώσεις εισπράττετε τα χρήματα όπως κάθε πληρωμή. Δεν υπάρχει προμήθεια.",
 }

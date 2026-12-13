@@ -694,4 +694,9 @@ export const hi: Record<string, string> = {
   "Most traded": "सबसे ज़्यादा ट्रेड",
   "Closing soon": "जल्द बंद",
   "Chance": "संभावना",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "आपने दोनों तरफ़ दांव लगाया, इसलिए दोनों दांव एक-दूसरे को काट देते हैं। आपको ठीक वही रकम वापस मिलती है जो आपने लगाई थी, न लाभ न हानि। भुगतान खुलने पर क्लेम करें।",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "किसी ने आपके खिलाफ़ दांव नहीं लगाया, इसलिए जीतने को कुछ नहीं है। आपको ठीक वही रकम वापस मिलती है जो आपने लगाई थी। भुगतान खुलने पर क्लेम करें।",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} मार्केट बराबरी पर खत्म हुए: हर एक में आपको ठीक वही रकम वापस मिलती है जो आपने लगाई थी, न लाभ न हानि।",
+  "Break-even and refunds": "बराबरी और रिफ़ंड",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "बराबरी: आपके दांव एक-दूसरे को काट देते हैं (जैसे हाँ और नहीं पर बराबर रकम) या किसी ने आपके खिलाफ़ दांव नहीं लगाया, इसलिए आपको ठीक वही रकम वापस मिलती है जो आपने लगाई थी। रिफ़ंड: अगर जीतने वाले पक्ष पर किसी ने दांव नहीं लगाया, या 3 दिन में कोई नतीजा तय नहीं हुआ, तो हर दांव पूरा लौटाया जाता है। दोनों हालात में आप पैसे को किसी भी भुगतान की तरह क्लेम करते हैं। कोई फ़ीस नहीं है।",
 }

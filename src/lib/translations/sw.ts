@@ -694,4 +694,9 @@ export const sw: Record<string, string> = {
   "Most traded": "Inayouzwa zaidi",
   "Closing soon": "Inafungwa hivi karibuni",
   "Chance": "Uwezekano",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "Uliweka dau pande zote mbili, kwa hiyo dau hizo mbili zinafutana. Unarudishiwa hasa ulichoweka, bila faida wala hasara. Dai wakati malipo yatakapofunguka.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Hakuna aliyeweka dau dhidi yako, kwa hiyo hakuna cha kushinda. Unarudishiwa hasa ulichoweka. Dai wakati malipo yatakapofunguka.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "Masoko {n} yaliisha kwa sare: unarudishiwa hasa ulichoweka katika kila moja, bila faida wala hasara.",
+  "Break-even and refunds": "Sare na marejesho",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Sare: dau zako zinafutana (kwa mfano kiasi kilekile kwenye NDIYO na HAPANA) au hakuna aliyeweka dau dhidi yako, kwa hiyo unarudishiwa hasa ulichoweka. Marejesho: kama hakuna aliyeweka dau upande unaoshinda, au hakuna matokeo yaliyowekwa ndani ya siku 3, dau zote zinarudishwa kamili. Katika hali zote mbili unadai pesa kama malipo yoyote. Hakuna ada.",
 }

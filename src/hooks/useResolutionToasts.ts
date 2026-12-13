@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { toast } from 'sonner'
 import { tr } from '@/lib/i18n'
-import { formatCents, getStatus, parseQuestion, userResult, type MarketStatus, type MarketView } from '@/lib/market'
+import { EVEN_TEXT } from '@/lib/evenText'
+import { evenReasonOf, formatCents, getStatus, parseQuestion, userResult, type MarketStatus, type MarketView } from '@/lib/market'
 import { localizeTitle } from '@/lib/questionText'
 import { getLang } from '@/lib/i18n'
 
@@ -30,6 +31,7 @@ export function useResolutionToasts(markets: MarketView[]) {
       const result = userResult(m, nowSec)
       if (result?.kind === 'won') toast.success(tr('You Won +${amount}', { amount: formatCents(result.net) }), { description: title, duration: 12000 })
       else if (result?.kind === 'lost') toast.error(tr('You Lost -${amount}', { amount: formatCents(result.net) }), { description: title, duration: 12000 })
+      else if (result?.kind === 'even') toast.info(tr('Break-even'), { description: `${title}. ${tr(EVEN_TEXT[evenReasonOf(m)])}`, duration: 12000 })
       else if (result) toast.info(tr('Market resolved'), { description: title, duration: 8000 })
       else toast.info(tr('Market resolved: {side}', { side: m.yesWins ? tr('YES') : tr('NO') }), { description: title, duration: 6000 })
     }

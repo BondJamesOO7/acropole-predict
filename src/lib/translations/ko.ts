@@ -694,4 +694,9 @@ export const ko: Record<string, string> = {
   "Most traded": "거래 최다",
   "Closing soon": "곧 마감",
   "Chance": "확률",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "양쪽에 모두 베팅해서 두 베팅이 서로 상쇄됩니다. 베팅한 금액을 정확히 돌려받으며 이익도 손실도 없습니다. 지급이 열리면 수령하세요.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "아무도 반대편에 베팅하지 않아 얻을 것이 없습니다. 베팅한 금액을 정확히 돌려받습니다. 지급이 열리면 수령하세요.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "마켓 {n}개가 본전으로 끝났습니다. 각 마켓에서 베팅한 금액을 정확히 돌려받으며 이익도 손실도 없습니다.",
+  "Break-even and refunds": "본전과 환불",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "본전: 내 베팅이 서로 상쇄되거나(예: 예와 아니오에 같은 금액) 아무도 반대편에 베팅하지 않아 베팅한 금액을 정확히 돌려받는 경우입니다. 환불: 이긴 쪽에 아무도 베팅하지 않았거나 3일 안에 결과가 설정되지 않으면 모든 베팅이 전액 반환됩니다. 두 경우 모두 다른 지급처럼 직접 수령합니다. 수수료는 없습니다.",
 }

@@ -27,6 +27,10 @@ const STEPS: { title: string; detail: string }[] = [
     detail: T('Winners share the pool in proportion to their bets. If nobody sets a result within 3 days, or nobody bet on the winner, everyone gets their bet back.'),
   },
   {
+    title: T('Break-even and refunds'),
+    detail: T('Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.'),
+  },
+  {
     title: T('Test USDC only'),
     detail: T('The Arc Testnet has no real value. Use a test wallet and never share a private key or recovery phrase.'),
   },

@@ -701,4 +701,9 @@ export const zh: Record<string, string> = {
   "Most traded": "交易最多",
   "Closing soon": "即将截止",
   "Chance": "概率",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "你在两边都下了注，两笔投注互相抵消。你会拿回正好等于投入的金额，没有盈利也没有亏损。付款开放后领取。",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "没有人押你的对立面，所以没有可赢的。你会拿回正好等于投入的金额。付款开放后领取。",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} 个市场以持平结束：每个市场你都会拿回正好等于投入的金额，没有盈利也没有亏损。",
+  "Break-even and refunds": "持平和退款",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "持平：你的投注互相抵消（例如在“是”和“否”上投入相同金额），或没有人押你的对立面，所以你会拿回正好等于投入的金额。退款：如果没有人押获胜的一方，或 3 天内没有设置结果，所有投注都会全额退还。两种情况下你都像领取其他付款一样领取。没有手续费。",
 }

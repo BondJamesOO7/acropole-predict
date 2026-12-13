@@ -694,4 +694,9 @@ export const bn: Record<string, string> = {
   "Most traded": "সবচেয়ে বেশি লেনদেন",
   "Closing soon": "শীঘ্রই বন্ধ",
   "Chance": "সম্ভাবনা",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "আপনি দুই দিকেই বাজি ধরেছেন, তাই দুটি বাজি একে অপরকে কাটাকাটি করে। আপনি যা ধরেছিলেন ঠিক তা-ই ফেরত পাবেন, লাভ বা ক্ষতি ছাড়া। পেমেন্ট খুললে ক্লেম করুন।",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "কেউ আপনার বিপক্ষে বাজি ধরেনি, তাই জেতার কিছু নেই। আপনি যা ধরেছিলেন ঠিক তা-ই ফেরত পাবেন। পেমেন্ট খুললে ক্লেম করুন।",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n}টি মার্কেট সমানে শেষ হয়েছে: প্রতিটিতে আপনি যা ধরেছিলেন ঠিক তা-ই ফেরত পাবেন, লাভ বা ক্ষতি ছাড়া।",
+  "Break-even and refunds": "সমান-সমান ও ফেরত",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "সমান-সমান: আপনার বাজিগুলো একে অপরকে কাটাকাটি করে (যেমন হ্যাঁ ও না-তে সমান পরিমাণ) অথবা কেউ আপনার বিপক্ষে বাজি ধরেনি, তাই আপনি যা ধরেছিলেন ঠিক তা-ই ফেরত পান। ফেরত: যদি বিজয়ী দিকে কেউ বাজি না ধরে, বা ৩ দিনের মধ্যে কোনো ফলাফল ঠিক না হয়, তাহলে সব বাজি পুরোপুরি ফেরত যায়। দুই ক্ষেত্রেই আপনি অন্য পেমেন্টের মতো টাকা ক্লেম করেন। কোনো ফি নেই।",
 }

@@ -703,4 +703,9 @@ export const pt: Record<string, string> = {
   "Most traded": "Mais negociado",
   "Closing soon": "Fecha em breve",
   "Chance": "Chance",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "Você apostou nos dois lados, então as duas apostas se anulam. Você recebe de volta exatamente o que apostou, sem ganho nem perda. Resgate quando os pagamentos abrirem.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Ninguém apostou contra você, então não há o que ganhar. Você recebe de volta exatamente o que apostou. Resgate quando os pagamentos abrirem.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} mercados terminaram empatados: você recebe de volta exatamente o que apostou em cada um, sem ganho nem perda.",
+  "Break-even and refunds": "Empate e reembolsos",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Empate: suas apostas se anulam (por exemplo, o mesmo valor em SIM e NÃO) ou ninguém apostou contra você, então você recebe de volta exatamente o que apostou. Reembolso: se ninguém apostou no lado vencedor, ou se nenhum resultado for definido em 3 dias, todas as apostas voltam por inteiro. Nos dois casos você resgata o dinheiro como qualquer pagamento. Não há taxa.",
 }

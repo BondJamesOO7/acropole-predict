@@ -702,4 +702,9 @@ export const es: Record<string, string> = {
   "Most traded": "Más negociado",
   "Closing soon": "Cierra pronto",
   "Chance": "Probabilidad",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "Apostaste en los dos lados, así que las dos apuestas se anulan. Recuperas exactamente lo que apostaste, sin ganancia ni pérdida. Reclámalo cuando se abran los pagos.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Nadie apostó en contra, así que no hay nada que ganar. Recuperas exactamente lo que apostaste. Reclámalo cuando se abran los pagos.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} mercados terminaron sin cambios: recuperas exactamente lo que apostaste en cada uno, sin ganancia ni pérdida.",
+  "Break-even and refunds": "Sin cambios y reembolsos",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Sin cambios: tus apuestas se anulan (por ejemplo, el mismo importe en SÍ y NO) o nadie apostó en contra, así que recuperas exactamente lo que apostaste. Reembolso: si nadie apostó por el lado ganador, o no se fija un resultado en 3 días, todas las apuestas se devuelven completas. En ambos casos reclamas el dinero como cualquier pago. No hay comisión.",
 }

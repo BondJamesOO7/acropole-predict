@@ -692,4 +692,9 @@ export const it: Record<string, string> = {
   "Most traded": "Più scambiato",
   "Closing soon": "Chiude presto",
   "Chance": "Probabilità",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "Hai scommesso su entrambi i lati, quindi le due scommesse si annullano. Riottieni esattamente quanto hai puntato, senza guadagno né perdita. Riscuoti quando i pagamenti si aprono.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Nessuno ha scommesso contro di te, quindi non c'è nulla da vincere. Riottieni esattamente quanto hai puntato. Riscuoti quando i pagamenti si aprono.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} mercati sono finiti in pareggio: riottieni esattamente quanto hai puntato in ciascuno, senza guadagno né perdita.",
+  "Break-even and refunds": "Pareggio e rimborsi",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "In pareggio: le tue scommesse si annullano (per esempio lo stesso importo su SÌ e NO) oppure nessuno ha scommesso contro di te, quindi riottieni esattamente quanto hai puntato. Rimborso: se nessuno ha scommesso sul lato vincente, o se nessun risultato viene impostato entro 3 giorni, tutte le scommesse tornano per intero. In entrambi i casi riscuoti il denaro come qualsiasi pagamento. Non ci sono commissioni.",
 }

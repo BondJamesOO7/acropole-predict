@@ -3,7 +3,7 @@ import { X } from 'lucide-react'
 import { useWallet } from '@/lib/wallet'
 import { useI18n } from '@/lib/i18n'
 import { displayTitle } from '@/lib/questionText'
-import { parseQuestion, resultTimeOf, userResult, type MarketView } from '@/lib/market'
+import { evenReasonOf, parseQuestion, resultTimeOf, userResult, type MarketView } from '@/lib/market'
 import { ResultBanner } from './ResultBanner'
 
 const RECENT_SECONDS = 24 * 60 * 60
@@ -35,52 +35,75 @@ export function ResolvedBanner({ markets, now, onOpenBets }: { markets: MarketVi
     .map((m) => ({ m, r: userResult(m, now) }))
     .filter(({ m, r }) => r !== null && r.kind !== 'refund' && now - resultTimeOf(m) < RECENT_SECONDS && !isSeen(address, m.uid))
   if (alerts.length === 0) return null
+  // Break-even results are grouped in one banner, so a batch of seeded markets does not fill the screen.
+  const evens = alerts.filter(({ r }) => r?.kind === 'even')
+  const decisive = alerts.filter(({ r }) => r?.kind !== 'even')
 
-  const close = (uid: string) => {
+  const close = (uids: string[]) => {
     try {
-      localStorage.setItem(seenKey(address, uid), '1')
+      for (const uid of uids) localStorage.setItem(seenKey(address, uid), '1')
     } catch {
       // The banner just comes back after a reload.
     }
     setClosed((n) => n + 1)
   }
+  const evenFinal = evens.every(({ r }) => r?.final)
+  const evenWait = evens.reduce((latest, { m, r }) => (r && !r.final ? Math.max(latest, m.finalizesAt) : latest), 0)
 
   return (
     <div className="sticky top-2 z-30 mb-4 space-y-2" role="region" aria-label={t('Resolved markets')}>
-      {alerts.slice(0, MAX_SHOWN).map(({ m, r }) =>
+      {decisive.slice(0, MAX_SHOWN).map(({ m, r }) =>
         r ? (
           <div key={m.uid} className="rounded-3xl p-1.5 shadow-xl" style={{ background: 'var(--bg, #090d16)', border: '1px solid var(--border)' }}>
             <ResultBanner kind={r.kind} net={r.net} final={r.final} finalizesAt={m.finalizesAt} now={now} note={displayTitle(parseQuestion(m.question).title, resultTimeOf(m), lang)} />
-            <div className="mt-1.5 flex items-center justify-end gap-1.5 px-1">
-              <button
-                type="button"
-                onClick={() => {
-                  onOpenBets()
-                  close(m.uid)
-                }}
-                className="rounded-full px-3 py-1 text-xs font-semibold"
-                style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
-              >
-                {t('My bets')}
-              </button>
-              <button
-                type="button"
-                onClick={() => close(m.uid)}
-                aria-label={t('Close')}
-                className="flex size-7 items-center justify-center rounded-full"
-                style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}
-              >
-                <X className="size-3.5" />
-              </button>
-            </div>
+            <Actions onBets={() => { onOpenBets(); close([m.uid]) }} onClose={() => close([m.uid])} />
           </div>
         ) : null,
       )}
-      {alerts.length > MAX_SHOWN && (
+      {evens.length > 0 && (
+        <div className="rounded-3xl p-1.5 shadow-xl" style={{ background: 'var(--bg, #090d16)', border: '1px solid var(--border)' }}>
+          {evens.length === 1 && evens[0].r ? (
+            <ResultBanner
+              kind="even"
+              net={0n}
+              final={evens[0].r.final}
+              finalizesAt={evens[0].m.finalizesAt}
+              now={now}
+              note={displayTitle(parseQuestion(evens[0].m.question).title, resultTimeOf(evens[0].m), lang)}
+              evenReason={evenReasonOf(evens[0].m)}
+            />
+          ) : (
+            <ResultBanner
+              kind="even"
+              net={0n}
+              final={evenFinal}
+              finalizesAt={evenWait}
+              now={now}
+              note={t('{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.', { n: evens.length })}
+            />
+          )}
+          <Actions onBets={() => { onOpenBets(); close(evens.map(({ m }) => m.uid)) }} onClose={() => close(evens.map(({ m }) => m.uid))} />
+        </div>
+      )}
+      {decisive.length > MAX_SHOWN && (
         <p className="text-center text-xs font-semibold" style={{ color: 'var(--ink-2)' }}>
-          {t('{n} more resolved markets in My bets', { n: alerts.length - MAX_SHOWN })}
+          {t('{n} more resolved markets in My bets', { n: decisive.length - MAX_SHOWN })}
         </p>
       )}
+    </div>
+  )
+}
+
+function Actions({ onBets, onClose }: { onBets: () => void; onClose: () => void }) {
+  const { t } = useI18n()
+  return (
+    <div className="mt-1.5 flex items-center justify-end gap-1.5 px-1">
+      <button type="button" onClick={onBets} className="rounded-full px-3 py-1 text-xs font-semibold" style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}>
+        {t('My bets')}
+      </button>
+      <button type="button" onClick={onClose} aria-label={t('Close')} className="flex size-7 items-center justify-center rounded-full" style={{ background: 'var(--surface-strong)', color: 'var(--ink)' }}>
+        <X className="size-3.5" />
+      </button>
     </div>
   )
 }

@@ -694,4 +694,9 @@ export const tr: Record<string, string> = {
   "Most traded": "En çok işlem gören",
   "Closing soon": "Yakında kapanıyor",
   "Chance": "Olasılık",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "İki tarafa da bahis yaptınız, bu yüzden iki bahis birbirini götürür. Yatırdığınızı tam olarak geri alırsınız, kâr da zarar da olmaz. Ödemeler açılınca talep edin.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Kimse size karşı bahis yapmadı, bu yüzden kazanılacak bir şey yok. Yatırdığınızı tam olarak geri alırsınız. Ödemeler açılınca talep edin.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} pazar başa baş bitti: her birinde yatırdığınızı tam olarak geri alırsınız, kâr da zarar da olmaz.",
+  "Break-even and refunds": "Başa baş ve iadeler",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Başa baş: bahisleriniz birbirini götürür (örneğin EVET ve HAYIR'a aynı tutar) ya da kimse size karşı bahis yapmaz, böylece yatırdığınızı tam olarak geri alırsınız. İade: kazanan tarafa kimse bahis yapmadıysa veya 3 gün içinde sonuç belirlenmezse tüm bahisler eksiksiz iade edilir. Her iki durumda da parayı diğer ödemeler gibi talep edersiniz. Komisyon yoktur.",
 }

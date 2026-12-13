@@ -26,6 +26,7 @@ import {
   type BetRow,
   type BetStatus,
   type MarketView,
+  evenReasonOf,
 } from '@/lib/market'
 
 interface MyBetsProps {
@@ -303,6 +304,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
             final={!row.provisional}
             finalizesAt={m.finalizesAt}
             now={now}
+            evenReason={evenReasonOf(m)}
           />
         </div>
       )}

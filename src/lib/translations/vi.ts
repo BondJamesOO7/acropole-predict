@@ -694,4 +694,9 @@ export const vi: Record<string, string> = {
   "Most traded": "Giao dịch nhiều nhất",
   "Closing soon": "Sắp đóng",
   "Chance": "Khả năng",
+  "You bet on both sides, so the two bets cancel out. You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "Bạn đã cược cả hai phía nên hai cược triệt tiêu nhau. Bạn nhận lại đúng số đã cược, không lãi không lỗ. Hãy nhận khi thanh toán mở.",
+  "Nobody bet against you, so there is nothing to win. You get back exactly what you staked. Claim it when payouts open.": "Không ai cược đối lập với bạn nên không có gì để thắng. Bạn nhận lại đúng số đã cược. Hãy nhận khi thanh toán mở.",
+  "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} thị trường kết thúc hòa vốn: bạn nhận lại đúng số đã cược ở mỗi thị trường, không lãi không lỗ.",
+  "Break-even and refunds": "Hòa vốn và hoàn tiền",
+  "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Hòa vốn: các cược của bạn triệt tiêu nhau (ví dụ cùng số tiền vào CÓ và KHÔNG) hoặc không ai cược đối lập, nên bạn nhận lại đúng số đã cược. Hoàn tiền: nếu không ai cược vào phía thắng, hoặc không có kết quả nào được đặt trong 3 ngày, mọi cược được trả lại đầy đủ. Cả hai trường hợp bạn nhận tiền như mọi khoản thanh toán. Không có phí.",
 }
