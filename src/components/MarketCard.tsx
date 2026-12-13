@@ -285,7 +285,7 @@ export function MarketCard({ data, now, roles, bettors, creatorStake, highlight,
         </p>
         {result && (
           <div className="mt-4">
-            <ResultBanner kind={result.kind} net={result.net} final={result.final} finalizesAt={data.finalizesAt} now={now} evenReason={evenReasonOf(data)} />
+            <ResultBanner kind={result.kind} net={result.net} final={result.final} finalizesAt={data.finalizesAt} now={now} evenReason={evenReasonOf(data, address)} />
           </div>
         )}
         <div className="mt-4 flex items-center justify-between gap-3 border-t pt-3.5" style={{ borderColor: 'var(--border)' }}>

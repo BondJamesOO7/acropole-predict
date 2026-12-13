@@ -699,4 +699,9 @@ export const ko: Record<string, string> = {
   "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "마켓 {n}개가 본전으로 끝났습니다. 각 마켓에서 베팅한 금액을 정확히 돌려받으며 이익도 손실도 없습니다.",
   "Break-even and refunds": "본전과 환불",
   "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "본전: 내 베팅이 서로 상쇄되거나(예: 예와 아니오에 같은 금액) 아무도 반대편에 베팅하지 않아 베팅한 금액을 정확히 돌려받는 경우입니다. 환불: 이긴 쪽에 아무도 베팅하지 않았거나 3일 안에 결과가 설정되지 않으면 모든 베팅이 전액 반환됩니다. 두 경우 모두 다른 지급처럼 직접 수령합니다. 수수료는 없습니다.",
+  "The creator bets on both sides so new bettors never find an empty market. Your opening liquidity comes back to you: claim it when payouts open.": "개설자는 양쪽에 베팅해서 나중에 오는 사람이 빈 마켓을 보지 않게 합니다. 초기 유동성은 다시 돌아옵니다. 지급이 열리면 수령하세요.",
+  "You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "베팅한 금액을 정확히 돌려받으며 이익도 손실도 없습니다. 지급이 열리면 수령하세요.",
+  "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "마켓 개설자는 예와 아니오에 같은 금액을 베팅해, 새 베터가 들어올 때 마켓이 비어 있지 않게 합니다. 마켓에 개설자 유동성으로 표시됩니다.",
+  "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "본전: 아무도 반대편에 베팅하지 않았다면 베팅금을 그대로 돌려받습니다. 환불: 이긴 쪽에 아무도 베팅하지 않았거나 3일 안에 결과가 설정되지 않으면 모든 베팅이 전액 반환됩니다. 두 경우 모두 다른 지급처럼 직접 수령합니다. 수수료는 없습니다.",
+  "The creator bets on both sides so new bettors never find an empty market.": "개설자는 양쪽에 베팅해서 새 베터가 빈 마켓을 보지 않게 합니다.",
 }

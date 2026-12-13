@@ -706,4 +706,9 @@ export const zh: Record<string, string> = {
   "{n} markets ended even: you get back exactly what you staked in each one, with no gain and no loss.": "{n} 个市场以持平结束：每个市场你都会拿回正好等于投入的金额，没有盈利也没有亏损。",
   "Break-even and refunds": "持平和退款",
   "Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "持平：你的投注互相抵消（例如在“是”和“否”上投入相同金额），或没有人押你的对立面，所以你会拿回正好等于投入的金额。退款：如果没有人押获胜的一方，或 3 天内没有设置结果，所有投注都会全额退还。两种情况下你都像领取其他付款一样领取。没有手续费。",
+  "The creator bets on both sides so new bettors never find an empty market. Your opening liquidity comes back to you: claim it when payouts open.": "创建者在两边都下注，这样后来的人不会看到空的市场。你的初始流动性会回到你手中：付款开放后领取。",
+  "You get back exactly what you staked, with no gain and no loss. Claim it when payouts open.": "你会拿回正好等于投入的金额，没有盈利也没有亏损。付款开放后领取。",
+  "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "市场创建者在“是”和“否”上投入相同金额，这样新投注者到来时市场不会是空的。它会在市场上显示为创建者流动性。",
+  "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "持平：如果没有人押你的对立面，你就是拿回自己的投注。退款：如果没有人押获胜的一方，或 3 天内没有设置结果，所有投注都会全额退还。两种情况下你都像领取其他付款一样领取。没有手续费。",
+  "The creator bets on both sides so new bettors never find an empty market.": "创建者在两边都下注，这样新投注者不会看到空的市场。",
 }

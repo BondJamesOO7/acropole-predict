@@ -12,7 +12,7 @@ const STEPS: { title: string; detail: string }[] = [
   },
   {
     title: T('Creators add opening liquidity'),
-    detail: T('A creator may put the same amount on YES and NO so the market does not open empty. It is shown on the market as creator liquidity, and it can win or lose like any bet.'),
+    detail: T('The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.'),
   },
   {
     title: T('Betting ends early'),
@@ -28,7 +28,7 @@ const STEPS: { title: string; detail: string }[] = [
   },
   {
     title: T('Break-even and refunds'),
-    detail: T('Break-even: your bets cancel out (for example the same amount on YES and NO) or nobody bet against you, so you get back exactly what you staked. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.'),
+    detail: T('Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.'),
   },
   {
     title: T('Test USDC only'),

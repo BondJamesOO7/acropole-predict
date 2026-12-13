@@ -124,11 +124,13 @@ const HALF_CENT = 5000n
 
 /** Won, lost or break-even from the net profit. A net of zero (for example equal bets on both sides) is never "won". */
 /**
- * Why a position ends even. "both": the wallet bet on YES and NO, so the two cancel out. "alone": it bet on one side and
- * nobody bet against it, so the stake simply comes back.
+ * Why a position ends even. "creator": the market creator's opening liquidity (the same amount on both sides, so new
+ * bettors never find an empty market). "alone": a bet on one side that nobody bet against, so the stake simply comes back.
+ * "generic": any other position that nets to zero.
  */
-export function evenReasonOf(m: Pick<MarketView, 'yesStake' | 'noStake'>): 'both' | 'alone' {
-  return m.yesStake > 0n && m.noStake > 0n ? 'both' : 'alone'
+export function evenReasonOf(m: Pick<MarketView, 'yesStake' | 'noStake' | 'creator'>, address?: string): 'creator' | 'alone' | 'generic' {
+  if (m.yesStake > 0n && m.noStake > 0n) return address && m.creator.toLowerCase() === address.toLowerCase() ? 'creator' : 'generic'
+  return 'alone'
 }
 
 export function kindOfNet(net: bigint): 'won' | 'lost' | 'even' {

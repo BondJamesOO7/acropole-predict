@@ -33,7 +33,8 @@ export function ResolvedBanner({ markets, now, onOpenBets }: { markets: MarketVi
 
   const alerts = markets
     .map((m) => ({ m, r: userResult(m, now) }))
-    .filter(({ m, r }) => r !== null && r.kind !== 'refund' && now - resultTimeOf(m) < RECENT_SECONDS && !isSeen(address, m.uid))
+    // The creator's opening liquidity (the same amount on both sides) comes back as it was put in, so it is not announced.
+    .filter(({ m, r }) => r !== null && r.kind !== 'refund' && !(r.kind === 'even' && evenReasonOf(m, address) === 'creator') && now - resultTimeOf(m) < RECENT_SECONDS && !isSeen(address, m.uid))
   if (alerts.length === 0) return null
   // Break-even results are grouped in one banner, so a batch of seeded markets does not fill the screen.
   const evens = alerts.filter(({ r }) => r?.kind === 'even')
@@ -70,7 +71,7 @@ export function ResolvedBanner({ markets, now, onOpenBets }: { markets: MarketVi
               finalizesAt={evens[0].m.finalizesAt}
               now={now}
               note={displayTitle(parseQuestion(evens[0].m.question).title, resultTimeOf(evens[0].m), lang)}
-              evenReason={evenReasonOf(evens[0].m)}
+              evenReason={evenReasonOf(evens[0].m, address)}
             />
           ) : (
             <ResultBanner

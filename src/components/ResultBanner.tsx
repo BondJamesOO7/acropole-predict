@@ -17,7 +17,7 @@ interface ResultBannerProps {
   /** A short line under the title, for example that the amount covers both of your bets. */
   note?: string
   /** For break-even: says plainly why, and that the stake comes back. */
-  evenReason?: 'both' | 'alone'
+  evenReason?: 'creator' | 'generic' | 'alone'
 }
 
 
@@ -34,9 +34,10 @@ export function ResultBanner({ kind: requested, net, final, finalizesAt, now, co
   // Never show "You Won +$0.00": a net of zero is break-even, whatever kind was asked for.
   const kind = requested === 'won' || requested === 'lost' ? (kindOfNet(net) === 'even' ? 'even' : requested) : requested
   const tone = TONE[kind]
-  const title = kind === 'won' ? t('You Won') : kind === 'lost' ? t('You Lost') : kind === 'refund' ? t('Stake refunded') : t('Break-even')
+  const title =
+    kind === 'won' ? t('You Won') : kind === 'lost' ? t('You Lost') : kind === 'refund' ? t('Stake refunded') : evenReason === 'creator' ? t('Creator liquidity') : t('Break-even')
   const amount =
-    kind === 'won' ? `+$${formatCents(net)}` : kind === 'lost' ? `-$${formatCents(net)}` : kind === 'even' ? '$0.00' : null
+    kind === 'won' ? `+$${formatCents(net)}` : kind === 'lost' ? `-$${formatCents(net)}` : kind === 'even' && evenReason !== 'creator' ? '$0.00' : null
   const waitLeft = finalizesAt !== undefined ? Math.max(0, finalizesAt - now) : 0
 
   return (

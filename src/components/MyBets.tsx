@@ -198,6 +198,7 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
   const resolving = status === 'awaiting' && row.phase === 'resolving'
   const resolveLeft = autoResolveCountdown(m, now)
   // With YES and NO in the same market one side always wins and the other loses, so the banner shows the net of both.
+  const { address } = useWallet()
   const combined = row.hedged ? userResult(m, now) : null
   const bannerKind = combined
     ? combined.kind
@@ -300,11 +301,11 @@ function BetRowItem({ row, now, onChanged }: { row: BetRow; now: number; onChang
             compact
             kind={bannerKind}
             net={bannerNet}
-            note={combined ? t('Net of your YES and NO bets') : undefined}
+            note={combined && evenReasonOf(m, address) !== 'creator' ? t('Net of your YES and NO bets') : undefined}
             final={!row.provisional}
             finalizesAt={m.finalizesAt}
             now={now}
-            evenReason={evenReasonOf(m)}
+            evenReason={evenReasonOf(m, address)}
           />
         </div>
       )}

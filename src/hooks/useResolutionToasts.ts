@@ -5,12 +5,14 @@ import { EVEN_TEXT } from '@/lib/evenText'
 import { evenReasonOf, formatCents, getStatus, parseQuestion, userResult, type MarketStatus, type MarketView } from '@/lib/market'
 import { localizeTitle } from '@/lib/questionText'
 import { getLang } from '@/lib/i18n'
+import { useWallet } from '@/lib/wallet'
 
 /**
  * Tells the user the moment a market they were watching gets its result: "You Won +$12.50", "You Lost -$5.00",
  * or a plain "Market resolved" for markets without their bets. The first load only records what is already settled.
  */
 export function useResolutionToasts(markets: MarketView[]) {
+  const { address } = useWallet()
   const previous = useRef<Map<string, MarketStatus> | null>(null)
 
   useEffect(() => {
@@ -31,9 +33,13 @@ export function useResolutionToasts(markets: MarketView[]) {
       const result = userResult(m, nowSec)
       if (result?.kind === 'won') toast.success(tr('You Won +${amount}', { amount: formatCents(result.net) }), { description: title, duration: 12000 })
       else if (result?.kind === 'lost') toast.error(tr('You Lost -${amount}', { amount: formatCents(result.net) }), { description: title, duration: 12000 })
-      else if (result?.kind === 'even') toast.info(tr('Break-even'), { description: `${title}. ${tr(EVEN_TEXT[evenReasonOf(m)])}`, duration: 12000 })
+      else if (result?.kind === 'even') {
+        // The creator's opening liquidity is not announced: it just comes back.
+        const reason = evenReasonOf(m, address)
+        if (reason !== 'creator') toast.info(tr('Break-even'), { description: `${title}. ${tr(EVEN_TEXT[reason])}`, duration: 12000 })
+      }
       else if (result) toast.info(tr('Market resolved'), { description: title, duration: 8000 })
       else toast.info(tr('Market resolved: {side}', { side: m.yesWins ? tr('YES') : tr('NO') }), { description: title, duration: 6000 })
     }
-  }, [markets])
+  }, [markets, address])
 }

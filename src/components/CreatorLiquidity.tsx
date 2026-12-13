@@ -28,7 +28,7 @@ export function CreatorLiquidity({ stake }: { stake: CreatorStake }) {
         </p>
         <p className="mt-0.5">
           {both
-            ? t('Put in by the creator on both sides so the market does not open empty. It is a normal bet and can win or lose.')
+            ? t('The creator bets on both sides so new bettors never find an empty market.')
             : t('The creator bet on this market too. It is shown here so everyone can see it.')}
         </p>
       </div>

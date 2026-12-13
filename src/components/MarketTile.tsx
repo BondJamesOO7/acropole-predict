@@ -1,7 +1,8 @@
 import { ChevronRight, Users } from 'lucide-react'
 import { T, useI18n } from '@/lib/i18n'
 import { assetOf } from '@/lib/assets'
-import { formatCountdown, getPhase, getStatus, parseQuestion, resultTimeOf, userResult, yesPercent, type MarketView } from '@/lib/market'
+import { useWallet } from '@/lib/wallet'
+import { evenReasonOf, formatCountdown, getPhase, getStatus, parseQuestion, resultTimeOf, userResult, yesPercent, type MarketView } from '@/lib/market'
 import { displayTitle } from '@/lib/questionText'
 import { formatUsdc } from '@/onchain-money'
 import { AssetIcon } from './AssetIcon'
@@ -19,8 +20,11 @@ const PHASE_LABEL = {
 /** What the signed in wallet got from a market, for the small chip on a tile. */
 export function ResultChip({ m, now }: { m: MarketView; now: number }) {
   const { t } = useI18n()
+  const { address } = useWallet()
   const result = userResult(m, now)
   if (!result || result.kind === 'refund') return null
+  // The creator's opening liquidity just comes back, so it gets no chip.
+  if (result.kind === 'even' && evenReasonOf(m, address) === 'creator') return null
   const color = result.kind === 'won' ? 'var(--success)' : result.kind === 'lost' ? 'var(--danger)' : 'var(--ink-2)'
   const label = result.kind === 'won' ? t('Won') : result.kind === 'lost' ? t('Lost') : t('Break-even')
   return (
