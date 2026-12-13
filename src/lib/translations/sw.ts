@@ -710,4 +710,6 @@ export const sw: Record<string, string> = {
   "No market for this horizon yet": "Bado hakuna soko la muda huu",
   "Betting closed": "Dau zimefungwa",
   "No more bets can be placed. The result comes at the result time.": "Dau haziwezi kuwekwa tena. Matokeo yanakuja wakati wa matokeo.",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Dau hubaki wazi hadi saa 2 kabla ya matokeo: saa 2 kwa soko la saa 4, saa 6 kwa la saa 8, saa 10 kwa la saa 12 na saa 22 kwa la saa 24. Hisa hupokea dau hadi saa 2 kabla ya Nasdaq kufunga.",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Zaidi ya dakika 10 zimepita tangu kundi lianze. Bei za marejeleo zilisomwa mwanzoni, kwa hiyo masoko yanayoundwa sasa yanaanza na bei za zamani zaidi. Thibitisha haraka au anza upya.",
 }

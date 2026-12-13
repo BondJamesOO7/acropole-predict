@@ -710,4 +710,6 @@ export const hi: Record<string, string> = {
   "No market for this horizon yet": "इस अवधि का मार्केट अभी नहीं है",
   "Betting closed": "दांव बंद हैं",
   "No more bets can be placed. The result comes at the result time.": "अब दांव नहीं लगाया जा सकता। नतीजा नतीजे के समय पर आएगा।",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "दांव नतीजे से 2 घंटे पहले तक खुले रहते हैं: 4 घंटे वाले मार्केट में 2 घंटे, 8 घंटे वाले में 6 घंटे, 12 घंटे वाले में 10 घंटे और 24 घंटे वाले में 22 घंटे। स्टॉक में Nasdaq के क्लोज़ से 2 घंटे पहले तक दांव लगते हैं।",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "बैच शुरू हुए 10 मिनट से ज़्यादा हो गए हैं। संदर्भ कीमतें शुरुआत में पढ़ी गई थीं, इसलिए अब बने मार्केट पुरानी कीमतों से शुरू होते हैं। जल्दी पुष्टि करें या फिर से शुरू करें।",
 }

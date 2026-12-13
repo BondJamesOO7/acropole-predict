@@ -710,4 +710,6 @@ export const ur: Record<string, string> = {
   "No market for this horizon yet": "اس مدت کی مارکیٹ ابھی نہیں ہے",
   "Betting closed": "شرطیں بند ہیں",
   "No more bets can be placed. The result comes at the result time.": "اب شرط نہیں لگائی جا سکتی۔ نتیجہ نتیجے کے وقت پر آئے گا۔",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "شرطیں نتیجے سے 2 گھنٹے پہلے تک کھلی رہتی ہیں: 4 گھنٹے کی مارکیٹ میں 2 گھنٹے، 8 گھنٹے میں 6 گھنٹے، 12 گھنٹے میں 10 گھنٹے اور 24 گھنٹے میں 22 گھنٹے۔ اسٹاکس میں Nasdaq کے اختتام سے 2 گھنٹے پہلے تک شرطیں لی جاتی ہیں۔",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "بیچ شروع ہوئے 10 منٹ سے زیادہ ہو گئے ہیں۔ حوالہ قیمتیں آغاز میں پڑھی گئی تھیں، اس لیے اب بنی مارکیٹس پرانی قیمتوں سے شروع ہوتی ہیں۔ جلدی تصدیق کریں یا دوبارہ شروع کریں۔",
 }

@@ -710,4 +710,6 @@ export const ar: Record<string, string> = {
   "No market for this horizon yet": "لا يوجد سوق لهذه المدة بعد",
   "Betting closed": "الرهان مغلق",
   "No more bets can be placed. The result comes at the result time.": "لم يعد بالإمكان الرهان. تظهر النتيجة في وقت النتيجة.",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "تبقى الرهانات مفتوحة حتى ساعتين قبل النتيجة: ساعتان في سوق 4 ساعات، و6 ساعات في سوق 8 ساعات، و10 ساعات في سوق 12 ساعة، و22 ساعة في سوق 24 ساعة. تقبل الأسهم الرهانات حتى ساعتين قبل إغلاق ناسداك.",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "مرّ أكثر من 10 دقائق على بداية الدفعة. قُرئت الأسعار المرجعية عند البداية، لذا تبدأ الأسواق المنشأة الآن من أسعار أقدم. أكّد أسرع أو ابدأ من جديد.",
 }

@@ -708,4 +708,6 @@ export const el: Record<string, string> = {
   "No market for this horizon yet": "Δεν υπάρχει ακόμη αγορά για αυτή τη διάρκεια",
   "Betting closed": "Στοιχήματα κλειστά",
   "No more bets can be placed. The result comes at the result time.": "Δεν μπορείτε πλέον να στοιχηματίσετε. Το αποτέλεσμα έρχεται στην ώρα του αποτελέσματος.",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Τα στοιχήματα μένουν ανοιχτά μέχρι 2 ώρες πριν από το αποτέλεσμα: 2 ώρες στην αγορά των 4ω, 6 ώρες στις 8ω, 10 ώρες στις 12ω και 22 ώρες στις 24ω. Οι μετοχές δέχονται στοιχήματα μέχρι 2 ώρες πριν από το κλείσιμο του Nasdaq.",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Πέρασαν πάνω από 10 λεπτά από την έναρξη της παρτίδας. Οι τιμές αναφοράς διαβάστηκαν στην αρχή, οπότε οι αγορές που δημιουργούνται τώρα ξεκινούν από παλαιότερες τιμές. Επιβεβαιώστε πιο γρήγορα ή ξεκινήστε ξανά.",
 }

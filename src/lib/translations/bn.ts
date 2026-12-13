@@ -710,4 +710,6 @@ export const bn: Record<string, string> = {
   "No market for this horizon yet": "এই মেয়াদের মার্কেট এখনও নেই",
   "Betting closed": "বাজি বন্ধ",
   "No more bets can be placed. The result comes at the result time.": "আর বাজি ধরা যাবে না। ফলাফল আসবে ফলাফলের সময়ে।",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "বাজি ফলাফলের ২ ঘণ্টা আগে পর্যন্ত খোলা থাকে: ৪ ঘণ্টার মার্কেটে ২ ঘণ্টা, ৮ ঘণ্টায় ৬ ঘণ্টা, ১২ ঘণ্টায় ১০ ঘণ্টা এবং ২৪ ঘণ্টায় ২২ ঘণ্টা। স্টকে Nasdaq-এর ক্লোজের ২ ঘণ্টা আগে পর্যন্ত বাজি নেওয়া হয়।",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "ব্যাচ শুরুর পর ১০ মিনিটের বেশি পার হয়েছে। রেফারেন্স দাম শুরুতে পড়া হয়েছিল, তাই এখন তৈরি মার্কেট পুরোনো দাম থেকে শুরু হয়। দ্রুত নিশ্চিত করুন বা আবার শুরু করুন।",
 }

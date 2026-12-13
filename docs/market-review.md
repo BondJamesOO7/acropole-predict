@@ -42,3 +42,7 @@ The written number is just not always the same as Yahoo's final daily open.
   moments both sources were identical. The two sources are only fully independent for recent prices.
 - Set `COINGECKO_API_KEY` on Vercel. Without it the resolver and the batch share a very small rate limit.
 - Holidays and early close days are listed to the end of 2027 (`src/lib/templates.ts`).
+
+
+## Update: when betting closes
+Betting now stays open until 2 hours before the result (the contract's minimum gap, accepted exactly): 4h markets take bets for 2h, 8h for 6h, 12h for 10h, 24h for 22h. Stocks take bets until 14:00 New York time. Markets created before this change keep their old closing time, because a market cannot be changed after it is created.

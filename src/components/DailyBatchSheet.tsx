@@ -410,7 +410,7 @@ function DailyBatchBody({
           </label>
           <p className="flex items-start gap-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
             <Clock className="mt-0.5 size-3.5 shrink-0" />
-            {t('Betting closes 30 minutes after you start (60 minutes for the 24h market). The result comes at the start time plus the duration. Stocks end at the Nasdaq close.')}
+            {t('Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.')}
           </p>
         </div>
       )}
@@ -436,7 +436,7 @@ function DailyBatchBody({
           {late && (
             <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }} role="alert">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
-              {t('More than 10 minutes have passed since the batch start. Betting on the shortest markets may close before they exist, so a market can fail. Confirm faster or start again.')}
+              {t('More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.')}
             </p>
           )}
         </div>

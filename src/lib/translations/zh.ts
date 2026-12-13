@@ -717,4 +717,6 @@ export const zh: Record<string, string> = {
   "No market for this horizon yet": "该时长暂无市场",
   "Betting closed": "已停止投注",
   "No more bets can be placed. The result comes at the result time.": "不能再投注。结果会在结果时间产生。",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "投注会开放到结果前 2 小时：4 小时市场开放 2 小时，8 小时市场 6 小时，12 小时市场 10 小时，24 小时市场 22 小时。股票市场开放到 Nasdaq 收盘前 2 小时。",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "批次开始已超过 10 分钟。参考价是在开始时读取的，所以现在创建的市场会从较旧的价格开始。请更快确认，或重新开始。",
 }

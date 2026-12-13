@@ -710,4 +710,6 @@ export const tr: Record<string, string> = {
   "No market for this horizon yet": "Bu süre için henüz pazar yok",
   "Betting closed": "Bahisler kapalı",
   "No more bets can be placed. The result comes at the result time.": "Artık bahis yapılamaz. Sonuç, sonuç saatinde gelir.",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Bahisler sonuçtan 2 saat öncesine kadar açık kalır: 4s pazarda 2 saat, 8s'de 6 saat, 12s'de 10 saat ve 24s'de 22 saat. Hisseler Nasdaq kapanışından 2 saat öncesine kadar bahis alır.",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Parti başlangıcından bu yana 10 dakikadan fazla geçti. Referans fiyatlar başlangıçta okundu, bu yüzden şimdi oluşturulan pazarlar daha eski fiyatlardan başlar. Daha hızlı onaylayın veya yeniden başlayın.",
 }

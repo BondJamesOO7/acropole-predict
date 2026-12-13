@@ -718,4 +718,6 @@ export const es: Record<string, string> = {
   "No market for this horizon yet": "Aún no hay mercado para este plazo",
   "Betting closed": "Apuestas cerradas",
   "No more bets can be placed. The result comes at the result time.": "Ya no se puede apostar. El resultado llega a la hora del resultado.",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "Las apuestas siguen abiertas hasta 2 horas antes del resultado: 2 horas en el mercado de 4h, 6 horas en el de 8h, 10 horas en el de 12h y 22 horas en el de 24h. Las acciones aceptan apuestas hasta 2 horas antes del cierre del Nasdaq.",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "Han pasado más de 10 minutos desde el inicio del lote. Los precios de referencia se leyeron al inicio, así que los mercados creados ahora parten de precios más antiguos. Confirma más rápido o empieza de nuevo.",
 }

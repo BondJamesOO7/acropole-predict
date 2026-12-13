@@ -24,9 +24,10 @@ export const MIN_RESULT_GAP_SECONDS = 2 * 3600
 /** More than this after the batch start, the creator is warned that the times are getting stale. */
 export const BATCH_WARNING_SECONDS = 10 * 60
 
-/** Betting closes 30 minutes after the batch start (60 minutes for the 24 hour market). */
+/** The result comes at start + duration, and betting stays open until 2 hours before it (the contract's minimum gap). */
 export function ladderTimes(start: number, hours: number): { closeTime: number; resultTime: number } {
-  return { closeTime: start + (hours === 24 ? 60 : 30) * 60, resultTime: start + hours * 3600 }
+  const resultTime = start + hours * 3600
+  return { closeTime: resultTime - MIN_RESULT_GAP_SECONDS, resultTime }
 }
 
 export interface PlannedMarket {
@@ -105,12 +106,13 @@ export function stockSession(start: number): StockSession {
   // Early close days (13:00 New York) are skipped: the 2 hour rule would leave almost no time to bet.
   else if (EARLY_CLOSE_DAYS.has(p.dateKey)) block = 'early-close'
   else if (start < open) block = 'before-open'
-  else if (ladderTimes(start, 0).closeTime + MIN_RESULT_GAP_SECONDS > close) block = 'too-late'
+  // Betting stays open until 2 hours before the close (14:00 New York), and stays open for at least 30 minutes.
+  else if (close - MIN_RESULT_GAP_SECONDS - start < 30 * 60) block = 'too-late'
   return { dateKey: p.dateKey, dayStart: Date.UTC(p.year, p.month - 1, p.day) / 1000, open, close, block }
 }
 
 export function stockOpenMarket(ticker: string, start: number, session: StockSession, open: number): PlannedMarket {
-  const { closeTime } = ladderTimes(start, 0)
+  const closeTime = session.close - MIN_RESULT_GAP_SECONDS
   const day = utcDateText(session.open)
   const openText = formatUsd2(open)
   return {

@@ -710,4 +710,6 @@ export const ko: Record<string, string> = {
   "No market for this horizon yet": "이 기간의 마켓이 아직 없습니다",
   "Betting closed": "베팅 마감",
   "No more bets can be placed. The result comes at the result time.": "더 이상 베팅할 수 없습니다. 결과는 결과 시각에 나옵니다.",
+  "Betting stays open until 2 hours before the result: 2 hours for the 4h market, 6 hours for 8h, 10 hours for 12h and 22 hours for 24h. Stocks take bets until 2 hours before the Nasdaq close.": "베팅은 결과 2시간 전까지 열려 있습니다. 4시간 마켓은 2시간, 8시간 마켓은 6시간, 12시간 마켓은 10시간, 24시간 마켓은 22시간 동안 가능합니다. 주식은 Nasdaq 종가 2시간 전까지 베팅할 수 있습니다.",
+  "More than 10 minutes have passed since the batch start. The reference prices were read at the start, so markets created now begin from older prices. Confirm faster or start again.": "묶음 시작 후 10분이 넘었습니다. 기준 가격은 시작 시점에 읽었으므로 지금 만든 마켓은 더 오래된 가격에서 시작합니다. 더 빨리 확인하거나 다시 시작하세요.",
 }
