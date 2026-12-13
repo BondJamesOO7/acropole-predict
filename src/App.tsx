@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type ComponentProps } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
 import { useQueryClient } from '@tanstack/react-query'
 import { erc20Abi } from 'viem'
@@ -15,7 +15,10 @@ import { StatsBar } from './components/StatsBar'
 import { Transparency } from './components/Transparency'
 import { AdminPanel, ResolverLowBalance } from './components/AdminPanel'
 import { HideReasonSheet } from './components/HideReasonSheet'
-import { LadderGroup } from './components/LadderGroup'
+import { LadderTile } from './components/LadderTile'
+import { MarketTile } from './components/MarketTile'
+import { FeaturedRow } from './components/FeaturedRow'
+import { MarketDetailSheet } from './components/MarketDetailSheet'
 import { useResolverStatus } from './hooks/useResolverStatus'
 import { HORIZONS, batchInfo, groupForFeed, type Horizon } from './lib/feedGroups'
 import type { HideReason } from './lib/hideMessage'
@@ -84,6 +87,7 @@ export default function App() {
   const [setupOpen, setSetupOpen] = useState(false)
   const [view, setView] = useState<'market' | 'roadmap' | 'transparency' | 'admin'>('market')
   const [horizon, setHorizon] = useState<Horizon>('all')
+  const [detailUid, setDetailUid] = useState<string | null>(null)
   const [hideTarget, setHideTarget] = useState<{ uid: string; hasBets: boolean } | null>(null)
   const [entered, setEntered] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
@@ -169,7 +173,34 @@ export default function App() {
   const flagged = (m: MarketView) => hiddenState.review.has(m.uid) || (hiddenState.hidden.has(m.uid) && hasBets(m))
   const listed = markets.filter((m) => !fullyHidden(m) || (hiddenState.isAdmin && showHidden))
   const notHidden = markets.filter((m) => !fullyHidden(m))
+  const detailMarket = detailUid ? (markets.find((m) => m.uid === detailUid) ?? null) : null
   const hiddenMarkets = markets.filter(fullyHidden).map((m) => ({ m, entry: hiddenState.entries[m.uid] }))
+  const detailCard: ComponentProps<typeof MarketCard> | null = detailMarket
+    ? {
+        data: detailMarket,
+        now,
+        roles: roles[detailMarket.version],
+        bettors: bettorsReady ? (bettors.get(detailMarket.uid) ?? 0) : undefined,
+        creatorStake: seeds.get(detailMarket.uid),
+        review: flagged(detailMarket),
+        admin: hiddenState.isAdmin
+          ? {
+              hidden: hiddenState.hidden.has(detailMarket.uid) || hiddenState.review.has(detailMarket.uid),
+              hasBets: hasBets(detailMarket),
+              busy: hiddenState.busy,
+              onToggle: () => {
+                if (hiddenState.hidden.has(detailMarket.uid) || hiddenState.review.has(detailMarket.uid)) void hiddenState.change(detailMarket.uid, 'unhide')
+                else setHideTarget({ uid: detailMarket.uid, hasBets: hasBets(detailMarket) })
+              },
+            }
+          : undefined,
+        onBet: (market, isYes) => {
+          setDetailUid(null)
+          setBet({ market, isYes })
+        },
+        onChanged: refreshAll,
+      }
+    : null
   const parsed = listed.map((m) => ({ m, q: parseQuestion(m.question) }))
   const topicCounts = new Map<Category, number>()
   for (const { q } of parsed) topicCounts.set(q.category, (topicCounts.get(q.category) ?? 0) + 1)
@@ -235,7 +266,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="mx-auto min-h-dvh max-w-6xl px-4 pb-28 pt-6 md:pb-24">
+      <div className={`mx-auto min-h-dvh px-4 pb-28 pt-6 md:pb-24 ${view === 'market' ? 'max-w-[1480px]' : 'max-w-6xl'}`}>
         <ResolvedBanner
           markets={markets}
           now={now}
@@ -357,6 +388,9 @@ export default function App() {
             <main>
               <StatsBar markets={notHidden} />
               <MarketDataStrip />
+              {filter === 'all' && category === 'all' && horizon === 'all' && needle === '' && (
+                <FeaturedRow markets={notHidden} now={now} onOpen={(m) => setDetailUid(m.uid)} onBet={(m, isYes) => setBet({ market: m, isYes })} />
+              )}
               <div className="mb-3 flex gap-2 overflow-x-auto border-b pb-3" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label={t('Filter by category')}>
                 {(['all', ...CATEGORIES] as const).map((c) => {
                   const count = c === 'all' ? parsed.length : (topicCounts.get(c) ?? 0)
@@ -527,52 +561,44 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="space-y-4">
-                    {shownBlocks.map((block, index) => {
-                      const cards = block.items.map((m) => (
-                        <MarketCard
-                          key={m.uid}
-                          data={m}
-                          now={now}
-                          roles={roles[m.version]}
-                          bettors={bettorsReady ? (bettors.get(m.uid) ?? 0) : undefined}
-                          creatorStake={seeds.get(m.uid)}
-                          highlight={focusId === m.uid}
-                          review={flagged(m)}
-                          admin={
-                            hiddenState.isAdmin
-                              ? {
-                                  hidden: hiddenState.hidden.has(m.uid) || hiddenState.review.has(m.uid),
-                                  hasBets: hasBets(m),
-                                  busy: hiddenState.busy,
-                                  onToggle: () =>
-                                    hiddenState.hidden.has(m.uid) || hiddenState.review.has(m.uid)
-                                      ? void hiddenState.change(m.uid, 'unhide')
-                                      : setHideTarget({ uid: m.uid, hasBets: hasBets(m) }),
-                                }
-                              : undefined
-                          }
-                          onBet={(market, isYes) => setBet({ market, isYes })}
-                          onChanged={refreshAll}
-                        />
-                      ))
-                      return (
-                        <motion.div
-                          key={block.key}
-                          initial={{ opacity: 0, y: 12 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
-                        >
-                          {block.ladder ? (
-                            <LadderGroup pair={block.ladder.pair} refTime={block.ladder.refTime} reference={block.ladder.reference} quote={block.ladder.quote}>
-                              {cards}
-                            </LadderGroup>
-                          ) : (
-                            cards
-                          )}
-                        </motion.div>
-                      )
-                    })}
+                  <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">
+                    {shownBlocks.map((block, index) => (
+                      <motion.div
+                        key={block.key}
+                        className="h-full"
+                        initial={{ opacity: 0, y: 12 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
+                      >
+                        {block.ladder ? (
+                          <LadderTile
+                            pair={block.ladder.pair}
+                            asset={assetOf(parseQuestion(block.items[0].question).title, parseQuestion(block.items[0].question).description)}
+                            refTime={block.ladder.refTime}
+                            reference={block.ladder.reference}
+                            quote={block.ladder.quote}
+                            items={block.items}
+                            hours={block.items.map((m) => batch.get(m.uid)?.hours ?? 0)}
+                            now={now}
+                            highlightUid={focusId}
+                            flagged={flagged}
+                            onOpen={(m) => setDetailUid(m.uid)}
+                            onBet={(m, isYes) => setBet({ market: m, isYes })}
+                          />
+                        ) : (
+                          <MarketTile
+                            m={block.items[0]}
+                            now={now}
+                            bettors={bettorsReady ? (bettors.get(block.items[0].uid) ?? 0) : undefined}
+                            highlight={focusId === block.items[0].uid}
+                            review={flagged(block.items[0])}
+                            hiddenByAdmin={fullyHidden(block.items[0])}
+                            onOpen={() => setDetailUid(block.items[0].uid)}
+                            onBet={(isYes) => setBet({ market: block.items[0], isYes })}
+                          />
+                        )}
+                      </motion.div>
+                    ))}
                   </div>
 
                   {blocks.length > shown && (
@@ -616,6 +642,7 @@ export default function App() {
         <HowItWorksSheet open={howOpen} onClose={() => setHowOpen(false)} />
         <CreateSheet open={creating} onClose={() => setCreating(false)} onCreated={showCreated} markets={notHidden} />
         <DailyBatchSheet open={daily} onClose={() => setDaily(false)} onCreated={showCreated} markets={markets} />
+        <MarketDetailSheet card={detailCard} onClose={() => setDetailUid(null)} />
         <HideReasonSheet
           uid={hideTarget?.uid ?? null}
           hasBets={hideTarget?.hasBets ?? false}

@@ -19,6 +19,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - A daily batch, started by hand from the creator wallet, creates four markets per coin (BTC, ETH, SOL, HYPE at 4h, 8h, 12h and 24h) that share one reference price (the average of CoinGecko and DefiLlama), an ETH/BTC market at 24h, and "close higher than the open" markets for Nasdaq stocks after the open. The batch is blocked when the two price sources differ by more than 0.5%. The batch screen also has one button per horizon (4h, 8h, 12h, 24h) that creates only that horizon, and a Continue button that finishes a batch that was stopped.
 - Results come 2 minutes after the result time from the same two sources. If they differ by more than 0.5%, no result is set and the 3 day refund applies. The Transparency page shows the reference, both source prices with their times and the decision. On a tie, NO wins.
 - All times show UTC with the local time next to them.
+- The markets page is a grid of compact tiles (question, chance of YES, YES and NO buttons, pool) with a featured row on top. A tile opens the full market details.
 - The feed groups the four horizons of each coin, with filters for 4h, 8h, 12h, 24h and Daily stocks.
 - Admins can hide a market without bets (with a reason, signed in the wallet) or flag a market with bets as "Result under review". Hidden markets are listed on the Transparency page. The admin screen warns when the results wallet is low on USDC.
 - Install the app on Android and iPhone: open it from a QR code and add it to the home screen.

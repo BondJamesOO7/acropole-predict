@@ -687,4 +687,9 @@ export const el: Record<string, string> = {
   "{h}h markets": "Αγορές {h}ω",
   "{n} markets, {c} confirmations": "{n} αγορές, {c} επιβεβαιώσεις",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Δημιουργούνται μόνο οι αγορές κρυπτονομισμάτων αυτής της διάρκειας, με τους ίδιους κανόνες της πλήρους παρτίδας και χωρίς μετοχές.",
+  "{amount} USDC pooled": "{amount} USDC στο pool",
+  "Details": "Λεπτομέρειες",
+  "Most traded": "Πιο συναλλασσόμενη",
+  "Closing soon": "Κλείνει σύντομα",
+  "Chance": "Πιθανότητα",
 }

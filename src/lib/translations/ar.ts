@@ -689,4 +689,9 @@ export const ar: Record<string, string> = {
   "{h}h markets": "أسواق {h} ساعات",
   "{n} markets, {c} confirmations": "{n} أسواق، {c} تأكيدات",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "تُنشأ فقط أسواق الكريبتو لتلك المدة، بنفس قواعد الدفعة الكاملة ودون أسهم.",
+  "{amount} USDC pooled": "{amount} USDC في المجمع",
+  "Details": "التفاصيل",
+  "Most traded": "الأكثر تداولًا",
+  "Closing soon": "يُغلق قريبًا",
+  "Chance": "الاحتمال",
 }

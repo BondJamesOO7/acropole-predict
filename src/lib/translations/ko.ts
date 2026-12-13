@@ -689,4 +689,9 @@ export const ko: Record<string, string> = {
   "{h}h markets": "{h}시간 마켓",
   "{n} markets, {c} confirmations": "마켓 {n}개, 확인 {c}회",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "해당 기간의 암호화폐 마켓만 전체 묶음과 같은 규칙으로 만들어지며 주식은 포함되지 않습니다.",
+  "{amount} USDC pooled": "풀 {amount} USDC",
+  "Details": "자세히",
+  "Most traded": "거래 최다",
+  "Closing soon": "곧 마감",
+  "Chance": "확률",
 }

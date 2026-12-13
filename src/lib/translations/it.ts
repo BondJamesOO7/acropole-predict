@@ -687,4 +687,9 @@ export const it: Record<string, string> = {
   "{h}h markets": "Mercati da {h}h",
   "{n} markets, {c} confirmations": "{n} mercati, {c} conferme",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Vengono creati solo i mercati crypto di quella durata, con le stesse regole del lotto completo e senza azioni.",
+  "{amount} USDC pooled": "{amount} USDC nel pool",
+  "Details": "Dettagli",
+  "Most traded": "Più scambiato",
+  "Closing soon": "Chiude presto",
+  "Chance": "Probabilità",
 }

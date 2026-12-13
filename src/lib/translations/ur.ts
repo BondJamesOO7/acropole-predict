@@ -689,4 +689,9 @@ export const ur: Record<string, string> = {
   "{h}h markets": "{h} گھنٹے کی مارکیٹس",
   "{n} markets, {c} confirmations": "{n} مارکیٹس، {c} تصدیقات",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "صرف اس مدت کی کرپٹو مارکیٹس بنتی ہیں، پورے بیچ جیسے اصولوں کے ساتھ، اور کوئی اسٹاک نہیں۔",
+  "{amount} USDC pooled": "پول میں {amount} USDC",
+  "Details": "تفصیلات",
+  "Most traded": "سب سے زیادہ ٹریڈ",
+  "Closing soon": "جلد بند",
+  "Chance": "امکان",
 }

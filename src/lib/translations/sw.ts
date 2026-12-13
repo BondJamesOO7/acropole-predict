@@ -689,4 +689,9 @@ export const sw: Record<string, string> = {
   "{h}h markets": "Masoko ya saa {h}",
   "{n} markets, {c} confirmations": "Masoko {n}, uthibitisho {c}",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Masoko ya crypto ya muda huo pekee ndiyo huundwa, kwa kanuni zilezile za kundi kamili, bila hisa.",
+  "{amount} USDC pooled": "USDC {amount} kwenye bwawa",
+  "Details": "Maelezo",
+  "Most traded": "Inayouzwa zaidi",
+  "Closing soon": "Inafungwa hivi karibuni",
+  "Chance": "Uwezekano",
 }

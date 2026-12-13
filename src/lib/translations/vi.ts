@@ -689,4 +689,9 @@ export const vi: Record<string, string> = {
   "{h}h markets": "Thị trường {h} giờ",
   "{n} markets, {c} confirmations": "{n} thị trường, {c} lần xác nhận",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Chỉ tạo các thị trường crypto của khung giờ đó, với cùng quy tắc như cả lô và không có cổ phiếu.",
+  "{amount} USDC pooled": "{amount} USDC trong pool",
+  "Details": "Chi tiết",
+  "Most traded": "Giao dịch nhiều nhất",
+  "Closing soon": "Sắp đóng",
+  "Chance": "Khả năng",
 }

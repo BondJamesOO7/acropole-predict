@@ -689,4 +689,9 @@ export const bn: Record<string, string> = {
   "{h}h markets": "{h} ঘণ্টার মার্কেট",
   "{n} markets, {c} confirmations": "{n}টি মার্কেট, {c}টি নিশ্চিতকরণ",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "শুধু সেই মেয়াদের ক্রিপ্টো মার্কেট তৈরি হয়, পুরো ব্যাচের মতো একই নিয়মে, কোনো স্টক ছাড়া।",
+  "{amount} USDC pooled": "পুলে {amount} USDC",
+  "Details": "বিস্তারিত",
+  "Most traded": "সবচেয়ে বেশি লেনদেন",
+  "Closing soon": "শীঘ্রই বন্ধ",
+  "Chance": "সম্ভাবনা",
 }

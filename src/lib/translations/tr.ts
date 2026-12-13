@@ -689,4 +689,9 @@ export const tr: Record<string, string> = {
   "{h}h markets": "{h}s pazarlar",
   "{n} markets, {c} confirmations": "{n} pazar, {c} onay",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "Yalnızca o süredeki kripto pazarlar, tam partiyle aynı kurallarla ve hisse olmadan oluşturulur.",
+  "{amount} USDC pooled": "Havuzda {amount} USDC",
+  "Details": "Ayrıntılar",
+  "Most traded": "En çok işlem gören",
+  "Closing soon": "Yakında kapanıyor",
+  "Chance": "Olasılık",
 }

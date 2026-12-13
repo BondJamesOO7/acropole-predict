@@ -696,4 +696,9 @@ export const zh: Record<string, string> = {
   "{h}h markets": "{h} 小时市场",
   "{n} markets, {c} confirmations": "{n} 个市场，{c} 次确认",
   "Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.": "只创建该时长的加密货币市场，规则与完整批次相同，且不含股票。",
+  "{amount} USDC pooled": "奖池 {amount} USDC",
+  "Details": "详情",
+  "Most traded": "交易最多",
+  "Closing soon": "即将截止",
+  "Chance": "概率",
 }
