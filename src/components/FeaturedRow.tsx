@@ -7,6 +7,7 @@ import { formatUsdc } from '@/onchain-money'
 import { AssetIcon } from './AssetIcon'
 import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
+import { CoinFrame } from './CoinFrame'
 import { MarketStatus } from './MarketStatus'
 
 /**
@@ -34,8 +35,9 @@ export function FeaturedRow({
 
   return (
     <section className="mb-5 grid gap-4 lg:grid-cols-[1.6fr_1fr]" aria-label={t('Most traded')}>
+      <CoinFrame asset={heroAsset} category={heroMeta.category} rounded="rounded-[2rem]">
       <article
-        className="glass relative flex flex-col overflow-hidden rounded-[2rem] p-5 sm:p-6"
+        className="glass relative flex h-full flex-col overflow-hidden rounded-[2rem] p-5 sm:p-6"
         style={{ backgroundImage: 'radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 60%)' }}
       >
         <span className="inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-[0.08em]" style={{ background: 'var(--surface-strong)', color: 'var(--ink-2)' }}>
@@ -62,6 +64,7 @@ export function FeaturedRow({
           <span>{t('{amount} USDC pooled', { amount: formatUsdc(hero.totalYes + hero.totalNo) })}</span>
         </div>
       </article>
+      </CoinFrame>
 
       {next.length > 0 && (
         <div className="grid gap-4">

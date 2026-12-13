@@ -285,7 +285,7 @@ export default function App() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
     >
-      <CoinFrame asset={assetOfBlock(block)}>
+      <CoinFrame asset={assetOfBlock(block)} category={parseQuestion(block.items[0].question).category}>
         {block.ladder ? (
           <LadderTile
             pair={block.ladder.pair}

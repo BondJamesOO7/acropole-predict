@@ -11,6 +11,9 @@ export const COIN_FRAMES: Partial<Record<AssetId, string>> = {
   solana: 'linear-gradient(135deg, #14f195 0%, #dc1fff 100%)',
 }
 
+/** Frame of the Arc Ecosystem markets: slate grey at the top left to sky blue at the bottom right. */
+export const ARC_FRAME = 'linear-gradient(135deg, #64748B 0%, #38BDF8 100%)'
+
 /** The ticker the daily batch uses for each coin. */
 export const COIN_SYMBOL: Record<(typeof CRYPTO_COINS)[number], string> = {
   bitcoin: 'BTC',
