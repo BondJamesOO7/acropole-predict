@@ -704,4 +704,10 @@ export const hi: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "मार्केट का क्रिएटर हाँ और नहीं पर बराबर रकम लगाता है, ताकि नए दांव लगाने वाले आएँ तो मार्केट कभी खाली न हो। यह मार्केट पर क्रिएटर लिक्विडिटी के रूप में दिखता है।",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "बराबरी: अगर किसी ने आपके खिलाफ़ दांव नहीं लगाया, तो आपको बस आपका दांव वापस मिल जाता है। रिफ़ंड: अगर जीतने वाले पक्ष पर किसी ने दांव नहीं लगाया, या 3 दिन में कोई नतीजा तय नहीं हुआ, तो हर दांव पूरा लौटाया जाता है। दोनों हालात में आप पैसे को किसी भी भुगतान की तरह क्लेम करते हैं। कोई फ़ीस नहीं है।",
   "The creator bets on both sides so new bettors never find an empty market.": "क्रिएटर दोनों तरफ़ दांव लगाता है ताकि नए दांव लगाने वालों को मार्केट कभी खाली न मिले।",
+  "Betting open": "दांव खुले हैं",
+  "Hide earlier markets": "पिछले मार्केट छिपाएँ",
+  "Earlier markets ({n})": "पिछले मार्केट ({n})",
+  "No market for this horizon yet": "इस अवधि का मार्केट अभी नहीं है",
+  "Betting closed": "दांव बंद हैं",
+  "No more bets can be placed. The result comes at the result time.": "अब दांव नहीं लगाया जा सकता। नतीजा नतीजे के समय पर आएगा।",
 }

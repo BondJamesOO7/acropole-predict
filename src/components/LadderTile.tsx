@@ -7,6 +7,7 @@ import { formatUsdc } from '@/onchain-money'
 import { AssetIcon } from './AssetIcon'
 import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
+import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
 import type { AssetId } from '@/lib/assets'
 
@@ -67,32 +68,35 @@ export function LadderTile({
             <li
               key={m.uid}
               id={`market-${m.uid}`}
-              className="glass-inner flex items-center gap-2.5 rounded-2xl p-2"
+              className="glass-inner rounded-2xl p-2.5"
               style={highlightUid === m.uid ? { boxShadow: '0 0 0 2px var(--accent)' } : undefined}
             >
-              <button type="button" onClick={() => onOpen(m)} className="flex min-h-11 shrink-0 items-center gap-2 text-left" aria-label={`${hours[i]}h`}>
-                <span className="w-9 text-sm font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
-                  {hours[i]}h
-                </span>
-                <ChanceRing percent={yesPercent(m)} size={34} label={false} />
-              </button>
-              <div className="min-w-0 flex-1">
-                {phase === 'open' ? (
-                  <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} />
-                ) : (
-                  <button type="button" onClick={() => onOpen(m)} className="flex min-h-9 w-full items-center justify-end gap-1.5 text-xs font-semibold" style={{ color: 'var(--ink-2)' }}>
-                    {flagged(m) && (
-                      <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
-                        {t('Result under review')}
-                      </span>
-                    )}
-                    <ResultChip m={m} now={now} />
-                    <span>
-                      {phase === 'resolved' ? `${t('Resolved')} · ${m.yesWins ? t('YES') : t('NO')}` : phase === 'refund' ? t('Refund available') : phase === 'resolving' ? t('Resolving...') : t('Closed')}
-                    </span>
-                  </button>
-                )}
+              <div className="flex items-center gap-2.5">
+                <button type="button" onClick={() => onOpen(m)} className="flex min-h-11 shrink-0 items-center gap-2 text-left" aria-label={`${hours[i]}h`}>
+                  <span className="w-9 text-base font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
+                    {hours[i]}h
+                  </span>
+                  <ChanceRing percent={yesPercent(m)} size={34} label={false} />
+                </button>
+                <button type="button" onClick={() => onOpen(m)} className="min-w-0 flex-1 text-right">
+                  <MarketStatus m={m} now={now} compact />
+                </button>
               </div>
+              {(flagged(m) || phase !== 'open') && (
+                <div className="mt-1.5 flex items-center justify-end gap-1.5">
+                  {flagged(m) && (
+                    <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+                      {t('Result under review')}
+                    </span>
+                  )}
+                  <ResultChip m={m} now={now} />
+                </div>
+              )}
+              {phase === 'open' && (
+                <div className="mt-2">
+                  <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} />
+                </div>
+              )}
             </li>
           )
         })}

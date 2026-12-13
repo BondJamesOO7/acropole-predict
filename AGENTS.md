@@ -95,3 +95,4 @@ bun run dev
 - Batch flow (`DailyBatchSheet`): approval first, then each market is created and seeded in turn. `progress` keeps what is on chain so "Continue" reuses the same plan. `run('all')` is the full batch, `run(4|8|12|24)` only crypto of that horizon. A review of the markets is in `docs/market-review.md`.
 - Market page layout: `MarketTile` (one market), `LadderTile` (horizons of one coin), `FeaturedRow`, `ChanceRing`, `BetButtons`. The full market (`MarketCard`) opens in `MarketDetailSheet`. The welcome screen is unchanged.
 - Crypto field: `CoinSection` per coin (`CRYPTO_COINS`), tiles wrapped in `CoinFrame` with the colours in `src/lib/coinFrames.ts`. The horizon chips only show inside Crypto, Daily stocks only inside RWA.
+- Status words: `MarketStatus` says Betting open / Betting closed / Resolving / Resolved with the clocks. The word "Closed" alone is not used. `HorizonSlot` is the fixed place for a horizon of a coin (shown when no status filter is on).

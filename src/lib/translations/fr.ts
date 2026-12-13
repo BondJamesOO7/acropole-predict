@@ -704,4 +704,10 @@ export const fr: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "Le créateur du marché parie le même montant sur OUI et NON, pour que le marché ne soit jamais vide quand de nouveaux parieurs arrivent. C'est affiché sur le marché comme liquidité du créateur.",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Sans gain ni perte : si personne n'a parié contre vous, vous récupérez simplement votre mise. Remboursement : si personne n'a parié sur le côté gagnant, ou si aucun résultat n'est défini sous 3 jours, tous les paris sont rendus en entier. Dans les deux cas, vous réclamez l'argent comme n'importe quel paiement. Il n'y a pas de frais.",
   "The creator bets on both sides so new bettors never find an empty market.": "Le créateur parie des deux côtés pour que les nouveaux parieurs ne trouvent jamais un marché vide.",
+  "Betting open": "Paris ouverts",
+  "Hide earlier markets": "Masquer les marchés précédents",
+  "Earlier markets ({n})": "Marchés précédents ({n})",
+  "No market for this horizon yet": "Pas encore de marché pour cette durée",
+  "Betting closed": "Paris fermés",
+  "No more bets can be placed. The result comes at the result time.": "On ne peut plus parier. Le résultat arrive à l'heure du résultat.",
 }

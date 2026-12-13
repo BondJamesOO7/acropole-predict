@@ -704,4 +704,10 @@ export const ar: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "يراهن منشئ السوق بالمبلغ نفسه على نعم ولا، حتى لا يكون السوق فارغًا عندما يصل مراهنون جدد. يظهر في السوق كسيولة للمنشئ.",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "التعادل: إذا لم يراهن أحد ضدك فإنك تستعيد رهانك ببساطة. الاسترداد: إذا لم يراهن أحد على الجانب الفائز، أو لم تُحدَّد نتيجة خلال 3 أيام، تُعاد كل الرهانات كاملة. في الحالتين تستلم المال مثل أي دفعة. لا توجد رسوم.",
   "The creator bets on both sides so new bettors never find an empty market.": "يراهن المنشئ على الجانبين حتى لا يجد المراهنون الجدد السوق فارغًا أبدًا.",
+  "Betting open": "الرهان مفتوح",
+  "Hide earlier markets": "إخفاء الأسواق السابقة",
+  "Earlier markets ({n})": "الأسواق السابقة ({n})",
+  "No market for this horizon yet": "لا يوجد سوق لهذه المدة بعد",
+  "Betting closed": "الرهان مغلق",
+  "No more bets can be placed. The result comes at the result time.": "لم يعد بالإمكان الرهان. تظهر النتيجة في وقت النتيجة.",
 }

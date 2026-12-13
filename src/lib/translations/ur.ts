@@ -704,4 +704,10 @@ export const ur: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "مارکیٹ کا تخلیق کار ہاں اور نہیں پر برابر رقم لگاتا ہے، تاکہ نئے شرط لگانے والے آئیں تو مارکیٹ کبھی خالی نہ ہو۔ یہ مارکیٹ پر تخلیق کار کی لیکویڈیٹی کے طور پر دکھائی دیتی ہے۔",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "برابر: اگر کسی نے آپ کے خلاف شرط نہیں لگائی تو آپ کو بس آپ کی شرط واپس مل جاتی ہے۔ واپسی: اگر جیتنے والی طرف کسی نے شرط نہیں لگائی، یا 3 دن میں کوئی نتیجہ طے نہ ہوا، تو ہر شرط پوری واپس ہوتی ہے۔ دونوں صورتوں میں آپ رقم کو کسی بھی ادائیگی کی طرح کلیم کرتے ہیں۔ کوئی فیس نہیں۔",
   "The creator bets on both sides so new bettors never find an empty market.": "تخلیق کار دونوں طرف شرط لگاتا ہے تاکہ نئے شرط لگانے والوں کو مارکیٹ کبھی خالی نہ ملے۔",
+  "Betting open": "شرطیں کھلی ہیں",
+  "Hide earlier markets": "پچھلی مارکیٹس چھپائیں",
+  "Earlier markets ({n})": "پچھلی مارکیٹس ({n})",
+  "No market for this horizon yet": "اس مدت کی مارکیٹ ابھی نہیں ہے",
+  "Betting closed": "شرطیں بند ہیں",
+  "No more bets can be placed. The result comes at the result time.": "اب شرط نہیں لگائی جا سکتی۔ نتیجہ نتیجے کے وقت پر آئے گا۔",
 }

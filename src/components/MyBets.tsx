@@ -54,7 +54,7 @@ function groupOf(row: BetRow): Exclude<StatusFilter, 'all'> {
 }
 
 const STATUS_STYLE: Record<BetStatus, { label: string; color: string; bg: string }> = {
-  open: { label: T('Open'), color: 'var(--success)', bg: 'var(--success-bg)' },
+  open: { label: T('Betting open'), color: 'var(--success)', bg: 'var(--success-bg)' },
   awaiting: { label: T('Awaiting resolution'), color: 'var(--accent)', bg: 'var(--surface-strong)' },
   won: { label: T('Won'), color: 'var(--success)', bg: 'var(--success-bg)' },
   lost: { label: T('Lost'), color: 'var(--danger)', bg: 'var(--danger-bg)' },

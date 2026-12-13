@@ -702,4 +702,10 @@ export const el: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "Ο δημιουργός της αγοράς στοιχηματίζει το ίδιο ποσό στο ΝΑΙ και στο ΟΧΙ, ώστε όταν έρχονται νέοι παίκτες η αγορά να μην είναι ποτέ άδεια. Εμφανίζεται στην αγορά ως ρευστότητα δημιουργού.",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Ισοπαλία: αν κανείς δεν στοιχημάτισε εναντίον σας, απλώς παίρνετε πίσω το στοίχημά σας. Επιστροφή: αν κανείς δεν στοιχημάτισε στη νικήτρια πλευρά ή δεν οριστεί αποτέλεσμα σε 3 ημέρες, όλα τα στοιχήματα επιστρέφονται ολόκληρα. Και στις δύο περιπτώσεις εισπράττετε τα χρήματα όπως κάθε πληρωμή. Δεν υπάρχει προμήθεια.",
   "The creator bets on both sides so new bettors never find an empty market.": "Ο δημιουργός στοιχηματίζει και στις δύο πλευρές ώστε οι νέοι παίκτες να μη βρίσκουν ποτέ άδεια αγορά.",
+  "Betting open": "Στοιχήματα ανοιχτά",
+  "Hide earlier markets": "Απόκρυψη προηγούμενων αγορών",
+  "Earlier markets ({n})": "Προηγούμενες αγορές ({n})",
+  "No market for this horizon yet": "Δεν υπάρχει ακόμη αγορά για αυτή τη διάρκεια",
+  "Betting closed": "Στοιχήματα κλειστά",
+  "No more bets can be placed. The result comes at the result time.": "Δεν μπορείτε πλέον να στοιχηματίσετε. Το αποτέλεσμα έρχεται στην ώρα του αποτελέσματος.",
 }

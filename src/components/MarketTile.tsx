@@ -1,21 +1,14 @@
 import { ChevronRight, Users } from 'lucide-react'
-import { T, useI18n } from '@/lib/i18n'
+import { useI18n } from '@/lib/i18n'
 import { assetOf } from '@/lib/assets'
 import { useWallet } from '@/lib/wallet'
-import { evenReasonOf, formatCountdown, getPhase, getStatus, parseQuestion, resultTimeOf, userResult, yesPercent, type MarketView } from '@/lib/market'
+import { evenReasonOf, getPhase, parseQuestion, resultTimeOf, userResult, yesPercent, type MarketView } from '@/lib/market'
 import { displayTitle } from '@/lib/questionText'
 import { formatUsdc } from '@/onchain-money'
 import { AssetIcon } from './AssetIcon'
 import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
-
-const PHASE_LABEL = {
-  open: T('Open'),
-  closed: T('Closed'),
-  resolving: T('Resolving...'),
-  resolved: T('Resolved'),
-  refund: T('Refund available'),
-} as const
+import { MarketStatus } from './MarketStatus'
 
 /** What the signed in wallet got from a market, for the small chip on a tile. */
 export function ResultChip({ m, now }: { m: MarketView; now: number }) {
@@ -61,11 +54,9 @@ export function MarketTile({
   const meta = parseQuestion(m.question)
   const asset = assetOf(meta.title, meta.description)
   const phase = getPhase(m, now)
-  const status = getStatus(m, now)
   const result = userResult(m, now)
   const pooled = m.totalYes + m.totalNo
   const tint = result?.kind === 'won' ? 'var(--success-border)' : result?.kind === 'lost' ? 'var(--danger-border)' : undefined
-  const settled = status === 'resolved' || status === 'proposed'
 
   return (
     <article
@@ -89,25 +80,19 @@ export function MarketTile({
         <ChanceRing percent={yesPercent(m)} />
       </header>
 
-      <div className="mt-4 flex-1">
-        {phase === 'open' ? (
-          <BetButtons onBet={onBet} />
-        ) : (
-          <div className="glass-inner flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-semibold">
-            <span style={{ color: phase === 'resolved' ? 'var(--ink)' : 'var(--accent)' }}>
-              {t(PHASE_LABEL[phase])}
-              {settled && ` · ${m.yesWins ? t('YES') : t('NO')}`}
-            </span>
-            <span className="flex items-center gap-1.5">
-              {review && (
-                <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
-                  {t('Result under review')}
-                </span>
-              )}
-              <ResultChip m={m} now={now} />
-            </span>
-          </div>
-        )}
+      <div className="mt-3 flex flex-1 flex-col gap-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <MarketStatus m={m} now={now} />
+          <span className="flex items-center gap-1.5">
+            {review && (
+              <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.06em]" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+                {t('Result under review')}
+              </span>
+            )}
+            <ResultChip m={m} now={now} />
+          </span>
+        </div>
+        {phase === 'open' && <BetButtons onBet={onBet} />}
       </div>
 
       <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>
@@ -120,8 +105,6 @@ export function MarketTile({
               <Users className="size-3" aria-hidden="true" /> {bettors}
             </span>
           )}
-          {phase === 'open' && <span>{t('Closes in {time}', { time: formatCountdown(Math.max(0, m.closeTime - now)) })}</span>}
-          {review && phase === 'open' && <span style={{ color: 'var(--danger)' }}>{t('Result under review')}</span>}
         </span>
         <button type="button" onClick={onOpen} className="inline-flex shrink-0 items-center gap-0.5 font-semibold" style={{ color: 'var(--ink-2)' }} aria-label={t('Details')}>
           {t('Details')} <ChevronRight className="size-3.5" aria-hidden="true" />

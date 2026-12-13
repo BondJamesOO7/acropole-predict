@@ -704,4 +704,10 @@ export const vi: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "Người tạo thị trường cược cùng một số tiền vào CÓ và KHÔNG, để khi người cược mới đến thì thị trường không bao giờ trống. Điều này hiển thị trên thị trường là thanh khoản của người tạo.",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Hòa vốn: nếu không ai cược đối lập với bạn, bạn chỉ đơn giản nhận lại tiền cược. Hoàn tiền: nếu không ai cược vào phía thắng, hoặc không có kết quả nào được đặt trong 3 ngày, mọi cược được trả lại đầy đủ. Cả hai trường hợp bạn nhận tiền như mọi khoản thanh toán. Không có phí.",
   "The creator bets on both sides so new bettors never find an empty market.": "Người tạo cược cả hai phía để người cược mới không bao giờ thấy thị trường trống.",
+  "Betting open": "Đang mở cược",
+  "Hide earlier markets": "Ẩn các thị trường trước",
+  "Earlier markets ({n})": "Thị trường trước đó ({n})",
+  "No market for this horizon yet": "Chưa có thị trường cho khung giờ này",
+  "Betting closed": "Đã đóng cược",
+  "No more bets can be placed. The result comes at the result time.": "Không thể cược thêm. Kết quả sẽ có vào giờ có kết quả.",
 }

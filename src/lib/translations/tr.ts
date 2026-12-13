@@ -704,4 +704,10 @@ export const tr: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "Pazar oluşturucusu EVET ve HAYIR'a aynı tutarı koyar, böylece yeni bahisçiler geldiğinde pazar asla boş olmaz. Pazarda oluşturucu likiditesi olarak görünür.",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Başa baş: kimse size karşı bahis yapmadıysa bahsinizi basitçe geri alırsınız. İade: kazanan tarafa kimse bahis yapmadıysa veya 3 gün içinde sonuç belirlenmezse tüm bahisler eksiksiz iade edilir. Her iki durumda da parayı diğer ödemeler gibi talep edersiniz. Komisyon yoktur.",
   "The creator bets on both sides so new bettors never find an empty market.": "Oluşturucu iki tarafa da bahis yapar, böylece yeni bahisçiler pazarı hiç boş bulmaz.",
+  "Betting open": "Bahisler açık",
+  "Hide earlier markets": "Önceki pazarları gizle",
+  "Earlier markets ({n})": "Önceki pazarlar ({n})",
+  "No market for this horizon yet": "Bu süre için henüz pazar yok",
+  "Betting closed": "Bahisler kapalı",
+  "No more bets can be placed. The result comes at the result time.": "Artık bahis yapılamaz. Sonuç, sonuç saatinde gelir.",
 }

@@ -58,8 +58,8 @@ interface MarketCardProps {
 }
 
 const PHASE_STYLE: Record<MarketPhase, { label: string; color: string }> = {
-  open: { label: T('Open'), color: 'var(--success)' },
-  closed: { label: T('Closed'), color: 'var(--accent)' },
+  open: { label: T('Betting open'), color: 'var(--success)' },
+  closed: { label: T('Betting closed'), color: 'var(--accent)' },
   resolving: { label: T('Resolving...'), color: 'var(--accent)' },
   resolved: { label: T('Resolved'), color: 'var(--ink-2)' },
   refund: { label: T('Refund available'), color: 'var(--accent)' },

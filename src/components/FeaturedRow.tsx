@@ -7,6 +7,7 @@ import { formatUsdc } from '@/onchain-money'
 import { AssetIcon } from './AssetIcon'
 import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
+import { MarketStatus } from './MarketStatus'
 
 /**
  * The top of the market page: the open market with the biggest pool, and the two that close next. Real data only.
@@ -56,10 +57,10 @@ export function FeaturedRow({
         <div className="mt-5 max-w-sm">
           <BetButtons onBet={(isYes) => onBet(hero, isYes)} />
         </div>
-        <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold tabular-nums" style={{ color: 'var(--ink-2)' }}>
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-xs font-semibold tabular-nums" style={{ color: 'var(--ink-2)' }}>
+          <MarketStatus m={hero} now={now} />
           <span>{t('{amount} USDC pooled', { amount: formatUsdc(hero.totalYes + hero.totalNo) })}</span>
-          <span style={{ color: 'var(--subtle)' }}>{t('Closes in {time}', { time: formatCountdown(Math.max(0, hero.closeTime - now)) })}</span>
-        </p>
+        </div>
       </article>
 
       {next.length > 0 && (

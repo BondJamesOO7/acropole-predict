@@ -711,4 +711,10 @@ export const zh: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "市场创建者在“是”和“否”上投入相同金额，这样新投注者到来时市场不会是空的。它会在市场上显示为创建者流动性。",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "持平：如果没有人押你的对立面，你就是拿回自己的投注。退款：如果没有人押获胜的一方，或 3 天内没有设置结果，所有投注都会全额退还。两种情况下你都像领取其他付款一样领取。没有手续费。",
   "The creator bets on both sides so new bettors never find an empty market.": "创建者在两边都下注，这样新投注者不会看到空的市场。",
+  "Betting open": "可投注",
+  "Hide earlier markets": "隐藏之前的市场",
+  "Earlier markets ({n})": "之前的市场（{n}）",
+  "No market for this horizon yet": "该时长暂无市场",
+  "Betting closed": "已停止投注",
+  "No more bets can be placed. The result comes at the result time.": "不能再投注。结果会在结果时间产生。",
 }

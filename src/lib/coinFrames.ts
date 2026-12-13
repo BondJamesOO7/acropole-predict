@@ -10,3 +10,11 @@ export const COIN_FRAMES: Partial<Record<AssetId, string>> = {
   hyperliquid: '#97fce4',
   solana: 'linear-gradient(135deg, #14f195 0%, #dc1fff 100%)',
 }
+
+/** The ticker the daily batch uses for each coin. */
+export const COIN_SYMBOL: Record<(typeof CRYPTO_COINS)[number], string> = {
+  bitcoin: 'BTC',
+  ethereum: 'ETH',
+  hyperliquid: 'HYPE',
+  solana: 'SOL',
+}

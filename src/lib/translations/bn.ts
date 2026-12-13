@@ -704,4 +704,10 @@ export const bn: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "মার্কেটের ক্রিয়েটর হ্যাঁ ও না-তে সমান পরিমাণ বাজি ধরেন, যাতে নতুন বাজিকররা এলে মার্কেট কখনো খালি না থাকে। এটি মার্কেটে ক্রিয়েটর লিকুইডিটি হিসেবে দেখায়।",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "সমান-সমান: কেউ আপনার বিপক্ষে বাজি না ধরলে আপনি শুধু আপনার বাজি ফেরত পান। ফেরত: যদি বিজয়ী দিকে কেউ বাজি না ধরে, বা ৩ দিনের মধ্যে কোনো ফলাফল ঠিক না হয়, তাহলে সব বাজি পুরোপুরি ফেরত যায়। দুই ক্ষেত্রেই আপনি অন্য পেমেন্টের মতো টাকা ক্লেম করেন। কোনো ফি নেই।",
   "The creator bets on both sides so new bettors never find an empty market.": "ক্রিয়েটর দুই দিকেই বাজি ধরেন যাতে নতুন বাজিকররা কখনো খালি মার্কেট না পায়।",
+  "Betting open": "বাজি খোলা",
+  "Hide earlier markets": "আগের মার্কেট লুকান",
+  "Earlier markets ({n})": "আগের মার্কেট ({n})",
+  "No market for this horizon yet": "এই মেয়াদের মার্কেট এখনও নেই",
+  "Betting closed": "বাজি বন্ধ",
+  "No more bets can be placed. The result comes at the result time.": "আর বাজি ধরা যাবে না। ফলাফল আসবে ফলাফলের সময়ে।",
 }

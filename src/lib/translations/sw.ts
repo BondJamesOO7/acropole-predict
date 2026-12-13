@@ -704,4 +704,10 @@ export const sw: Record<string, string> = {
   "The market creator bets the same amount on YES and NO, so that when new bettors arrive the market is never empty. It is shown on the market as creator liquidity.": "Muundaji wa soko huweka kiasi kilekile kwenye NDIYO na HAPANA, ili wawekaji dau wapya wakifika soko lisiwe tupu kamwe. Linaonekana sokoni kama ukwasi wa muundaji.",
   "Break-even: if nobody bet against you, you simply get your stake back. Refund: if nobody bet on the winning side, or no result is set within 3 days, every bet is returned in full. In both cases you claim the money like any payout. There is no fee.": "Sare: kama hakuna aliyeweka dau dhidi yako, unarudishiwa dau lako tu. Marejesho: kama hakuna aliyeweka dau upande unaoshinda, au hakuna matokeo yaliyowekwa ndani ya siku 3, dau zote zinarudishwa kamili. Katika hali zote mbili unadai pesa kama malipo yoyote. Hakuna ada.",
   "The creator bets on both sides so new bettors never find an empty market.": "Muundaji huweka dau pande zote mbili ili wawekaji dau wapya wasikute soko tupu kamwe.",
+  "Betting open": "Dau zimefunguliwa",
+  "Hide earlier markets": "Ficha masoko ya awali",
+  "Earlier markets ({n})": "Masoko ya awali ({n})",
+  "No market for this horizon yet": "Bado hakuna soko la muda huu",
+  "Betting closed": "Dau zimefungwa",
+  "No more bets can be placed. The result comes at the result time.": "Dau haziwezi kuwekwa tena. Matokeo yanakuja wakati wa matokeo.",
 }

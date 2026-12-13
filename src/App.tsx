@@ -23,7 +23,8 @@ import { useResolverStatus } from './hooks/useResolverStatus'
 import { HORIZONS, batchInfo, groupForFeed, type FeedBlock, type Horizon } from './lib/feedGroups'
 import { CoinFrame } from './components/CoinFrame'
 import { CoinSection } from './components/CoinSection'
-import { CRYPTO_COINS } from './lib/coinFrames'
+import { COIN_SYMBOL, CRYPTO_COINS } from './lib/coinFrames'
+import { HorizonSlot } from './components/HorizonSlot'
 import type { HideReason } from './lib/hideMessage'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { BetSheet } from './components/BetSheet'
@@ -51,7 +52,7 @@ import { useAutoResolve } from './hooks/useAutoResolve'
 import { useResolutionToasts } from './hooks/useResolutionToasts'
 import { ResolvedBanner } from './components/ResolvedBanner'
 import { countBettorsByMarket, creatorStakes, useBetEvents } from './hooks/useBetEvents'
-import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, type Category, type MarketView } from './lib/market'
+import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, resultTimeOf, type Category, type MarketView } from './lib/market'
 
 const BridgeSheet = lazy(() => import('./components/BridgeSheet').then((m) => ({ default: m.BridgeSheet })))
 
@@ -61,7 +62,7 @@ const PAGE_SIZE = 8
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: T('All') },
-  { id: 'open', label: T('Open') },
+  { id: 'open', label: T('Betting open') },
   { id: 'pending', label: T('Awaiting resolution') },
   { id: 'settled', label: T('Resolved') },
   { id: 'mine', label: T('My bets') },
@@ -91,6 +92,7 @@ export default function App() {
   const [view, setView] = useState<'market' | 'roadmap' | 'transparency' | 'admin'>('market')
   const [horizon, setHorizon] = useState<Horizon>('all')
   const [sectionPages, setSectionPages] = useState<Record<string, number>>({})
+  const [earlierOpen, setEarlierOpen] = useState<Record<string, boolean>>({})
   const [detailUid, setDetailUid] = useState<string | null>(null)
   const [hideTarget, setHideTarget] = useState<{ uid: string; hasBets: boolean } | null>(null)
   const [entered, setEntered] = useState<boolean>(() => {
@@ -242,8 +244,8 @@ export default function App() {
   const pageKey = `${filter}|${category}|${asset}|${needle}|${horizon}`
   const shown = pages.key === pageKey ? pages.n : PAGE_SIZE
   const shownBlocks = blocks.slice(0, shown)
-  // The daily batch filters live inside the field they belong to: the four horizons in Crypto, Daily stocks in RWA.
-  const horizonChips = category === 'Crypto' ? HORIZONS.filter((h) => h !== 'stocks') : category === 'RWA' ? HORIZONS.filter((h) => h === 'all' || h === 'stocks') : []
+  // The daily batch filters stay visible: all of them in All topics, the four horizons in Crypto, Daily stocks in RWA.
+  const horizonChips = category === 'Crypto' ? HORIZONS.filter((h) => h !== 'stocks') : category === 'RWA' ? HORIZONS.filter((h) => h === 'all' || h === 'stocks') : category === 'all' ? HORIZONS : []
   const assetOfBlock = (b: FeedBlock) => assetOf(parseQuestion(b.items[0].question).title, parseQuestion(b.items[0].question).description)
   // Inside Crypto every coin has its own section, with its markets (and their coin colour) below it.
   const coinSections =
@@ -622,17 +624,70 @@ export default function App() {
                       {coinSections.map((sec) => {
                         const key = `${pageKey}|${sec.id}`
                         const limit = sectionPages[key] ?? SECTION_PAGE
+                        // With no status filter, every coin shows its four horizons in fixed places, each with the newest market.
+                        const slotMode = filter === 'all' && sec.id !== 'other' && horizon !== 'stocks'
+                        const flat = sec.blocks.flatMap((b) => b.items)
+                        const slots: { key: string; label: string; m: MarketView | null }[] = []
+                        if (slotMode) {
+                          const symbol = COIN_SYMBOL[sec.id as (typeof CRYPTO_COINS)[number]]
+                          const latest = (pair: string, h: number) =>
+                            flat
+                              .filter((m) => {
+                                const info = batch.get(m.uid)
+                                return info?.kind === 'ladder' && info.pair === pair && info.hours === h
+                              })
+                              .sort((x, y) => resultTimeOf(y) - resultTimeOf(x))[0] ?? null
+                          const hoursShown = horizon === 'all' ? [4, 8, 12, 24] : [Number(horizon)]
+                          for (const h of hoursShown) slots.push({ key: `${symbol}-${h}`, label: `${h}h`, m: latest(symbol, h) })
+                          const ratio = sec.id === 'ethereum' && hoursShown.includes(24) ? latest('ETH/BTC', 24) : null
+                          if (ratio) slots.push({ key: 'ETH/BTC-24', label: 'ETH/BTC 24h', m: ratio })
+                        }
+                        const used = new Set(slots.flatMap((x) => (x.m ? [x.m.uid] : [])))
+                        const restBlocks = slotMode ? groupForFeed(flat.filter((m) => !used.has(m.uid)), batch) : sec.blocks
+                        const earlierKey = `${key}|earlier`
+                        const showRest = !slotMode || earlierOpen[earlierKey] === true
                         const body = (
                           <>
-                            <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">{sec.blocks.slice(0, limit).map((block, index) => renderBlock(block, index))}</div>
-                            {sec.blocks.length > limit && (
+                            {slotMode && (
+                              <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
+                                {slots.map((slot) => (
+                                  <CoinFrame key={slot.key} asset={sec.id as (typeof CRYPTO_COINS)[number]}>
+                                    <HorizonSlot
+                                      label={slot.label}
+                                      m={slot.m}
+                                      now={now}
+                                      flagged={slot.m ? flagged(slot.m) : false}
+                                      highlight={slot.m ? focusId === slot.m.uid : false}
+                                      onOpen={() => slot.m && setDetailUid(slot.m.uid)}
+                                      onBet={(isYes) => slot.m && setBet({ market: slot.m, isYes })}
+                                    />
+                                  </CoinFrame>
+                                ))}
+                              </div>
+                            )}
+                            {slotMode && restBlocks.length > 0 && (
                               <button
-                                onClick={() => setSectionPages((prev) => ({ ...prev, [key]: limit + SECTION_PAGE }))}
-                                className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+                                onClick={() => setEarlierOpen((prev) => ({ ...prev, [earlierKey]: !prev[earlierKey] }))}
+                                aria-expanded={showRest}
+                                className="glass-inner mb-4 flex min-h-11 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
                                 style={{ color: 'var(--ink-2)' }}
                               >
-                                {t('Show more ({n} left)', { n: sec.blocks.length - limit })}
+                                {showRest ? t('Hide earlier markets') : t('Earlier markets ({n})', { n: restBlocks.reduce((n, b) => n + b.items.length, 0) })}
                               </button>
+                            )}
+                            {showRest && restBlocks.length > 0 && (
+                              <>
+                                <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">{restBlocks.slice(0, limit).map((block, index) => renderBlock(block, index))}</div>
+                                {restBlocks.length > limit && (
+                                  <button
+                                    onClick={() => setSectionPages((prev) => ({ ...prev, [key]: limit + SECTION_PAGE }))}
+                                    className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+                                    style={{ color: 'var(--ink-2)' }}
+                                  >
+                                    {t('Show more ({n} left)', { n: restBlocks.length - limit })}
+                                  </button>
+                                )}
+                              </>
                             )}
                           </>
                         )
