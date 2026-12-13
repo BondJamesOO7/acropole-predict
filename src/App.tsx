@@ -20,7 +20,10 @@ import { MarketTile } from './components/MarketTile'
 import { FeaturedRow } from './components/FeaturedRow'
 import { MarketDetailSheet } from './components/MarketDetailSheet'
 import { useResolverStatus } from './hooks/useResolverStatus'
-import { HORIZONS, batchInfo, groupForFeed, type Horizon } from './lib/feedGroups'
+import { HORIZONS, batchInfo, groupForFeed, type FeedBlock, type Horizon } from './lib/feedGroups'
+import { CoinFrame } from './components/CoinFrame'
+import { CoinSection } from './components/CoinSection'
+import { CRYPTO_COINS } from './lib/coinFrames'
 import type { HideReason } from './lib/hideMessage'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { BetSheet } from './components/BetSheet'
@@ -87,6 +90,7 @@ export default function App() {
   const [setupOpen, setSetupOpen] = useState(false)
   const [view, setView] = useState<'market' | 'roadmap' | 'transparency' | 'admin'>('market')
   const [horizon, setHorizon] = useState<Horizon>('all')
+  const [sectionPages, setSectionPages] = useState<Record<string, number>>({})
   const [detailUid, setDetailUid] = useState<string | null>(null)
   const [hideTarget, setHideTarget] = useState<{ uid: string; hasBets: boolean } | null>(null)
   const [entered, setEntered] = useState<boolean>(() => {
@@ -238,6 +242,57 @@ export default function App() {
   const pageKey = `${filter}|${category}|${asset}|${needle}|${horizon}`
   const shown = pages.key === pageKey ? pages.n : PAGE_SIZE
   const shownBlocks = blocks.slice(0, shown)
+  // The daily batch filters live inside the field they belong to: the four horizons in Crypto, Daily stocks in RWA.
+  const horizonChips = category === 'Crypto' ? HORIZONS.filter((h) => h !== 'stocks') : category === 'RWA' ? HORIZONS.filter((h) => h === 'all' || h === 'stocks') : []
+  const assetOfBlock = (b: FeedBlock) => assetOf(parseQuestion(b.items[0].question).title, parseQuestion(b.items[0].question).description)
+  // Inside Crypto every coin has its own section, with its markets (and their coin colour) below it.
+  const coinSections =
+    category === 'Crypto'
+      ? [
+          ...CRYPTO_COINS.filter((c) => asset === 'all' || asset === c).map((c) => ({ id: c as string, blocks: blocks.filter((b) => assetOfBlock(b) === c) })),
+          ...(asset === 'all' ? [{ id: 'other', blocks: blocks.filter((b) => !(CRYPTO_COINS as readonly (string | null)[]).includes(assetOfBlock(b))) }] : []),
+        ].filter((sec) => sec.blocks.length > 0)
+      : []
+  const SECTION_PAGE = 6
+  const renderBlock = (block: FeedBlock, index: number) => (
+    <motion.div
+      key={block.key}
+      className="h-full"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
+    >
+      <CoinFrame asset={assetOfBlock(block)}>
+        {block.ladder ? (
+          <LadderTile
+            pair={block.ladder.pair}
+            asset={assetOfBlock(block)}
+            refTime={block.ladder.refTime}
+            reference={block.ladder.reference}
+            quote={block.ladder.quote}
+            items={block.items}
+            hours={block.items.map((m) => batch.get(m.uid)?.hours ?? 0)}
+            now={now}
+            highlightUid={focusId}
+            flagged={flagged}
+            onOpen={(m) => setDetailUid(m.uid)}
+            onBet={(m, isYes) => setBet({ market: m, isYes })}
+          />
+        ) : (
+          <MarketTile
+            m={block.items[0]}
+            now={now}
+            bettors={bettorsReady ? (bettors.get(block.items[0].uid) ?? 0) : undefined}
+            highlight={focusId === block.items[0].uid}
+            review={flagged(block.items[0])}
+            hiddenByAdmin={fullyHidden(block.items[0])}
+            onOpen={() => setDetailUid(block.items[0].uid)}
+            onBet={(isYes) => setBet({ market: block.items[0], isYes })}
+          />
+        )}
+      </CoinFrame>
+    </motion.div>
+  )
   const focusReady = focusId !== null && markets.some((m) => m.uid === focusId)
   useEffect(() => {
     if (focusId === null || !focusReady) return
@@ -403,6 +458,7 @@ export default function App() {
                       onClick={() => {
                         setCategory(c)
                         setAsset('all')
+                        setHorizon('all')
                       }}
                       className="relative inline-flex min-h-10 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors"
                       style={{ color: active ? 'var(--ink)' : 'var(--subtle)' }}
@@ -471,9 +527,9 @@ export default function App() {
                   {showHidden ? t('Stop showing hidden') : t('Show hidden ({n})', { n: hiddenMarkets.length })}
                 </button>
               )}
-              {filter !== 'mine' && (
+              {filter !== 'mine' && horizonChips.length > 0 && (
                 <div className="mb-3 flex gap-2 overflow-x-auto pb-1" role="group" aria-label={t('Daily batch')}>
-                  {HORIZONS.map((h) => {
+                  {horizonChips.map((h) => {
                     const active = horizon === h
                     return (
                       <button
@@ -561,54 +617,50 @@ export default function App() {
                     </div>
                   )}
 
-                  <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">
-                    {shownBlocks.map((block, index) => (
-                      <motion.div
-                        key={block.key}
-                        className="h-full"
-                        initial={{ opacity: 0, y: 12 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1], delay: Math.min(index, 5) * 0.045 }}
-                      >
-                        {block.ladder ? (
-                          <LadderTile
-                            pair={block.ladder.pair}
-                            asset={assetOf(parseQuestion(block.items[0].question).title, parseQuestion(block.items[0].question).description)}
-                            refTime={block.ladder.refTime}
-                            reference={block.ladder.reference}
-                            quote={block.ladder.quote}
-                            items={block.items}
-                            hours={block.items.map((m) => batch.get(m.uid)?.hours ?? 0)}
-                            now={now}
-                            highlightUid={focusId}
-                            flagged={flagged}
-                            onOpen={(m) => setDetailUid(m.uid)}
-                            onBet={(m, isYes) => setBet({ market: m, isYes })}
-                          />
+                  {category === 'Crypto' ? (
+                    <div className="space-y-8">
+                      {coinSections.map((sec) => {
+                        const key = `${pageKey}|${sec.id}`
+                        const limit = sectionPages[key] ?? SECTION_PAGE
+                        const body = (
+                          <>
+                            <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">{sec.blocks.slice(0, limit).map((block, index) => renderBlock(block, index))}</div>
+                            {sec.blocks.length > limit && (
+                              <button
+                                onClick={() => setSectionPages((prev) => ({ ...prev, [key]: limit + SECTION_PAGE }))}
+                                className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+                                style={{ color: 'var(--ink-2)' }}
+                              >
+                                {t('Show more ({n} left)', { n: sec.blocks.length - limit })}
+                              </button>
+                            )}
+                          </>
+                        )
+                        return sec.id === 'other' ? (
+                          <section key={sec.id}>
+                            <h2 className="display mb-3 text-xl font-semibold">{t('Other')}</h2>
+                            {body}
+                          </section>
                         ) : (
-                          <MarketTile
-                            m={block.items[0]}
-                            now={now}
-                            bettors={bettorsReady ? (bettors.get(block.items[0].uid) ?? 0) : undefined}
-                            highlight={focusId === block.items[0].uid}
-                            review={flagged(block.items[0])}
-                            hiddenByAdmin={fullyHidden(block.items[0])}
-                            onOpen={() => setDetailUid(block.items[0].uid)}
-                            onBet={(isYes) => setBet({ market: block.items[0], isYes })}
-                          />
-                        )}
-                      </motion.div>
-                    ))}
-                  </div>
-
-                  {blocks.length > shown && (
-                    <button
-                      onClick={() => setPages({ key: pageKey, n: shown + PAGE_SIZE })}
-                      className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
-                      style={{ color: 'var(--ink-2)' }}
-                    >
-                      {t('Show more ({n} left)', { n: blocks.length - shown })}
-                    </button>
+                          <CoinSection key={sec.id} asset={sec.id as (typeof CRYPTO_COINS)[number]} count={sec.blocks.reduce((n, b) => n + b.items.length, 0)}>
+                            {body}
+                          </CoinSection>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <>
+                      <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">{shownBlocks.map((block, index) => renderBlock(block, index))}</div>
+                      {blocks.length > shown && (
+                        <button
+                          onClick={() => setPages({ key: pageKey, n: shown + PAGE_SIZE })}
+                          className="glass-inner mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+                          style={{ color: 'var(--ink-2)' }}
+                        >
+                          {t('Show more ({n} left)', { n: blocks.length - shown })}
+                        </button>
+                      )}
+                    </>
                   )}
                 </>
               )}

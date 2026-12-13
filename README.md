@@ -20,7 +20,7 @@ Built with [Arc Studio](https://studio.arc.io)
 - Results come 2 minutes after the result time from the same two sources. If they differ by more than 0.5%, no result is set and the 3 day refund applies. The Transparency page shows the reference, both source prices with their times and the decision. On a tie, NO wins.
 - All times show UTC with the local time next to them.
 - The markets page is a grid of compact tiles (question, chance of YES, YES and NO buttons, pool) with a featured row on top. A tile opens the full market details.
-- The feed groups the four horizons of each coin, with filters for 4h, 8h, 12h, 24h and Daily stocks.
+- Inside Crypto, each coin (Bitcoin, Ethereum, Hyperliquid, Solana) has its own section with its markets and its own frame colour (orange, blue, light green, green to magenta). The horizons (4h, 8h, 12h, 24h) of a batch are grouped in one tile, with filters for each horizon. RWA has a Daily stocks filter.
 - Admins can hide a market without bets (with a reason, signed in the wallet) or flag a market with bets as "Result under review". Hidden markets are listed on the Transparency page. The admin screen warns when the results wallet is low on USDC.
 - Install the app on Android and iPhone: open it from a QR code and add it to the home screen.
 - Set up a wallet in a few clicks: add Arc Testnet, get free test USDC, or sign in with a passkey (no extension, no seed phrase).
