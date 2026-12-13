@@ -9,7 +9,7 @@
  */
 import { createPublicClient, http, isAddress, parseAbi, verifyMessage, type Address, type Hex } from 'viem'
 import { requireChain } from '../src/onchain-facts.js'
-import { hideMessage, isHideReason, type HideReason } from '../src/lib/hideMessage.js'
+import { hideManyMessage, hideMessage, isHideReason, type HideReason } from '../src/lib/hideMessage.js'
 import { kvCommand, kvOf, type KvEnv } from './kv.js'
 
 export interface HiddenEnv extends KvEnv {
@@ -140,6 +140,8 @@ export async function listHidden(env: HiddenEnv): Promise<HiddenResult> {
 export interface HideRequest {
   action?: string
   uid?: string
+  /** For the action "hide-many": every market gets the same reason, under one signature. */
+  uids?: string[]
   reason?: string
   address?: string
   message?: string
@@ -153,7 +155,9 @@ export async function changeHidden(request: HideRequest, env: HiddenEnv): Promis
   if (!db) return fail(200, 'Hiding is not set up on this server.')
 
   const { action, uid, address, message, signature, reason } = request
-  if ((action !== 'hide' && action !== 'unhide') || !uid || !/^[12]-\d{1,6}$/.test(uid)) return fail(400, 'Bad request.')
+  const UID = /^[12]-\d{1,6}$/
+  if (action === 'hide-many') return hideMany(db, env, admins, request, fail)
+  if ((action !== 'hide' && action !== 'unhide') || !uid || !UID.test(uid)) return fail(400, 'Bad request.')
   if (!address || !isAddress(address) || !message || !signature) return fail(400, 'Bad request.')
   if (action === 'hide' && !isHideReason(reason)) return fail(400, 'A reason is required.')
 
@@ -183,6 +187,46 @@ export async function changeHidden(request: HideRequest, env: HiddenEnv): Promis
       await kvCommand(db, ['HDEL', KEY, uid])
       await kvCommand(db, ['SREM', LEGACY_KEY, uid])
     }
+  } catch {
+    return fail(502, 'The list could not be saved.')
+  }
+  return listHidden(env)
+}
+
+const MAX_MANY = 80
+
+/** Hides or flags several markets for one reason. One signature covers the exact list, the reason and the time. */
+async function hideMany(
+  db: NonNullable<ReturnType<typeof kvOf>>,
+  env: HiddenEnv,
+  admins: string[],
+  request: HideRequest,
+  fail: (status: number, error: string) => HiddenResult,
+): Promise<HiddenResult> {
+  const { uids, reason, address, message, signature } = request
+  if (!Array.isArray(uids) || uids.length === 0 || uids.length > MAX_MANY || !uids.every((u) => typeof u === 'string' && /^[12]-\d{1,6}$/.test(u))) return fail(400, 'Bad request.')
+  if (!address || !isAddress(address) || !message || !signature || !isHideReason(reason)) return fail(400, 'Bad request.')
+  const issued = Number(/Issued: (\d+)$/.exec(message)?.[1])
+  const now = Math.floor(Date.now() / 1000)
+  if (!Number.isFinite(issued) || Math.abs(now - issued) > MAX_AGE_SECONDS || message !== hideManyMessage(uids, issued, reason)) {
+    return fail(400, 'The signed message is not valid or has expired.')
+  }
+  if (!admins.includes(address.toLowerCase())) return fail(403, 'This wallet is not an admin.')
+  let valid = false
+  try {
+    valid = await verifyMessage({ address, message, signature: signature as Hex })
+  } catch {
+    valid = false
+  }
+  if (!valid) return fail(403, 'The signature does not match this wallet.')
+  try {
+    const checks = await Promise.all(uids.map((u) => hasBets(env, u)))
+    const args: string[] = ['HSET', KEY]
+    uids.forEach((u, i) => {
+      const entry: HiddenEntry = { kind: checks[i] === false ? 'hidden' : 'review', reason, at: now, admin: address.toLowerCase() }
+      args.push(u, JSON.stringify(entry))
+    })
+    await kvCommand(db, args)
   } catch {
     return fail(502, 'The list could not be saved.')
   }

@@ -37,7 +37,8 @@ const MIN_LEAD_SECONDS = 120
 type RowState = 'waiting' | 'creating' | 'created' | 'seeding' | 'done' | 'failed'
 
 /** The whole batch, or only the crypto markets of one horizon (in hours). */
-type Scope = 'all' | 4 | 8 | 12 | 24
+/** The whole batch, or only the crypto markets of the horizons picked (one or several at once). */
+type Scope = 'all' | readonly number[]
 
 function toRaw(value: string): bigint {
   try {
@@ -166,8 +167,8 @@ function DailyBatchBody({
 
   /**
    * Reads both price sources and builds the markets of the batch. Nothing is sent to the wallet here.
-   * scope "all" is the whole batch (crypto and stocks as ticked). A number is one horizon only: the crypto markets of
-   * that many hours, and nothing else.
+   * scope "all" is the whole batch (crypto and stocks as ticked). A list of hours is only the crypto markets of those
+   * horizons, and nothing else.
    */
   const prepare = async (start: number, scope: Scope): Promise<{ list: PlannedMarket[]; problems: string[]; blocked: boolean }> => {
     const found: string[] = []
@@ -180,7 +181,7 @@ function DailyBatchBody({
         blocked = true
       } else {
         for (const pair of LADDER_PAIRS) {
-          const hours = hoursFor(pair.symbol).filter((h) => scope === 'all' || h === scope)
+          const hours = hoursFor(pair.symbol).filter((h) => scope === 'all' || scope.includes(h))
           if (hours.length === 0) continue
           const prices = pair.quote ? ratioPrices(spot[pair.base], spot[pair.quote]) : spot[pair.base]
           const decimals = pair.quote ? 6 : 2
@@ -367,6 +368,9 @@ function DailyBatchBody({
   const disabled = running || total === 0 || insufficient || (!withCrypto && !withStocks)
   /** Crypto markets of one horizon: the four coins, and ETH/BTC too at 24 hours. */
   const marketsAt = (h: number) => LADDER_PAIRS.filter((p) => hoursFor(p.symbol).includes(h)).length
+  const [picked, setPicked] = useState<number[]>([])
+  const pickedMarkets = picked.reduce((n, h) => n + marketsAt(h), 0)
+  const pickedTooMuch = balance.data !== undefined && seedRaw * 2n * BigInt(pickedMarkets) > balance.data
 
   return (
     <div className="space-y-4">
@@ -542,31 +546,48 @@ function DailyBatchBody({
       {wallet.isConnected && !running && !resumable && (
         <div>
           <span className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
-            {t('Create only one horizon')}
+            {t('Create only the horizons you pick')}
           </span>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('Create only the horizons you pick')}>
             {HORIZON_BUTTONS.map((h) => {
-              const n = marketsAt(h)
-              const tooMuch = balance.data !== undefined && seedRaw * 2n * BigInt(n) > balance.data
+              const on = picked.includes(h)
               return (
                 <button
                   key={h}
                   type="button"
-                  disabled={tooMuch}
-                  onClick={() => void run(h)}
-                  className="glass-inner flex min-h-16 flex-col items-center justify-center rounded-2xl px-3 py-2 text-sm font-semibold transition-colors hover:bg-[var(--hover)] disabled:opacity-40"
-                  style={{ color: 'var(--ink)' }}
+                  role="checkbox"
+                  aria-checked={on}
+                  onClick={() => setPicked((prev) => (prev.includes(h) ? prev.filter((x) => x !== h) : [...prev, h]))}
+                  className="glass-inner flex min-h-16 flex-col items-center justify-center rounded-2xl px-3 py-2 text-sm font-semibold transition-colors hover:bg-[var(--hover)]"
+                  style={{ color: 'var(--ink)', outline: on ? '2px solid var(--accent)' : undefined, background: on ? 'var(--surface-strong)' : undefined }}
                 >
-                  {t('{h}h markets', { h })}
+                  <span className="flex items-center gap-1.5">
+                    <span className="inline-flex size-4 items-center justify-center rounded border" style={{ borderColor: on ? 'var(--accent)' : 'var(--border-strong)', background: on ? 'var(--accent)' : 'transparent' }} aria-hidden="true">
+                      {on && <Check className="size-3" style={{ color: 'var(--on-accent, #fff)' }} />}
+                    </span>
+                    {t('{h}h markets', { h })}
+                  </span>
                   <span className="text-[11px] font-normal tabular-nums" style={{ color: 'var(--subtle)' }}>
-                    {t('{n} markets, {c} confirmations', { n, c: confirmationsFor(n) })}
+                    {t('{n} markets', { n: marketsAt(h) })}
                   </span>
                 </button>
               )
             })}
           </div>
+          <button
+            type="button"
+            disabled={picked.length === 0 || pickedTooMuch}
+            onClick={() => void run([...picked].sort((x, y) => x - y))}
+            className="btn-primary mt-2 flex min-h-12 w-full items-center justify-center rounded-2xl px-3 text-sm font-semibold disabled:opacity-40"
+          >
+            {picked.length === 0
+              ? t('Pick one or more horizons')
+              : pickedTooMuch
+                ? t('Seed is higher than your USDC balance')
+                : `${t('Create the selected horizons')} · ${t('{n} markets, {c} confirmations', { n: pickedMarkets, c: confirmationsFor(pickedMarkets) })}`}
+          </button>
           <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
-            {t('Only the crypto markets of that horizon are created, with the same rules as the full batch, and no stocks.')}
+            {t('Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.')}
           </p>
         </div>
       )}

@@ -1,5 +1,5 @@
 /** Why an admin hides or flags a market. */
-export const HIDE_REASONS = ['duplicate', 'wrong-result', 'earlier-rule', 'other'] as const
+export const HIDE_REASONS = ['duplicate', 'wrong-result', 'earlier-rule', 'imprecise-reference', 'other'] as const
 export type HideReason = (typeof HIDE_REASONS)[number]
 
 export function isHideReason(value: unknown): value is HideReason {
@@ -13,4 +13,9 @@ export function isHideReason(value: unknown): value is HideReason {
 export function hideMessage(action: 'hide' | 'unhide', uid: string, issued: number, reason?: HideReason): string {
   const reasonLine = action === 'hide' && reason ? `\nReason: ${reason}` : ''
   return `Acropole Predict admin\nAction: ${action}\nMarket: ${uid}${reasonLine}\nIssued: ${issued}`
+}
+
+/** The text signed to hide several markets for the same reason with one signature. */
+export function hideManyMessage(uids: readonly string[], issued: number, reason: HideReason): string {
+  return `Acropole Predict admin\nAction: hide-many\nMarkets: ${uids.join(',')}\nReason: ${reason}\nIssued: ${issued}`
 }

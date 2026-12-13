@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { ArrowLeft, TriangleAlert, Wallet } from 'lucide-react'
 import { useI18n } from '@/lib/i18n'
 import { shortAddress, parseQuestion, type MarketView } from '@/lib/market'
@@ -6,6 +7,7 @@ import { formatUtcLocal } from '@/lib/timeFormat'
 import type { HiddenEntry } from '@/hooks/useHidden'
 import type { ResolverStatus } from '@/hooks/useResolverStatus'
 import { REASON_EXPLAIN, REASON_LABELS } from '@/lib/hideReasons'
+import type { HideReason } from '@/lib/hideMessage'
 
 /** Low balance alert for the wallet that records results. Shown at the top of the app and on the admin screen. */
 export function ResolverLowBalance({ status }: { status: ResolverStatus | null | undefined }) {
@@ -25,6 +27,81 @@ export function ResolverLowBalance({ status }: { status: ResolverStatus | null |
   )
 }
 
+/**
+ * "Hide": every market with a known problem, listed for the admin only. Pick the ones to hide (all are picked at first).
+ * Each reason needs one signature, whatever the number of markets, and the reason is explained on the Transparency page.
+ */
+function HideSection({
+  problems,
+  busy,
+  onHideMany,
+}: {
+  problems: Array<{ m: MarketView; reason: HideReason }>
+  busy: boolean
+  onHideMany: (uids: string[], reason: HideReason) => Promise<boolean>
+}) {
+  const { t, lang } = useI18n()
+  const [off, setOff] = useState<Set<string>>(new Set())
+  if (problems.length === 0) return null
+  const chosen = problems.filter(({ m }) => !off.has(m.uid))
+  const allOn = chosen.length === problems.length
+  const toggle = (uid: string) =>
+    setOff((prev) => {
+      const next = new Set(prev)
+      if (next.has(uid)) next.delete(uid)
+      else next.add(uid)
+      return next
+    })
+  const hide = async () => {
+    const reasons = [...new Set(chosen.map((c) => c.reason))]
+    for (const reason of reasons) {
+      const ok = await onHideMany(chosen.filter((c) => c.reason === reason).map((c) => c.m.uid), reason)
+      if (!ok) break
+    }
+  }
+  return (
+    <div className="glass rounded-3xl p-5">
+      <h3 className="text-base font-semibold">{t('Hide')} ({problems.length})</h3>
+      <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
+        {t('Markets with a known problem. Pick the ones to hide. Each reason needs one signature, however many markets it covers, and the reason is explained on the Transparency page.')}
+      </p>
+      <label className="glass-inner mt-3 flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm font-semibold" style={{ color: 'var(--ink)' }}>
+        <input type="checkbox" className="size-4 accent-[var(--accent)]" checked={allOn} onChange={() => setOff(allOn ? new Set(problems.map((p) => p.m.uid)) : new Set())} />
+        {t('Select all')}
+      </label>
+      <ul className="mt-2 space-y-1.5">
+        {problems.map(({ m, reason }) => (
+          <li key={m.uid}>
+            <label className="glass-inner flex min-h-12 cursor-pointer items-start gap-3 rounded-xl px-3 py-2 text-sm" style={{ color: 'var(--ink)' }}>
+              <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-[var(--accent)]" checked={!off.has(m.uid)} onChange={() => toggle(m.uid)} />
+              <span className="min-w-0">
+                <span className="block font-medium">{displayTitle(parseQuestion(m.question).title, m.resultTime, lang)}</span>
+                <span className="block text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
+                  {t('Market #{id}', { id: m.id + 1 })} · {t(REASON_LABELS[reason])}
+                </span>
+              </span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      {[...new Set(chosen.map((c) => c.reason))].map((reason) =>
+        REASON_EXPLAIN[reason] ? (
+          <p key={reason} className="mt-3 text-xs leading-relaxed" style={{ color: 'var(--muted)' }}>
+            <strong>{t(REASON_LABELS[reason])}:</strong> {t(REASON_EXPLAIN[reason] ?? '')}
+          </p>
+        ) : null,
+      )}
+      <button
+        disabled={busy || chosen.length === 0}
+        onClick={() => void hide()}
+        className="btn-primary mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold disabled:opacity-40"
+      >
+        {t('Hide selected ({n})', { n: chosen.length })}
+      </button>
+    </div>
+  )
+}
+
 /** Admin screen: the balance of the results wallet and the markets that are hidden or flagged. */
 export function AdminPanel({
   status,
@@ -32,8 +109,8 @@ export function AdminPanel({
   markets,
   entries,
   busy,
-  earlier,
-  onHideEarlier,
+  problems,
+  onHideMany,
   onUnhide,
   onBack,
 }: {
@@ -42,9 +119,9 @@ export function AdminPanel({
   markets: MarketView[]
   entries: Record<string, HiddenEntry>
   busy: boolean
-  /** Markets created when betting closed 30 minutes after the start, far too early for their result time. */
-  earlier: MarketView[]
-  onHideEarlier: () => void
+  /** Markets with a known problem that are not hidden yet, each with the reason to hide it with. */
+  problems: Array<{ m: MarketView; reason: HideReason }>
+  onHideMany: (uids: string[], reason: HideReason) => Promise<boolean>
   onUnhide: (uid: string) => void
   onBack: () => void
 }) {
@@ -86,28 +163,7 @@ export function AdminPanel({
         )}
       </div>
 
-      {earlier.length > 0 && (
-        <div className="glass rounded-3xl p-5">
-          <h3 className="text-base font-semibold">{t('Markets created under the earlier rule ({n})', { n: earlier.length })}</h3>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-            {t(REASON_EXPLAIN['earlier-rule'] ?? '')}
-          </p>
-          <ul className="mt-3 space-y-1.5 text-sm">
-            {earlier.map((m) => (
-              <li key={m.uid} className="glass-inner rounded-xl px-3 py-2 font-medium" style={{ color: 'var(--ink)' }}>
-                {displayTitle(parseQuestion(m.question).title, m.resultTime, lang)}
-              </li>
-            ))}
-          </ul>
-          <button
-            disabled={busy}
-            onClick={onHideEarlier}
-            className="btn-primary mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl text-sm font-semibold disabled:opacity-40"
-          >
-            {t('Hide them with the reason (one signature each)')}
-          </button>
-        </div>
-      )}
+      <HideSection problems={problems} busy={busy} onHideMany={onHideMany} />
 
       <div className="glass rounded-3xl p-5">
         <h3 className="text-base font-semibold">{t('Hidden or flagged markets')}</h3>

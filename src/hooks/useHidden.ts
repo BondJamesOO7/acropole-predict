@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSignMessage } from 'wagmi'
 import { toast } from 'sonner'
 import { tr } from '@/lib/i18n'
-import { hideMessage, type HideReason } from '@/lib/hideMessage'
+import { hideManyMessage, hideMessage, type HideReason } from '@/lib/hideMessage'
 import { useWallet } from '@/lib/wallet'
 
 export interface HiddenEntry {
@@ -77,7 +77,37 @@ export function useHidden() {
     }
   }
 
+  /** Hides or flags several markets for one reason with a single signature. */
+  const changeMany = async (uids: string[], reason: HideReason): Promise<boolean> => {
+    if (!wallet.address || busy || uids.length === 0) return false
+    if (!data.configured) {
+      toast.error(tr('Hiding is not set up on this server yet.'))
+      return false
+    }
+    setBusy(true)
+    try {
+      const message = hideManyMessage(uids, Math.floor(Date.now() / 1000), reason)
+      const signature = await signMessageAsync({ message })
+      const res = await fetch('/api/hidden', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ action: 'hide-many', uids, reason, address: wallet.address, message, signature }),
+      })
+      const body = (await res.json()) as HiddenState & { error?: string }
+      if (!res.ok || body.error) throw new Error(body.error ?? 'failed')
+      queryClient.setQueryData<HiddenState>(['hidden-markets'], { ...EMPTY, ...body, configured: true })
+      toast.success(tr('Saved. The market is hidden or flagged for everyone.'))
+      return true
+    } catch {
+      toast.error(tr('Could not change the market.'))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return {
+    changeMany,
     hidden: new Set(data.hidden),
     review: new Set(data.review),
     entries: data.entries,

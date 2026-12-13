@@ -23,6 +23,7 @@ import { useResolverStatus } from './hooks/useResolverStatus'
 import { HORIZONS, batchInfo, groupForFeed, type FeedBlock, type Horizon } from './lib/feedGroups'
 import { CoinFrame } from './components/CoinFrame'
 import { CoinSection } from './components/CoinSection'
+import { problemOf } from './lib/problems'
 import { COIN_SYMBOL, CRYPTO_COINS } from './lib/coinFrames'
 import { HorizonSlot } from './components/HorizonSlot'
 import type { HideReason } from './lib/hideMessage'
@@ -191,11 +192,13 @@ export default function App() {
   const flagged = (m: MarketView) => hiddenState.review.has(m.uid) || (hiddenState.hidden.has(m.uid) && hasBets(m))
   const listed = markets.filter((m) => !fullyHidden(m) || (hiddenState.isAdmin && showHidden))
   const notHidden = markets.filter((m) => !fullyHidden(m))
-  // Ladder markets of 8h or more whose betting closed within an hour of creation: made under the earlier 30 minute rule.
-  const earlierRule = markets.filter((m) => {
-    const info = batch.get(m.uid)
-    return info?.kind === 'ladder' && (info.hours ?? 0) >= 8 && info.refTime !== null && m.closeTime - info.refTime < 3600 && !hiddenState.entries[m.uid]
-  })
+  // Markets with a known problem that are not hidden yet. Only the admin sees them, in the Admin tab under "Hide".
+  const problemMarkets = hiddenState.isAdmin
+    ? markets.flatMap((m) => {
+        const reason = hiddenState.entries[m.uid] ? null : problemOf(m)
+        return reason ? [{ m, reason }] : []
+      })
+    : []
   const detailMarket = detailUid ? (markets.find((m) => m.uid === detailUid) ?? null) : null
   const hiddenMarkets = markets.filter(fullyHidden).map((m) => ({ m, entry: hiddenState.entries[m.uid] }))
   const detailCard: ComponentProps<typeof MarketCard> | null = detailMarket
@@ -411,6 +414,11 @@ export default function App() {
               >
                 {resolverStatus.data?.lowBalance && <TriangleAlert className="size-4" style={{ color: 'var(--danger)' }} />}
                 {t('Admin')}
+                {problemMarkets.length > 0 && (
+                  <span className="rounded-full px-1.5 text-[11px] font-bold tabular-nums" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
+                    {problemMarkets.length}
+                  </span>
+                )}
               </button>
             )}
             <button
@@ -438,6 +446,16 @@ export default function App() {
         )}
 
         {hiddenState.isAdmin && view !== 'admin' && <ResolverLowBalance status={resolverStatus.data} />}
+        {hiddenState.isAdmin && view === 'market' && problemMarkets.length > 0 && (
+          <button
+            onClick={() => setView('admin')}
+            className="glass mb-4 flex min-h-11 w-full items-center justify-between gap-2 rounded-2xl px-4 text-sm font-semibold"
+            style={{ color: 'var(--ink)', border: '1px dashed var(--danger-border)' }}
+          >
+            <span>{t('Hide')} ({problemMarkets.length})</span>
+            <span className="text-xs font-normal" style={{ color: 'var(--subtle)' }}>{t('Markets with a known problem. Only you see this.')}</span>
+          </button>
+        )}
 
         {view === 'roadmap' ? (
           <Roadmap onBack={() => setView('market')} />
@@ -450,12 +468,8 @@ export default function App() {
             markets={markets}
             entries={hiddenState.entries}
             busy={hiddenState.busy}
-            earlier={earlierRule}
-            onHideEarlier={() => {
-              void (async () => {
-                for (const m of earlierRule) if (!(await hiddenState.change(m.uid, 'hide', 'earlier-rule'))) break
-              })()
-            }}
+            problems={problemMarkets}
+            onHideMany={hiddenState.changeMany}
             onUnhide={(uid) => void hiddenState.change(uid, 'unhide')}
             onBack={() => setView('market')}
           />
