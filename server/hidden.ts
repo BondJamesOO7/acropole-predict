@@ -10,7 +10,7 @@
 import { createPublicClient, http, isAddress, parseAbi, verifyMessage, type Address, type Hex } from 'viem'
 import { requireChain } from '../src/onchain-facts.js'
 import { hideManyMessage, hideMessage, isHideReason, type HideReason } from '../src/lib/hideMessage.js'
-import { kvCommand, kvOf, type KvEnv } from './kv.js'
+import { kvCommand, kvOf, kvSeen, type KvEnv } from './kv.js'
 
 export interface HiddenEnv extends KvEnv {
   /** Comma separated extra admin addresses (optional). The owner of the current contract is always an admin. */
@@ -35,6 +35,8 @@ export interface HiddenBody {
   review: string[]
   entries: Record<string, HiddenEntry>
   admins: string[]
+  /** Names (never values) of the store variables this server sees. Empty means the store is not connected to this deployment. */
+  storage?: string[]
   error?: string
 }
 
@@ -98,7 +100,7 @@ async function hasBets(env: HiddenEnv, uid: string): Promise<boolean | null> {
   }
 }
 
-function build(configured: boolean, entries: Record<string, HiddenEntry>, admins: string[], error?: string): HiddenBody {
+function build(env: HiddenEnv, configured: boolean, entries: Record<string, HiddenEntry>, admins: string[], error?: string): HiddenBody {
   const ids = Object.keys(entries)
   return {
     configured,
@@ -106,6 +108,7 @@ function build(configured: boolean, entries: Record<string, HiddenEntry>, admins
     review: ids.filter((id) => entries[id].kind === 'review'),
     entries,
     admins,
+    storage: kvSeen(env),
     ...(error ? { error } : {}),
   }
 }
@@ -129,11 +132,11 @@ async function readEntries(env: HiddenEnv): Promise<Record<string, HiddenEntry> 
 
 export async function listHidden(env: HiddenEnv): Promise<HiddenResult> {
   const admins = await owners(env)
-  if (!kvOf(env)) return { status: 200, body: build(false, {}, admins) }
+  if (!kvOf(env)) return { status: 200, body: build(env, false, {}, admins) }
   try {
-    return { status: 200, body: build(true, (await readEntries(env)) ?? {}, admins) }
+    return { status: 200, body: build(env, true, (await readEntries(env)) ?? {}, admins) }
   } catch {
-    return { status: 502, body: build(true, {}, admins, 'The list could not be read.') }
+    return { status: 502, body: build(env, true, {}, admins, 'The list could not be read.') }
   }
 }
 
@@ -151,7 +154,7 @@ export interface HideRequest {
 export async function changeHidden(request: HideRequest, env: HiddenEnv): Promise<HiddenResult> {
   const db = kvOf(env)
   const admins = await owners(env)
-  const fail = (status: number, error: string): HiddenResult => ({ status, body: build(!!db, {}, admins, error) })
+  const fail = (status: number, error: string): HiddenResult => ({ status, body: build(env, !!db, {}, admins, error) })
   if (!db) return fail(200, 'Hiding is not set up on this server.')
 
   const { action, uid, address, message, signature, reason } = request
