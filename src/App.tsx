@@ -26,6 +26,7 @@ import { CoinSection } from './components/CoinSection'
 import { problemOf } from './lib/problems'
 import { COIN_SYMBOL, CRYPTO_COINS } from './lib/coinFrames'
 import { HorizonSlot } from './components/HorizonSlot'
+import { TileFlow } from './components/TileFlow'
 import type { HideReason } from './lib/hideMessage'
 import { WelcomeScreen } from './components/WelcomeScreen'
 import { BetSheet } from './components/BetSheet'
@@ -277,6 +278,8 @@ export default function App() {
         ].filter((sec) => sec.blocks.length > 0)
       : []
   const SECTION_PAGE = 6
+  // The horizons that exist today (for example 4h and 8h), so the slots of a coin are as many as the markets created.
+  const activeHours = [...new Set([...batch.values()].flatMap((i) => (i && i.kind === 'ladder' && i.pair.indexOf('/') < 0 && i.hours ? [i.hours] : [])))].sort((a, b) => a - b)
   const renderBlock = (block: FeedBlock, index: number) => (
     <motion.div
       key={block.key}
@@ -680,7 +683,7 @@ export default function App() {
                                 return info?.kind === 'ladder' && info.pair === pair && info.hours === h
                               })
                               .sort((x, y) => resultTimeOf(y) - resultTimeOf(x))[0] ?? null
-                          const hoursShown = horizon === 'all' ? [4, 8, 12, 24] : [Number(horizon)]
+                          const hoursShown = horizon === 'all' ? activeHours : [Number(horizon)]
                           for (const h of hoursShown) slots.push({ key: `${symbol}-${h}`, label: `${h}h`, m: latest(symbol, h) })
                           const ratio = sec.id === 'ethereum' && hoursShown.includes(24) ? latest('ETH/BTC', 24) : null
                           if (ratio) slots.push({ key: 'ETH/BTC-24', label: 'ETH/BTC 24h', m: ratio })
@@ -692,7 +695,8 @@ export default function App() {
                         const body = (
                           <>
                             {slotMode && (
-                              <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-4">
+                              <div className="mb-4">
+                                <TileFlow cols={2}>
                                 {slots.map((slot) => (
                                   <CoinFrame key={slot.key} asset={sec.id as (typeof CRYPTO_COINS)[number]}>
                                     <HorizonSlot
@@ -707,6 +711,7 @@ export default function App() {
                                     />
                                   </CoinFrame>
                                 ))}
+                                </TileFlow>
                               </div>
                             )}
                             {slotMode && restBlocks.length > 0 && (
@@ -721,7 +726,7 @@ export default function App() {
                             )}
                             {showRest && restBlocks.length > 0 && (
                               <>
-                                <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">{restBlocks.slice(0, limit).map((block, index) => renderBlock(block, index))}</div>
+                                <TileFlow cols={sec.id === 'other' ? 3 : 2}>{restBlocks.slice(0, limit).map((block, index) => renderBlock(block, index))}</TileFlow>
                                 {restBlocks.length > limit && (
                                   <button
                                     onClick={() => setSectionPages((prev) => ({ ...prev, [key]: limit + SECTION_PAGE }))}
@@ -749,7 +754,7 @@ export default function App() {
                     </div>
                   ) : (
                     <>
-                      <div className="grid gap-4 sm:grid-cols-2 min-[1400px]:grid-cols-3">{shownBlocks.map((block, index) => renderBlock(block, index))}</div>
+                      <TileFlow cols={3}>{shownBlocks.map((block, index) => renderBlock(block, index))}</TileFlow>
                       {blocks.length > shown && (
                         <button
                           onClick={() => setPages({ key: pageKey, n: shown + PAGE_SIZE })}

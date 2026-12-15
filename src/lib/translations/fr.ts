@@ -731,4 +731,9 @@ export const fr: Record<string, string> = {
   "Pick one or more horizons": "Choisissez une ou plusieurs durées",
   "Create the selected horizons": "Créer les durées sélectionnées",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "Seuls les marchés crypto des durées choisies sont créés, avec les mêmes règles que le lot complet, et sans actions.",
+  "Clear selection": "Effacer la sélection",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "Cochez les marchés à créer. Les heures et les prix sont fixés quand vous appuyez sur le bouton, et votre choix est mémorisé.",
+  "Tick or clear the whole column": "Cocher ou effacer toute la colonne",
+  "Tick or clear the whole row": "Cocher ou effacer toute la ligne",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "La référence est la moyenne de CoinGecko et DefiLlama, et le lot est bloqué s'ils diffèrent de plus de 0,5 %.",
 }

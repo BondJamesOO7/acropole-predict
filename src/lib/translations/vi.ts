@@ -731,4 +731,9 @@ export const vi: Record<string, string> = {
   "Pick one or more horizons": "Chọn một hoặc nhiều khung giờ",
   "Create the selected horizons": "Tạo các khung giờ đã chọn",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "Chỉ tạo các thị trường crypto của các khung giờ đã chọn, với cùng quy tắc như cả lô và không có cổ phiếu.",
+  "Clear selection": "Bỏ chọn tất cả",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "Đánh dấu các thị trường bạn muốn tạo. Thời gian và giá được cố định khi bạn bấm nút, và lựa chọn của bạn được ghi nhớ.",
+  "Tick or clear the whole column": "Chọn hoặc bỏ chọn cả cột",
+  "Tick or clear the whole row": "Chọn hoặc bỏ chọn cả hàng",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Tham chiếu là trung bình của CoinGecko và DefiLlama, và lô bị chặn nếu chúng chênh nhau hơn 0,5%.",
 }

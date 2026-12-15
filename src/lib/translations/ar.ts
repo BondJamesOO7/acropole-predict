@@ -731,4 +731,9 @@ export const ar: Record<string, string> = {
   "Pick one or more horizons": "اختر مدة أو أكثر",
   "Create the selected horizons": "أنشئ المدد المحددة",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "تُنشأ فقط أسواق الكريبتو للمدد المختارة، بنفس قواعد الدفعة الكاملة ودون أسهم.",
+  "Clear selection": "مسح التحديد",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "حدّد الأسواق التي تريد إنشاءها. تُثبَّت الأوقات والأسعار عند الضغط على الزر، ويُحفظ اختيارك.",
+  "Tick or clear the whole column": "تحديد العمود كله أو مسحه",
+  "Tick or clear the whole row": "تحديد الصف كله أو مسحه",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "المرجع هو متوسط CoinGecko وDefiLlama، وتُحظر الدفعة إذا اختلفا بأكثر من 0.5%.",
 }

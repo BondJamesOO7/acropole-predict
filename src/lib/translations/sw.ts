@@ -731,4 +731,9 @@ export const sw: Record<string, string> = {
   "Pick one or more horizons": "Chagua muda mmoja au zaidi",
   "Create the selected horizons": "Unda muda uliochaguliwa",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "Ni masoko ya crypto tu ya muda uliochaguliwa yanayoundwa, kwa kanuni zilezile za kundi kamili, bila hisa.",
+  "Clear selection": "Futa uchaguzi",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "Weka alama kwenye masoko unayotaka kuunda. Nyakati na bei hufungwa unapobonyeza kitufe, na chaguo lako linakumbukwa.",
+  "Tick or clear the whole column": "Weka au ondoa alama kwenye safu wima nzima",
+  "Tick or clear the whole row": "Weka au ondoa alama kwenye safu mlalo nzima",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Marejeleo ni wastani wa CoinGecko na DefiLlama, na kundi huzuiwa zikitofautiana kwa zaidi ya 0.5%.",
 }

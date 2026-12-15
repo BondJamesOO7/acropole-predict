@@ -731,4 +731,9 @@ export const bn: Record<string, string> = {
   "Pick one or more horizons": "এক বা একাধিক মেয়াদ বেছে নিন",
   "Create the selected horizons": "বাছাইকৃত মেয়াদগুলো তৈরি করুন",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "শুধু বাছাই করা মেয়াদের ক্রিপ্টো মার্কেট তৈরি হয়, পুরো ব্যাচের মতো একই নিয়মে, কোনো স্টক ছাড়া।",
+  "Clear selection": "বাছাই মুছুন",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "যে মার্কেটগুলো তৈরি করতে চান সেগুলো টিক দিন। বোতাম চাপলে সময় ও দাম স্থির হয়ে যায়, আর আপনার বাছাই মনে রাখা হয়।",
+  "Tick or clear the whole column": "পুরো কলাম টিক দিন বা মুছুন",
+  "Tick or clear the whole row": "পুরো সারি টিক দিন বা মুছুন",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "রেফারেন্স হলো CoinGecko ও DefiLlama-র গড়, আর পার্থক্য ০.৫%-এর বেশি হলে ব্যাচ আটকে যায়।",
 }

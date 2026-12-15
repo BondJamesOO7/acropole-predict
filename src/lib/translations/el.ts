@@ -729,4 +729,9 @@ export const el: Record<string, string> = {
   "Pick one or more horizons": "Διαλέξτε μία ή περισσότερες διάρκειες",
   "Create the selected horizons": "Δημιουργία των επιλεγμένων διαρκειών",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "Δημιουργούνται μόνο οι αγορές κρυπτονομισμάτων των διαρκειών που διαλέξατε, με τους ίδιους κανόνες της πλήρους παρτίδας και χωρίς μετοχές.",
+  "Clear selection": "Εκκαθάριση επιλογής",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "Επιλέξτε τις αγορές που θέλετε να δημιουργήσετε. Οι ώρες και οι τιμές κλειδώνουν όταν πατήσετε το κουμπί και η επιλογή σας αποθηκεύεται.",
+  "Tick or clear the whole column": "Επιλογή ή εκκαθάριση ολόκληρης της στήλης",
+  "Tick or clear the whole row": "Επιλογή ή εκκαθάριση ολόκληρης της γραμμής",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Η αναφορά είναι ο μέσος όρος CoinGecko και DefiLlama και η παρτίδα μπλοκάρεται αν διαφέρουν πάνω από 0,5%.",
 }

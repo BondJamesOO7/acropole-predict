@@ -731,4 +731,9 @@ export const tr: Record<string, string> = {
   "Pick one or more horizons": "Bir veya daha fazla süre seçin",
   "Create the selected horizons": "Seçilen süreleri oluştur",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "Yalnızca seçilen sürelerin kripto pazarları, tam partiyle aynı kurallarla ve hisse olmadan oluşturulur.",
+  "Clear selection": "Seçimi temizle",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "Oluşturmak istediğiniz pazarları işaretleyin. Saatler ve fiyatlar düğmeye bastığınızda sabitlenir ve seçiminiz hatırlanır.",
+  "Tick or clear the whole column": "Tüm sütunu işaretle veya temizle",
+  "Tick or clear the whole row": "Tüm satırı işaretle veya temizle",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Referans CoinGecko ve DefiLlama ortalamasıdır; %0,5'ten fazla farklıysa parti engellenir.",
 }

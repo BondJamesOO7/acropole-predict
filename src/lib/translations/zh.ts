@@ -738,4 +738,9 @@ export const zh: Record<string, string> = {
   "Pick one or more horizons": "请选择一个或多个时长",
   "Create the selected horizons": "创建所选时长",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "只创建所选时长的加密货币市场，规则与完整批次相同，且不含股票。",
+  "Clear selection": "清除选择",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "勾选你要创建的市场。时间和价格在你按下按钮时固定，你的选择会被记住。",
+  "Tick or clear the whole column": "勾选或清除整列",
+  "Tick or clear the whole row": "勾选或清除整行",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "参考价是 CoinGecko 和 DefiLlama 的平均值，两者相差超过 0.5% 时批次会被拦截。",
 }

@@ -731,4 +731,9 @@ export const ko: Record<string, string> = {
   "Pick one or more horizons": "기간을 하나 이상 고르세요",
   "Create the selected horizons": "선택한 기간 만들기",
   "Only the crypto markets of the horizons you pick are created, with the same rules as the full batch, and no stocks.": "고른 기간의 암호화폐 마켓만 전체 묶음과 같은 규칙으로 만들어지며 주식은 포함되지 않습니다.",
+  "Clear selection": "선택 해제",
+  "Tick the markets you want to create. Times and prices are fixed when you press the button, and your choice is remembered.": "만들 마켓을 선택하세요. 시간과 가격은 버튼을 누르는 순간 고정되며, 선택은 기억됩니다.",
+  "Tick or clear the whole column": "열 전체 선택 또는 해제",
+  "Tick or clear the whole row": "행 전체 선택 또는 해제",
+  "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "기준은 CoinGecko와 DefiLlama의 평균이며, 차이가 0.5%를 넘으면 묶음이 차단됩니다.",
 }
