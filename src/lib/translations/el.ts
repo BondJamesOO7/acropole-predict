@@ -734,4 +734,6 @@ export const el: Record<string, string> = {
   "Tick or clear the whole column": "Επιλογή ή εκκαθάριση ολόκληρης της στήλης",
   "Tick or clear the whole row": "Επιλογή ή εκκαθάριση ολόκληρης της γραμμής",
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Η αναφορά είναι ο μέσος όρος CoinGecko και DefiLlama και η παρτίδα μπλοκάρεται αν διαφέρουν πάνω από 0,5%.",
+  "Automatic daily market creation": "Αυτόματη δημιουργία των ημερήσιων αγορών",
+  "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "Προγραμματισμένο: οι ημερήσιες αγορές (ETH/BTC στις 00:10 UTC, οι αγορές των 12 ωρών στις 12:00 UTC και οι μετοχές του Nasdaq λίγα λεπτά μετά το άνοιγμα της Νέας Υόρκης) θα δημιουργούνται σε καθορισμένη ώρα από ξεχωριστό πορτοφόλι με μικρό υπόλοιπο, ημερήσιο όριο και διακόπτη απενεργοποίησης. Σήμερα ο δημιουργός τις φτιάχνει με το χέρι.",
 }

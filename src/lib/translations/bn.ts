@@ -736,4 +736,6 @@ export const bn: Record<string, string> = {
   "Tick or clear the whole column": "পুরো কলাম টিক দিন বা মুছুন",
   "Tick or clear the whole row": "পুরো সারি টিক দিন বা মুছুন",
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "রেফারেন্স হলো CoinGecko ও DefiLlama-র গড়, আর পার্থক্য ০.৫%-এর বেশি হলে ব্যাচ আটকে যায়।",
+  "Automatic daily market creation": "দৈনিক মার্কেট স্বয়ংক্রিয়ভাবে তৈরি",
+  "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "পরিকল্পিত: দৈনিক মার্কেট (00:10 UTC-তে ETH/BTC, 12:00 UTC-তে ১২ ঘণ্টার মার্কেট এবং নিউইয়র্ক খোলার কয়েক মিনিট পর Nasdaq স্টক) ছোট ব্যালান্স, দৈনিক সীমা ও বন্ধ করার সুইচসহ একটি আলাদা ওয়ালেট নির্দিষ্ট সময়ে তৈরি করবে। আজ ক্রিয়েটর এগুলো হাতে তৈরি করেন।",
 }

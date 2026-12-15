@@ -736,4 +736,6 @@ export const ko: Record<string, string> = {
   "Tick or clear the whole column": "열 전체 선택 또는 해제",
   "Tick or clear the whole row": "행 전체 선택 또는 해제",
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "기준은 CoinGecko와 DefiLlama의 평균이며, 차이가 0.5%를 넘으면 묶음이 차단됩니다.",
+  "Automatic daily market creation": "일일 마켓 자동 생성",
+  "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "계획 중: 일일 마켓(00:10 UTC의 ETH/BTC, 12:00 UTC의 12시간 마켓, 뉴욕 개장 몇 분 뒤의 Nasdaq 주식)을 소액만 가진 별도 지갑이 정해진 시각에 만들며, 하루 한도와 끄는 스위치가 있습니다. 지금은 개설자가 직접 만듭니다.",
 }

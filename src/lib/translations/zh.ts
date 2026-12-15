@@ -743,4 +743,6 @@ export const zh: Record<string, string> = {
   "Tick or clear the whole column": "勾选或清除整列",
   "Tick or clear the whole row": "勾选或清除整行",
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "参考价是 CoinGecko 和 DefiLlama 的平均值，两者相差超过 0.5% 时批次会被拦截。",
+  "Automatic daily market creation": "自动创建每日市场",
+  "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "计划中：每日市场（00:10 UTC 的 ETH/BTC、12:00 UTC 的 12 小时市场，以及纽约开盘几分钟后的 Nasdaq 股票）将由一个余额很小、有每日限额和关闭开关的独立钱包按时间表创建。目前由创建者手动创建。",
 }

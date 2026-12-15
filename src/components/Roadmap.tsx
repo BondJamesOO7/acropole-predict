@@ -96,6 +96,11 @@ const PHASES: Phase[] = [
         status: 'live',
       },
       {
+        title: T('Automatic daily market creation'),
+        detail: T('Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.'),
+        status: 'planned',
+      },
+      {
         title: T('Trusted result sources'),
         detail: T('Results come from public sources (CoinGecko, DefiLlama) and are recorded automatically, with a correction window before payouts. Next: community challenges and more sources.'),
         status: 'built',

@@ -736,4 +736,6 @@ export const fr: Record<string, string> = {
   "Tick or clear the whole column": "Cocher ou effacer toute la colonne",
   "Tick or clear the whole row": "Cocher ou effacer toute la ligne",
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "La référence est la moyenne de CoinGecko et DefiLlama, et le lot est bloqué s'ils diffèrent de plus de 0,5 %.",
+  "Automatic daily market creation": "Création automatique des marchés quotidiens",
+  "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "Prévu : les marchés quotidiens (ETH/BTC à 00:10 UTC, ceux de 12 heures à 12:00 UTC et les actions du Nasdaq quelques minutes après l'ouverture de New York) seront créés à heure fixe par un portefeuille séparé, avec un petit solde, une limite quotidienne et un interrupteur d'arrêt. Aujourd'hui le créateur les fait à la main.",
 }
