@@ -8,6 +8,7 @@ import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
 import { ProofButton } from './ProofButton'
+import { TileClaim } from './TileClaim'
 
 /**
  * One fixed place for a horizon (4h, 8h, 12h or 24h) of a coin: it always shows the newest market of that horizon, and
@@ -20,6 +21,7 @@ export function HorizonSlot({
   flagged,
   highlight,
   onOpen,
+  onChanged,
   onBet,
   onProof,
 }: {
@@ -29,6 +31,7 @@ export function HorizonSlot({
   flagged: boolean
   highlight: boolean
   onOpen: () => void
+  onChanged?: () => void
   onBet: (isYes: boolean) => void
   onProof?: () => void
 }) {
@@ -69,6 +72,11 @@ export function HorizonSlot({
           </div>
           <div className="mt-3">
             <BetButtons onBet={onBet} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
+            {onChanged && (
+              <div className="mt-2">
+                <TileClaim m={m} now={now} onChanged={onChanged} />
+              </div>
+            )}
           </div>
           <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>
             <span className="font-semibold" style={{ color: 'var(--ink-2)' }}>

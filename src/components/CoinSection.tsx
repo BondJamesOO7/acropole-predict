@@ -10,8 +10,8 @@ export function CoinSection({ asset, count, children }: { asset: AssetId; count:
   return (
     <section aria-label={tab?.name}>
       <header className="mb-3 flex items-center gap-3">
-        <span className="glass-inner flex size-9 items-center justify-center rounded-2xl" aria-hidden="true">
-          <AssetIcon id={asset} size={22} />
+        <span className="glass-inner flex size-11 items-center justify-center rounded-full" aria-hidden="true">
+          <AssetIcon id={asset} size={30} />
         </span>
         <h2 className="display text-xl font-semibold" style={{ color: 'var(--ink)' }}>
           {tab?.name}

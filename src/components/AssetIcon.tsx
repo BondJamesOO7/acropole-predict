@@ -39,7 +39,7 @@ export function AssetIcon({ id, size = 20 }: { id: AssetId; size?: number }) {
       // Nasdaq stocks: a round badge with the first letter, in the company color.
       const stock = STOCKS.find((x) => x.ticker.toLowerCase() === id)
       return (
-        <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full text-[10px] font-bold" style={{ width: size, height: size, background: stock?.color ?? '#475569', color: '#ffffff' }}>
+        <span aria-hidden="true" className="inline-flex items-center justify-center rounded-full font-bold" style={{ width: size, height: size, fontSize: Math.round(size * 0.44), background: stock?.color ?? '#475569', color: '#ffffff' }}>
           {(stock?.ticker ?? id).charAt(0)}
         </span>
       )

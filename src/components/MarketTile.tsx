@@ -10,6 +10,7 @@ import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ProofButton } from './ProofButton'
+import { TileClaim } from './TileClaim'
 
 /** What the signed in wallet got from a market, for the small chip on a tile. */
 export function ResultChip({ m, now }: { m: MarketView; now: number }) {
@@ -40,6 +41,7 @@ export function MarketTile({
   review,
   hiddenByAdmin,
   onOpen,
+  onChanged,
   onBet,
   onProof,
 }: {
@@ -50,6 +52,8 @@ export function MarketTile({
   review?: boolean
   hiddenByAdmin?: boolean
   onOpen: () => void
+  /** Called after a claim, to refresh the markets. */
+  onChanged?: () => void
   onBet: (isYes: boolean) => void
   /** Opens the Proofs tab on this market. Offered once betting has closed. */
   onProof?: () => void
@@ -73,8 +77,8 @@ export function MarketTile({
       }}
     >
       <header className="flex items-start gap-3">
-        <span className="glass-inner flex size-10 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true">
-          {asset ? <AssetIcon id={asset} size={24} /> : <span className="text-sm font-bold" style={{ color: 'var(--subtle)' }}>{meta.category.slice(0, 1)}</span>}
+        <span className="glass-inner flex size-12 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+          {asset ? <AssetIcon id={asset} size={34} /> : <span className="text-sm font-bold" style={{ color: 'var(--subtle)' }}>{meta.category.slice(0, 1)}</span>}
         </span>
         <button type="button" onClick={onOpen} className="min-w-0 flex-1 text-left">
           <h3 className="line-clamp-3 text-balance text-sm font-semibold leading-snug" style={{ color: 'var(--ink)' }} title={meta.title}>
@@ -97,6 +101,7 @@ export function MarketTile({
           </span>
         </div>
         <BetButtons onBet={onBet} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
+        {onChanged && <TileClaim m={m} now={now} onChanged={onChanged} />}
       </div>
 
       <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>

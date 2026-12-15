@@ -302,6 +302,7 @@ export default function App() {
             highlightUid={focusId}
             flagged={flagged}
             onOpen={(m) => setDetailUid(m.uid)}
+            onChanged={refreshAll}
             onBet={(m, isYes) => setBet({ market: m, isYes })}
             onProof={(m) => openProof(m.uid)}
           />
@@ -314,6 +315,7 @@ export default function App() {
             review={flagged(block.items[0])}
             hiddenByAdmin={fullyHidden(block.items[0])}
             onOpen={() => setDetailUid(block.items[0].uid)}
+            onChanged={refreshAll}
             onBet={(isYes) => setBet({ market: block.items[0], isYes })}
             onProof={() => openProof(block.items[0].uid)}
           />
@@ -706,6 +708,7 @@ export default function App() {
                                       flagged={slot.m ? flagged(slot.m) : false}
                                       highlight={slot.m ? focusId === slot.m.uid : false}
                                       onOpen={() => slot.m && setDetailUid(slot.m.uid)}
+                                      onChanged={refreshAll}
                                       onBet={(isYes) => slot.m && setBet({ market: slot.m, isYes })}
                                       onProof={() => slot.m && openProof(slot.m.uid)}
                                     />

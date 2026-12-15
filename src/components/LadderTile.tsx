@@ -10,6 +10,7 @@ import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
 import { ProofButton } from './ProofButton'
+import { TileClaim } from './TileClaim'
 import type { AssetId } from '@/lib/assets'
 
 /** The horizons (4h, 8h, 12h, 24h) of one coin from one batch in one tile, under their shared reference price. */
@@ -25,6 +26,7 @@ export function LadderTile({
   highlightUid,
   flagged,
   onOpen,
+  onChanged,
   onBet,
   onProof,
 }: {
@@ -40,6 +42,7 @@ export function LadderTile({
   highlightUid: string | null
   flagged: (m: MarketView) => boolean
   onOpen: (m: MarketView) => void
+  onChanged?: () => void
   onBet: (m: MarketView, isYes: boolean) => void
   onProof?: (m: MarketView) => void
 }) {
@@ -48,8 +51,8 @@ export function LadderTile({
   return (
     <article className="glass flex h-full flex-col rounded-3xl p-4" aria-label={t('{pair} ladder', { pair })}>
       <header className="flex items-start gap-3">
-        <span className="glass-inner flex size-10 shrink-0 items-center justify-center rounded-2xl" aria-hidden="true">
-          {asset ? <AssetIcon id={asset} size={24} /> : <Layers className="size-5" style={{ color: 'var(--accent)' }} />}
+        <span className="glass-inner flex size-12 shrink-0 items-center justify-center rounded-full" aria-hidden="true">
+          {asset ? <AssetIcon id={asset} size={34} /> : <Layers className="size-5" style={{ color: 'var(--accent)' }} />}
         </span>
         <div className="min-w-0">
           <h3 className="text-sm font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
@@ -95,6 +98,11 @@ export function LadderTile({
               <div className="mt-2">
                 <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
               </div>
+              {onChanged && (
+                <div className="mt-2">
+                  <TileClaim m={m} now={now} onChanged={onChanged} />
+                </div>
+              )}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                   <ResultChip m={m} now={now} />

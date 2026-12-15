@@ -45,8 +45,8 @@ export function FeaturedRow({
         </span>
         <div className="mt-4 flex items-start gap-4">
           {heroAsset && (
-            <span className="glass-inner hidden size-14 shrink-0 items-center justify-center rounded-3xl sm:flex" aria-hidden="true">
-              <AssetIcon id={heroAsset} size={34} />
+            <span className="glass-inner hidden size-16 shrink-0 items-center justify-center rounded-full sm:flex" aria-hidden="true">
+              <AssetIcon id={heroAsset} size={46} />
             </span>
           )}
           <button type="button" onClick={() => onOpen(hero)} className="min-w-0 flex-1 text-left">
