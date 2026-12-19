@@ -1,4 +1,5 @@
 import { Layers } from 'lucide-react'
+import { useId, useState } from 'react'
 import { useI18n } from '@/lib/i18n'
 import { getPhase, yesPercent, type MarketView } from '@/lib/market'
 import { formatRatio6, formatUsd2 } from '@/lib/priceSources'
@@ -10,10 +11,18 @@ import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
 import { ProofButton } from './ProofButton'
-import { TileClaim } from './TileClaim'
+import { ClaimedChip, TileClaim } from './TileClaim'
 import type { AssetId } from '@/lib/assets'
 
-/** The horizons (4h, 8h, 12h, 24h) of one coin from one batch in one tile, under their shared reference price. */
+/** The standard height of one horizon row, in pixels. Every row has it, whatever the phase, so tiles of the same ladder are as tall as each other. */
+const ROW_HEIGHT = 166
+const ROW_GAP = 8
+/** A ladder tile has room for two horizon rows, as in the standard tile. A tab with more rows makes its tile taller, and the tiles next to it follow. */
+const STANDARD_ROWS = 2
+
+type Tab = 'open' | 'closed'
+
+/** The horizons (4h, 8h, 12h, 24h) of one coin from one batch in one tile, under their shared reference price. The Open and Closed tabs choose which of those horizons are listed. */
 export function LadderTile({
   pair,
   asset,
@@ -29,6 +38,7 @@ export function LadderTile({
   onChanged,
   onBet,
   onProof,
+  slots = STANDARD_ROWS,
 }: {
   pair: string
   asset: AssetId | null
@@ -45,9 +55,40 @@ export function LadderTile({
   onChanged?: () => void
   onBet: (m: MarketView, isYes: boolean) => void
   onProof?: (m: MarketView) => void
+  /** How many rows the list area keeps room for, so every ladder tile has the same height. */
+  slots?: number
 }) {
   const { t, lang } = useI18n()
+  const uid = useId()
   const pooled = items.reduce((sum, m) => sum + m.totalYes + m.totalNo, 0n)
+  const entries = items.map((m, i) => ({ m, i, phase: getPhase(m, now) }))
+  const openEntries = entries.filter((e) => e.phase === 'open')
+  const closedEntries = entries.filter((e) => e.phase !== 'open')
+  const tabOf = (phase: ReturnType<typeof getPhase>): Tab => (phase === 'open' ? 'open' : 'closed')
+  const [picked, setPicked] = useState<Tab | null>(null)
+  // A market the page is pointing at (for example from a link) is always on the tab that shows it.
+  const focused = entries.find((e) => e.m.uid === highlightUid)
+  const focusedTab = focused ? tabOf(focused.phase) : null
+  // Remember that tab once the highlight is gone (state adjusted while rendering, so the market is already on screen when the page scrolls to it).
+  const [seenFocus, setSeenFocus] = useState<string | null>(null)
+  if (focused && focusedTab && seenFocus !== focused.m.uid) {
+    setSeenFocus(focused.m.uid)
+    setPicked(focusedTab)
+  }
+  const tab: Tab = focusedTab ?? picked ?? (openEntries.length > 0 ? 'open' : 'closed')
+  const shown = tab === 'open' ? openEntries : closedEntries
+  const rowsReserved = Math.max(slots, shown.length, 1)
+  const tabs: Array<{ id: Tab; label: string; count: number }> = [
+    { id: 'open', label: t('Open'), count: openEntries.length },
+    { id: 'closed', label: t('Closed'), count: closedEntries.length },
+  ]
+  const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
+    e.preventDefault()
+    const next: Tab = e.key === 'Home' || e.key === 'ArrowLeft' ? 'open' : 'closed'
+    setPicked(next)
+    document.getElementById(`${uid}-${next}`)?.focus()
+  }
   return (
     <article className="glass flex h-full flex-col rounded-3xl p-4" aria-label={t('{pair} ladder', { pair })}>
       <header className="flex items-start gap-3">
@@ -67,17 +108,47 @@ export function LadderTile({
         </div>
       </header>
 
-      <ul className="mt-3 flex-1 space-y-2">
-        {items.map((m, i) => {
-          const phase = getPhase(m, now)
+      <div role="tablist" aria-label={t('Open or closed markets')} className="mt-3 grid grid-cols-2 gap-1 rounded-xl p-1" style={{ background: 'var(--surface-strong)' }}>
+        {tabs.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            role="tab"
+            id={`${uid}-${x.id}`}
+            aria-selected={tab === x.id}
+            aria-controls={`${uid}-panel`}
+            tabIndex={tab === x.id ? 0 : -1}
+            onClick={() => setPicked(x.id)}
+            onKeyDown={onTabKey}
+            className={`min-h-9 rounded-lg px-2 text-xs font-bold transition-colors ${tab === x.id ? 'btn-primary' : ''}`}
+            style={tab === x.id ? undefined : { color: 'var(--ink-2)' }}
+          >
+            {x.label} <span className="tabular-nums opacity-70">{x.count}</span>
+          </button>
+        ))}
+      </div>
+
+      <ul
+        role="tabpanel"
+        id={`${uid}-panel`}
+        aria-labelledby={`${uid}-${tab}`}
+        className="mt-2 flex-1 space-y-2"
+        style={{ minHeight: rowsReserved * ROW_HEIGHT + (rowsReserved - 1) * ROW_GAP }}
+      >
+        {shown.length === 0 && (
+          <li className="glass-inner flex items-center justify-center rounded-2xl p-4 text-center text-xs font-semibold" style={{ minHeight: ROW_HEIGHT, color: 'var(--subtle)' }}>
+            {tab === 'open' ? t('No open markets in this ladder.') : t('No closed markets in this ladder yet.')}
+          </li>
+        )}
+        {shown.map(({ m, i, phase }) => {
           return (
             <li
               key={m.uid}
               id={`market-${m.uid}`}
               className="glass-inner rounded-2xl p-2.5"
-              style={highlightUid === m.uid ? { boxShadow: '0 0 0 2px var(--accent)' } : undefined}
+              style={{ minHeight: ROW_HEIGHT, ...(highlightUid === m.uid ? { boxShadow: '0 0 0 2px var(--accent)' } : {}) }}
             >
-              <div className="flex items-center gap-2.5">
+              <div className="flex min-h-[3.75rem] items-center gap-2.5">
                 <button type="button" onClick={() => onOpen(m)} className="flex min-h-11 shrink-0 items-center gap-2 text-left" aria-label={`${hours[i]}h`}>
                   <span className="w-9 text-base font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
                     {hours[i]}h
@@ -103,9 +174,10 @@ export function LadderTile({
                   <TileClaim m={m} now={now} onChanged={onChanged} />
                 </div>
               )}
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="mt-2 flex min-h-8 flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5">
                   <ResultChip m={m} now={now} />
+                  <ClaimedChip m={m} now={now} />
                   {phase !== 'open' && onProof && <ProofButton onClick={() => onProof(m)} />}
                 </span>
                 <button type="button" onClick={() => onOpen(m)} className="text-xs font-semibold underline-offset-2 hover:underline" style={{ color: 'var(--ink-2)' }}>

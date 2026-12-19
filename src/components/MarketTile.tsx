@@ -10,7 +10,7 @@ import { BetButtons } from './BetButtons'
 import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ProofButton } from './ProofButton'
-import { TileClaim } from './TileClaim'
+import { ClaimedChip, TileClaim } from './TileClaim'
 
 /** What the signed in wallet got from a market, for the small chip on a tile. */
 export function ResultChip({ m, now }: { m: MarketView; now: number }) {
@@ -89,7 +89,7 @@ export function MarketTile({
       </header>
 
       <div className="mt-3 flex flex-1 flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-h-[3.75rem] flex-wrap items-start justify-between gap-2">
           <MarketStatus m={m} now={now} />
           <span className="flex items-center gap-1.5">
             {review && (
@@ -98,6 +98,7 @@ export function MarketTile({
               </span>
             )}
             <ResultChip m={m} now={now} />
+            <ClaimedChip m={m} now={now} />
           </span>
         </div>
         <BetButtons onBet={onBet} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
@@ -105,7 +106,7 @@ export function MarketTile({
       </div>
 
       <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>
-        <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
+        <span className="flex min-h-8 min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5">
           <span className="font-semibold" style={{ color: 'var(--ink-2)' }}>
             {t('{amount} USDC pooled', { amount: formatUsdc(pooled) })}
           </span>

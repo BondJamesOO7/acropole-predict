@@ -8,7 +8,7 @@ import { ChanceRing } from './ChanceRing'
 import { MarketStatus } from './MarketStatus'
 import { ResultChip } from './MarketTile'
 import { ProofButton } from './ProofButton'
-import { TileClaim } from './TileClaim'
+import { ClaimedChip, TileClaim } from './TileClaim'
 
 /**
  * One fixed place for a horizon (4h, 8h, 12h or 24h) of a coin: it always shows the newest market of that horizon, and
@@ -58,17 +58,18 @@ export function HorizonSlot({
             </p>
           </button>
           <div className="mt-3 flex-1">
-            <MarketStatus m={m} now={now} />
-            {(flagged || phase !== 'open') && (
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="flex min-h-[3.75rem] flex-wrap items-start justify-between gap-2">
+              <MarketStatus m={m} now={now} />
+              <span className="flex items-center gap-1.5">
                 {flagged && (
                   <span className="rounded-full px-2 py-0.5 text-[10px] font-bold uppercase" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}>
                     {t('Result under review')}
                   </span>
                 )}
                 <ResultChip m={m} now={now} />
-              </div>
-            )}
+                <ClaimedChip m={m} now={now} />
+              </span>
+            </div>
           </div>
           <div className="mt-3">
             <BetButtons onBet={onBet} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
@@ -79,7 +80,7 @@ export function HorizonSlot({
             )}
           </div>
           <footer className="mt-3 flex items-center justify-between gap-2 border-t pt-3 text-xs tabular-nums" style={{ borderColor: 'var(--border)', color: 'var(--subtle)' }}>
-            <span className="font-semibold" style={{ color: 'var(--ink-2)' }}>
+            <span className="flex min-h-8 items-center font-semibold" style={{ color: 'var(--ink-2)' }}>
               {t('{amount} USDC pooled', { amount: formatUsdc(m.totalYes + m.totalNo) })}
             </span>
             <span className="flex flex-wrap items-center justify-end gap-2">

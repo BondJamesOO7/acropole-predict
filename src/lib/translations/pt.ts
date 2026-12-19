@@ -747,4 +747,7 @@ export const pt: Record<string, string> = {
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "A referência é a média do CoinGecko e do DefiLlama, e o lote é bloqueado se diferirem em mais de 0,5%.",
   "Automatic daily market creation": "Criação automática dos mercados diários",
   "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "Planejado: os mercados diários (ETH/BTC às 00:10 UTC, os de 12 horas às 12:00 UTC e as ações da Nasdaq poucos minutos depois da abertura de Nova York) serão criados em horário marcado por uma carteira separada, com saldo pequeno, limite diário e um interruptor para desligar. Hoje o criador os faz à mão.",
+  "Open or closed markets": "Mercados abertos ou fechados",
+  "No open markets in this ladder.": "Nenhum mercado aberto nesta escada.",
+  "No closed markets in this ladder yet.": "Nenhum mercado fechado nesta escada ainda.",
 }

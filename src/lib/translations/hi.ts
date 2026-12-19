@@ -738,4 +738,7 @@ export const hi: Record<string, string> = {
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "संदर्भ CoinGecko और DefiLlama का औसत है, और अंतर 0.5% से ज़्यादा हो तो बैच रुक जाता है।",
   "Automatic daily market creation": "रोज़ाना मार्केट का ऑटोमैटिक निर्माण",
   "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "योजना में: रोज़ाना के मार्केट (00:10 UTC पर ETH/BTC, 12:00 UTC पर 12 घंटे वाले और न्यूयॉर्क के खुलने के कुछ मिनट बाद Nasdaq स्टॉक) एक अलग वॉलेट द्वारा तय समय पर बनाए जाएँगे, जिसमें छोटा बैलेंस, रोज़ की सीमा और बंद करने का स्विच होगा। आज क्रिएटर इन्हें हाथ से बनाता है।",
+  "Open or closed markets": "खुले या बंद मार्केट",
+  "No open markets in this ladder.": "इस सीढ़ी में कोई खुला मार्केट नहीं है।",
+  "No closed markets in this ladder yet.": "इस सीढ़ी में अभी कोई बंद मार्केट नहीं है।",
 }

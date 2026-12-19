@@ -738,4 +738,7 @@ export const vi: Record<string, string> = {
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Tham chiếu là trung bình của CoinGecko và DefiLlama, và lô bị chặn nếu chúng chênh nhau hơn 0,5%.",
   "Automatic daily market creation": "Tự động tạo các thị trường hằng ngày",
   "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "Đã lên kế hoạch: các thị trường hằng ngày (ETH/BTC lúc 00:10 UTC, các thị trường 12 giờ lúc 12:00 UTC và cổ phiếu Nasdaq vài phút sau giờ mở cửa New York) sẽ được tạo theo lịch bởi một ví riêng có số dư nhỏ, hạn mức mỗi ngày và công tắc tắt. Hiện nay người tạo làm thủ công.",
+  "Open or closed markets": "Thị trường đang mở hoặc đã đóng",
+  "No open markets in this ladder.": "Không có thị trường nào đang mở trong bậc thang này.",
+  "No closed markets in this ladder yet.": "Chưa có thị trường nào đã đóng trong bậc thang này.",
 }

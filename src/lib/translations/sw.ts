@@ -738,4 +738,7 @@ export const sw: Record<string, string> = {
   "The reference is the average of CoinGecko and DefiLlama, and the batch is blocked if they differ by more than 0.5%.": "Marejeleo ni wastani wa CoinGecko na DefiLlama, na kundi huzuiwa zikitofautiana kwa zaidi ya 0.5%.",
   "Automatic daily market creation": "Kuunda masoko ya kila siku kiotomatiki",
   "Planned: the daily markets (ETH/BTC at 00:10 UTC, the 12 hour markets at 12:00 UTC and the Nasdaq stocks a few minutes after the New York open) are created on a schedule by a separate wallet with a small balance, a daily limit and an off switch. Today the creator makes them by hand.": "Imepangwa: masoko ya kila siku (ETH/BTC saa 00:10 UTC, masoko ya saa 12 saa 12:00 UTC na hisa za Nasdaq dakika chache baada ya New York kufunguliwa) yataundwa kwa ratiba na pochi tofauti yenye salio dogo, kikomo cha kila siku na swichi ya kuzima. Leo muundaji huyaunda kwa mkono.",
+  "Open or closed markets": "Soko zilizo wazi au zilizofungwa",
+  "No open markets in this ladder.": "Hakuna soko lililo wazi kwenye ngazi hii.",
+  "No closed markets in this ladder yet.": "Bado hakuna soko lililofungwa kwenye ngazi hii.",
 }
