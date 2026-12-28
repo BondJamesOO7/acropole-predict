@@ -14,8 +14,10 @@ import { ProofButton } from './ProofButton'
 import { ClaimedChip, TileClaim } from './TileClaim'
 import type { AssetId } from '@/lib/assets'
 
-/** The standard height of one horizon row, in pixels. Every row has it, whatever the phase, so tiles of the same ladder are as tall as each other. */
+/** The height of one open horizon row (question status, YES and NO buttons, claim line), in pixels. Open rows keep it so a tile does not jump when a bet is placed. */
 const ROW_HEIGHT = 166
+/** A closed horizon has nothing left to bet on, so its row is compact: status and chips only. Closed tiles go back to the standard size. */
+const CLOSED_ROW_HEIGHT = 104
 const ROW_GAP = 8
 /** A ladder tile has room for two horizon rows, as in the standard tile. A tab with more rows makes its tile taller, and the tiles next to it follow. */
 const STANDARD_ROWS = 2
@@ -77,7 +79,10 @@ export function LadderTile({
   }
   const tab: Tab = focusedTab ?? picked ?? (openEntries.length > 0 ? 'open' : 'closed')
   const shown = tab === 'open' ? openEntries : closedEntries
-  const rowsReserved = Math.max(slots, shown.length, 1)
+  const closedTab = tab === 'closed'
+  // Open tab: room for two rows. Closed tab: just the rows it has, in the compact size.
+  const rowsReserved = closedTab ? Math.max(shown.length, 1) : Math.max(slots, shown.length, 1)
+  const rowHeight = closedTab ? CLOSED_ROW_HEIGHT : ROW_HEIGHT
   const tabs: Array<{ id: Tab; label: string; count: number }> = [
     { id: 'open', label: t('Open'), count: openEntries.length },
     { id: 'closed', label: t('Closed'), count: closedEntries.length },
@@ -133,10 +138,10 @@ export function LadderTile({
         id={`${uid}-panel`}
         aria-labelledby={`${uid}-${tab}`}
         className="mt-2 flex-1 space-y-2"
-        style={{ minHeight: rowsReserved * ROW_HEIGHT + (rowsReserved - 1) * ROW_GAP }}
+        style={{ minHeight: rowsReserved * rowHeight + (rowsReserved - 1) * ROW_GAP }}
       >
         {shown.length === 0 && (
-          <li className="glass-inner flex items-center justify-center rounded-2xl p-4 text-center text-xs font-semibold" style={{ minHeight: ROW_HEIGHT, color: 'var(--subtle)' }}>
+          <li className="glass-inner flex items-center justify-center rounded-2xl p-4 text-center text-xs font-semibold" style={{ minHeight: rowHeight, color: 'var(--subtle)' }}>
             {tab === 'open' ? t('No open markets in this ladder.') : t('No closed markets in this ladder yet.')}
           </li>
         )}
@@ -146,9 +151,9 @@ export function LadderTile({
               key={m.uid}
               id={`market-${m.uid}`}
               className="glass-inner rounded-2xl p-2.5"
-              style={{ minHeight: ROW_HEIGHT, ...(highlightUid === m.uid ? { boxShadow: '0 0 0 2px var(--accent)' } : {}) }}
+              style={{ minHeight: rowHeight, ...(highlightUid === m.uid ? { boxShadow: '0 0 0 2px var(--accent)' } : {}) }}
             >
-              <div className="flex min-h-[3.75rem] items-center gap-2.5">
+              <div className={`flex items-center gap-2.5 ${closedTab ? 'min-h-11' : 'min-h-[3.75rem]'}`}>
                 <button type="button" onClick={() => onOpen(m)} className="flex min-h-11 shrink-0 items-center gap-2 text-left" aria-label={`${hours[i]}h`}>
                   <span className="w-9 text-base font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
                     {hours[i]}h
@@ -166,9 +171,11 @@ export function LadderTile({
                   </span>
                 </div>
               )}
-              <div className="mt-2">
-                <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
-              </div>
+              {!closedTab && (
+                <div className="mt-2">
+                  <BetButtons size="sm" onBet={(isYes) => onBet(m, isYes)} disabled={phase !== 'open'} yesPercent={yesPercent(m)} />
+                </div>
+              )}
               {onChanged && (
                 <div className="mt-2">
                   <TileClaim m={m} now={now} onChanged={onChanged} />
