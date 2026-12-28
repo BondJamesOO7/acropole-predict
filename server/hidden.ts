@@ -10,7 +10,7 @@
 import { createPublicClient, http, isAddress, parseAbi, verifyMessage, type Address, type Hex } from 'viem'
 import { requireChain } from '../src/onchain-facts.js'
 import { hideManyMessage, hideMessage, isHideReason, type HideReason } from '../src/lib/hideMessage.js'
-import { kvCommand, kvOf, kvSeen, type KvEnv } from './kv.js'
+import { kvCommand, kvOf, type KvEnv } from './kv.js'
 
 export interface HiddenEnv extends KvEnv {
   /** Comma separated extra admin addresses (optional). The owner of the current contract is always an admin. */
@@ -36,7 +36,6 @@ export interface HiddenBody {
   entries: Record<string, HiddenEntry>
   admins: string[]
   /** Names (never values) of the store variables this server sees. Empty means the store is not connected to this deployment. */
-  storage?: string[]
   error?: string
 }
 
@@ -108,7 +107,6 @@ function build(env: HiddenEnv, configured: boolean, entries: Record<string, Hidd
     review: ids.filter((id) => entries[id].kind === 'review'),
     entries,
     admins,
-    storage: kvSeen(env),
     ...(error ? { error } : {}),
   }
 }

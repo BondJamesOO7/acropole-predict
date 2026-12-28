@@ -16,8 +16,6 @@ import { cpiYoy, fedUpperLimit, stockClose, windowPrices } from './sources.js'
 export interface AutoResolveEnv {
   RESOLVER_PRIVATE_KEY?: string
   ORACLE_PRIVATE_KEY?: string
-  FAUCET_PRIVATE_KEY?: string
-  PRIVATE_KEY?: string
   VITE_MARKET_ADDRESS?: string
   VITE_MARKET_V2_ADDRESS?: string
   COINGECKO_API_KEY?: string
@@ -83,7 +81,8 @@ const lastTry = new Map<string, number>()
 let queue: Promise<unknown> = Promise.resolve()
 
 function resolverKey(env: AutoResolveEnv): Hex | null {
-  const raw = env.RESOLVER_PRIVATE_KEY || env.ORACLE_PRIVATE_KEY || env.FAUCET_PRIVATE_KEY || env.PRIVATE_KEY
+  // Only keys made for this job. A generic PRIVATE_KEY or the faucet key must never be picked up by mistake.
+  const raw = env.RESOLVER_PRIVATE_KEY || env.ORACLE_PRIVATE_KEY
   if (!raw) return null
   const clean = raw.trim().replace(/^['"]|['"]$/g, '')
   const hex = clean.startsWith('0x') ? clean : `0x${clean}`

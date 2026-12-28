@@ -3,6 +3,7 @@ import { runAutoResolve, type AutoResolveEnv, type AutoResolveRequest } from '..
 interface Req {
   method?: string
   body?: unknown
+  headers?: Record<string, string | string[] | undefined>
   query?: Record<string, string | string[] | undefined>
 }
 interface Res {
@@ -27,6 +28,11 @@ export default async function handler(req: Req, res: Res) {
   res.setHeader('Cache-Control', 'no-store')
   try {
     const statusOnly = req.method !== 'POST' && (Array.isArray(req.query?.status) ? req.query?.status[0] : req.query?.status) === '1'
+    // The daily job scans many markets, so it is the one call that is not open to everybody. Vercel sends the secret itself.
+    const secret = process.env.CRON_SECRET
+    const scan = req.method !== 'POST' && !statusOnly
+    const sent = req.headers?.authorization
+    if (secret && scan && sent !== `Bearer ${secret}`) return res.status(401).json({ ok: false, error: 'Not allowed.' })
     const result = await runAutoResolve(process.env as AutoResolveEnv, statusOnly ? { status: true } : req.method === 'POST' ? toRequest(req.body) : {})
     return res.status(result.status).json(result.body)
   } catch {
