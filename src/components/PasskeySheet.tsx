@@ -123,7 +123,9 @@ function PasskeyBody({ onClose }: { onClose: () => void }) {
         </div>
 
         <p className="text-sm leading-relaxed" style={{ color: 'var(--muted)' }}>
-          {t('Send test USDC to this address to start betting. Network fees are paid for you. The button copies your address ({address}) and opens the Circle Faucet, so you only have to paste it.', { address: shortAddress(passkey.address) })}
+          {passkey.sponsored === false
+            ? t('Send test USDC to this address to start betting. Network fees are paid from this wallet: about 0.03 USDC per bet, and the first bet sets aside about 0.5 USDC. The button copies your address ({address}) and opens the Circle Faucet, so you only have to paste it.', { address: shortAddress(passkey.address) })
+            : t('Send test USDC to this address to start betting. Network fees are paid for you. The button copies your address ({address}) and opens the Circle Faucet, so you only have to paste it.', { address: shortAddress(passkey.address) })}
         </p>
         <button
           type="button"

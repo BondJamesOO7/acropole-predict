@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Moon, Sun } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { AppLogo } from './AppLogo'
+import { TestnetNotice } from './TestnetNotice'
 import { TrustStrip } from './TrustStrip'
 import { LanguageSwitcher } from './LanguageSwitcher'
 import { MobileAppModal } from './MobileAppModal'
@@ -138,7 +139,10 @@ export function WelcomeScreen({ onEnter }: WelcomeScreenProps) {
         </div>
 
         <div className="relative z-20 mt-4 w-full text-left">
-          <TrustStrip />
+          <TestnetNotice compact />
+          <div className="mt-3">
+            <TrustStrip />
+          </div>
         </div>
 
         <button

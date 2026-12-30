@@ -244,7 +244,9 @@ export function parseTxError(error: unknown): string | null {
   if (lower.includes('network') || lower.includes('timeout')) {
     return tr('Network issue. Check your connection and try again.')
   }
-  return tr('The transaction failed. Please try again.')
+  // Unknown failure: show the first line of the reason, so a bug can be found instead of guessed.
+  const detail = (error as { shortMessage?: string } | null)?.shortMessage ?? message.split('\n')[0]
+  return detail ? tr('The transaction failed: {detail}', { detail: detail.slice(0, 160) }) : tr('The transaction failed. Please try again.')
 }
 
 /* ---------- Market metadata (stored inside the question text) ---------- */

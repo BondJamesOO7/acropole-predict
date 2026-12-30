@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { ExternalLink, Loader2 } from 'lucide-react'
 import { TokenUSDC } from '@web3icons/react'
 import { useReadContract, useSwitchChain } from 'wagmi'
+import { usePasskey } from '@/lib/passkey'
 import { useWallet } from '@/lib/wallet'
 import { erc20Abi } from 'viem'
 import { ConnectKitButton } from 'connectkit'
@@ -78,6 +79,7 @@ function BetForm({
   const { market: m, isYes } = target
   const meta = parseQuestion(m.question)
   const { address, isConnected, wrongChain } = useWallet()
+  const passkey = usePasskey()
   const { switchChain } = useSwitchChain()
   const [amount, setAmount] = useState('')
   const [placed, setPlaced] = useState<Placed | null>(null)
@@ -117,7 +119,9 @@ function BetForm({
     onDone()
   })
 
-  const balanceRaw = balance.data ?? 0n
+  // A passkey wallet that is not sponsored pays its own small network fee, so keep some USDC aside for it.
+  const feeReserve = passkey.address && passkey.sponsored !== true ? 600_000n : 0n
+  const balanceRaw = (balance.data ?? 0n) > feeReserve ? (balance.data ?? 0n) - feeReserve : 0n
   const allowanceRaw = allowance.data ?? 0n
   const needsApproval = raw > 0n && allowanceRaw < raw
   const insufficient = raw > balanceRaw

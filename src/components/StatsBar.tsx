@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useBetEvents } from '@/hooks/useBetEvents'
+import { useStats } from '@/hooks/useStats'
 import { useT } from '@/lib/i18n'
 import type { MarketView } from '@/lib/market'
 import { AnimatedNumber } from './AnimatedNumber'
@@ -8,19 +9,26 @@ import { AnimatedNumber } from './AnimatedNumber'
 export function StatsBar({ markets }: { markets: MarketView[] }) {
   const t = useT()
   const events = useBetEvents()
+  const stats = useStats()
 
-  const { wallets, volumeUsdc } = useMemo(() => {
-    const people = new Set<string>()
-    for (const m of markets) people.add(m.creator.toLowerCase())
-    for (const e of events.data?.events ?? []) people.add(e.user.toLowerCase())
+  const { bettors, volumeUsdc } = useMemo(() => {
     const rawVolume = markets.reduce((sum, m) => sum + m.totalYes + m.totalNo, 0n)
-    return { wallets: people.size, volumeUsdc: Number(rawVolume) / 1_000_000 }
-  }, [markets, events.data])
+    // The server counts every bet on the blockchain. Without a server, the bets this browser could load are counted.
+    if (stats.data) return { bettors: stats.data.bettors, volumeUsdc: Number(rawVolume) / 1_000_000 }
+    const creator = new Map(markets.map((m) => [m.uid, m.creator.toLowerCase()]))
+    const people = new Set<string>()
+    for (const e of events.data?.events ?? []) if (creator.get(e.uid) !== e.user.toLowerCase()) people.add(e.user.toLowerCase())
+    return { bettors: people.size, volumeUsdc: Number(rawVolume) / 1_000_000 }
+  }, [markets, events.data, stats.data])
 
   return (
     <dl className="glass mb-4 grid grid-cols-2 gap-px overflow-hidden rounded-2xl sm:grid-cols-4" style={{ background: 'var(--border)' }}>
       <div className="px-4 py-3" style={{ background: 'var(--surface)' }}>
-        <dt className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
+        <dt
+          className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+          style={{ color: 'var(--subtle)' }}
+          title={t('Every market listed on this page, open and closed. Hidden markets are not counted.')}
+        >
           {t('Markets')}
         </dt>
         <dd className="mt-0.5 text-base font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
@@ -29,11 +37,15 @@ export function StatsBar({ markets }: { markets: MarketView[] }) {
       </div>
 
       <div className="px-4 py-3" style={{ background: 'var(--surface)' }}>
-        <dt className="text-[11px] font-semibold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
-          {t('Wallets')}
+        <dt
+          className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+          style={{ color: 'var(--subtle)' }}
+          title={t("Different wallets that bet on a market created by someone else. The creator's own opening liquidity is not counted.")}
+        >
+          {t('Bettors')}
         </dt>
         <dd className="mt-0.5 text-base font-bold tabular-nums" style={{ color: 'var(--ink)' }}>
-          <AnimatedNumber value={wallets} />
+          <AnimatedNumber value={bettors} />
         </dd>
       </div>
 

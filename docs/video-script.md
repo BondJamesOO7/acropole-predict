@@ -42,7 +42,7 @@ Narration:
 
 When I click create, my device makes a secret key inside its secure chip. That key never leaves the device, and the site only receives a signature that proves it was me. Circle then creates a smart wallet linked to the passkey.
 
-The wallet starts empty, so the app sends five test USDC automatically, and on testnet Circle's Gas Station pays the fees. The passkey works only on this website's address, so fake copies cannot use it."
+The wallet starts empty, so the app sends five test USDC automatically, and network fees are tiny, about three cents per bet, paid from the same wallet in USDC. The passkey works only on this website's address, so fake copies cannot use it."
 
 ## 1:35 to 2:15 Betting
 

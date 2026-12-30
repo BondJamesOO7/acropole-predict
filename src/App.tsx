@@ -12,6 +12,7 @@ import { LanguageSwitcher } from './components/LanguageSwitcher'
 import { ActivityFeed } from './components/ActivityFeed'
 import { MarketDataStrip } from './components/MarketDataStrip'
 import { StatsBar } from './components/StatsBar'
+import { TestnetNotice } from './components/TestnetNotice'
 import { Transparency } from './components/Transparency'
 import { AdminPanel, ResolverLowBalance } from './components/AdminPanel'
 import { HideReasonSheet } from './components/HideReasonSheet'
@@ -54,6 +55,7 @@ import { useAutoResolve } from './hooks/useAutoResolve'
 import { useResolutionToasts } from './hooks/useResolutionToasts'
 import { ResolvedBanner } from './components/ResolvedBanner'
 import { countBettorsByMarket, creatorStakes, useBetEvents } from './hooks/useBetEvents'
+import { useStats } from './hooks/useStats'
 import { ARC_CHAIN_ID, CATEGORIES, CATEGORY_LABELS, CURRENT_VERSION, MARKET_ADDRESS, USDC_ADDRESS, getStatus, parseQuestion, resultTimeOf, type Category, type MarketView } from './lib/market'
 
 const BridgeSheet = lazy(() => import('./components/BridgeSheet').then((m) => ({ default: m.BridgeSheet })))
@@ -126,10 +128,15 @@ export default function App() {
     } catch {}
   }
   const creatorOf = useMemo(() => new Map(markets.map((m) => [m.uid, m.creator.toLowerCase()])), [markets])
-  const bettors = useMemo(() => countBettorsByMarket(betEvents.data?.events ?? [], creatorOf), [betEvents.data, creatorOf])
+  const siteStats = useStats()
+  // The server counts every bet on the blockchain. A browser alone can only load the newest events.
+  const bettors = useMemo(
+    () => (siteStats.data ? new Map(Object.entries(siteStats.data.perMarket)) : countBettorsByMarket(betEvents.data?.events ?? [], creatorOf)),
+    [siteStats.data, betEvents.data, creatorOf],
+  )
   const seeds = useMemo(() => creatorStakes(betEvents.data?.events ?? [], creatorOf), [betEvents.data, creatorOf])
 
-  const bettorsReady = !!betEvents.data
+  const bettorsReady = !!siteStats.data || !!betEvents.data
 
   const refreshAll = () => {
     refetchAll()
@@ -491,13 +498,14 @@ export default function App() {
             />
 
             <main>
+              <TestnetNotice />
               <StatsBar markets={notHidden} />
               <MarketDataStrip />
               {filter === 'all' && category === 'all' && horizon === 'all' && needle === '' && (
                 <FeaturedRow markets={notHidden} now={now} onOpen={(m) => setDetailUid(m.uid)} onBet={(m, isYes) => setBet({ market: m, isYes })} />
               )}
               <div className="mb-3 flex gap-2 overflow-x-auto border-b pb-3" style={{ borderColor: 'var(--border)' }} role="tablist" aria-label={t('Filter by category')}>
-                {(['all', ...CATEGORIES] as const).map((c) => {
+                {(['all', ...CATEGORIES] as const).filter((c) => c === 'all' || category === c || (topicCounts.get(c) ?? 0) > 0).map((c) => {
                   const count = c === 'all' ? parsed.length : (topicCounts.get(c) ?? 0)
                   const active = category === c
                   return (

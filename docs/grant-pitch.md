@@ -24,7 +24,7 @@ A USDC prediction market on Arc where anyone can create a YES/NO market, bet fro
 | Arc | Settlement. USDC is the gas token, so costs are predictable | Live on testnet |
 | USDC | Every bet, payout and refund | Live on testnet |
 | Circle App Kit (CCTP) | "Bridge USDC to Arc" panel with Circle's Forwarding Service. Three source testnets today. Goal: any network that Circle connects to Arc, and a single bridge-and-bet step | Built, to be shown in the demo video |
-| Circle Modular Wallets | Passkey sign in with sponsored gas | Built, needs a Circle client key to enable |
+| Circle Modular Wallets | Passkey sign in, fees paid in USDC (sponsored gas is planned, it needs Circle to enable it for the account) | Live on testnet |
 | CoinGecko API | Live prices and the resolution source for crypto markets, with a data check for the person who sets the result | Live in the app |
 | DefiLlama API | Arc chain TVL and stablecoin supply, shown live and used for Arc ecosystem markets | Live in the app |
 | Circle Gateway | One USDC balance across chains | Planned |

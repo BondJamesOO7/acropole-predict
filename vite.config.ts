@@ -9,6 +9,7 @@ import { changeHidden, listHidden, type HideRequest } from './server/hidden.js'
 import { runAutoResolve, type AutoResolveRequest } from './server/autoResolve.js'
 import { getSourceValue } from './server/sources.js'
 import { listRecords } from './server/records.js'
+import { getStats } from './server/stats.js'
 
 /** Serves /api/zerion-wallet and /api/faucet in the dev server, with the same code the Vercel functions run. */
 function zerionDevApi(): Plugin {
@@ -37,6 +38,14 @@ function zerionDevApi(): Plugin {
           return
         }
         void listHidden(env).then((r) => send(r.status, r.body))
+      })
+      server.middlewares.use('/api/stats', (_req, res) => {
+        const env = loadEnv(server.config.mode, process.cwd(), '')
+        void getStats(env).then((r) => {
+          res.statusCode = r.status
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(r.body))
+        })
       })
       server.middlewares.use('/api/records', (_req, res) => {
         const env = loadEnv(server.config.mode, process.cwd(), '')

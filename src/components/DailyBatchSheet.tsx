@@ -35,6 +35,9 @@ const SELECTION_KEY = 'acropole:batch-selection'
 /** The first transaction has to leave betting open for a while, so a batch is refused when it is too late to finish. */
 const MIN_LEAD_SECONDS = 120
 
+/** Thrown when the creator pressed Stop: nothing more is sent, and what is done stays. */
+class Stopped extends Error {}
+
 type RowState = 'waiting' | 'creating' | 'created' | 'seeding' | 'done' | 'failed'
 
 /** Key of a crypto market in the selection (the same key the planned market gets). */
@@ -179,6 +182,8 @@ function DailyBatchBody({
   const total = plan ? plan.length : cryptoCount + stockCount
   const seedRaw = toRaw(seed)
   const seedTotal = seedRaw * 2n * BigInt(total)
+  const stopRequested = useRef(false)
+  const [stopping, setStopping] = useState(false)
   /** Wallet confirmations for n markets: a normal wallet signs every transaction, a passkey wallet signs them in groups. */
   const confirmationsFor = (n: number) => (wallet.isPasskey ? (seedRaw > 0n ? 2 : 1) : n + (seedRaw > 0n ? 1 + 2 * n : 0))
   const confirmations = plan ? planConfirmations : confirmationsFor(total)
@@ -277,6 +282,12 @@ function DailyBatchBody({
    */
   const execute = async (items: PlannedMarket[]) => {
     if (!client || !wallet.address || !MARKET_ADDRESS || CURRENT_VERSION !== 2) return
+    stopRequested.current = false
+    setStopping(false)
+    // Checked before every wallet request, so Stop takes effect at the next confirmation and nothing is sent after it.
+    const checkStop = () => {
+      if (stopRequested.current) throw new Stopped()
+    }
     const marketAddress: Address = MARKET_ADDRESS
     const done = progress.current
     setRunning(true)
@@ -307,6 +318,7 @@ function DailyBatchBody({
       if (wallet.isPasskey) {
         if (pending.length > 0) {
           pending.forEach((m) => setState(m.key, 'creating'))
+          checkStop()
           const hash = await wallet.writeBatch(pending.map((m) => ({ address: marketAddress, ...market, functionName: 'createMarket' as const, args: createArgs(m) })))
           await readIds(hash, pending)
           countConfirmed()
@@ -322,6 +334,7 @@ function DailyBatchBody({
             if (!done.no.has(m.key)) calls.push(betCall(id, false))
           }
           todo.forEach((m) => setState(m.key, 'seeding'))
+          checkStop()
           const h = await wallet.writeBatch(calls)
           await client.waitForTransactionReceipt({ hash: h })
           countConfirmed()
@@ -333,6 +346,7 @@ function DailyBatchBody({
         todo.forEach((m) => setState(m.key, 'done'))
       } else {
         if (seedLeft > 0n) {
+          checkStop()
           const approveHash = await wallet.write(approveCall)
           await client.waitForTransactionReceipt({ hash: approveHash })
           countConfirmed()
@@ -340,6 +354,7 @@ function DailyBatchBody({
         for (const m of todo) {
           if (!done.ids.has(m.key)) {
             setState(m.key, 'creating')
+            checkStop()
             const hash = await wallet.write({ address: marketAddress, ...market, functionName: 'createMarket', args: createArgs(m) })
             await readIds(hash, [m])
             countConfirmed()
@@ -352,6 +367,7 @@ function DailyBatchBody({
               const set = isYes ? done.yes : done.no
               if (set.has(m.key)) continue
               setState(m.key, 'seeding')
+              checkStop()
               const h = await wallet.write(betCall(id, isYes))
               await client.waitForTransactionReceipt({ hash: h })
               set.add(m.key)
@@ -365,7 +381,8 @@ function DailyBatchBody({
       onCreated(null)
       onClose()
     } catch (error) {
-      const text = parseTxError(error)
+      const text = error instanceof Stopped ? null : parseTxError(error)
+      if (error instanceof Stopped) toast.info(t('Stopped. Nothing else will be sent.'))
       if (text) toast.error(text)
       if (done.ids.size > 0) toast.info(t('{done} of {total} markets created', { done: done.ids.size, total: items.length }))
       onCreated(null)
@@ -412,6 +429,8 @@ function DailyBatchBody({
         ? t('Seed is higher than your USDC balance')
         : t('Create {n} markets', { n: total })
   const disabled = running || total === 0 || insufficient
+  // About what the network charges (in USDC) for the transactions of this batch. A passkey wallet pays nothing.
+  const feeEstimate = wallet.isPasskey ? 0 : total * 0.0113 + (seedRaw > 0n ? total * 2 * 0.0028 + 0.002 : 0)
 
   return (
     <div className="space-y-4">
@@ -545,6 +564,20 @@ function DailyBatchBody({
           <p className="mt-1" style={{ color: 'var(--ink-2)' }} aria-live="polite">
             {t('{done} of {total} confirmed', { done: confirmed, total: confirmations })}
           </p>
+          {running && (
+            <button
+              type="button"
+              disabled={stopping}
+              onClick={() => {
+                stopRequested.current = true
+                setStopping(true)
+              }}
+              className="glass-inner mt-3 flex min-h-11 w-full items-center justify-center rounded-xl text-sm font-semibold disabled:opacity-60"
+              style={{ color: 'var(--danger)' }}
+            >
+              {stopping ? t('Working...') : t('Stop after this confirmation')}
+            </button>
+          )}
           {late && (
             <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold" style={{ color: 'var(--danger)' }} role="alert">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" />
@@ -616,6 +649,11 @@ function DailyBatchBody({
           <dd className="display text-2xl font-bold" style={{ color: 'var(--ink)' }}>{confirmations}</dd>
         </div>
       </dl>
+      {!wallet.isPasskey && total > 0 && (
+        <p className="text-xs tabular-nums" style={{ color: 'var(--subtle)' }}>
+          {t('Network fees: about {fee} USDC', { fee: feeEstimate.toFixed(3) })}
+        </p>
+      )}
       <p className="text-xs" style={{ color: 'var(--subtle)' }}>
         {seedTotal > 0n ? `${t('The same amount goes on YES and NO, and it is shown on each market as creator liquidity.')} ` : ''}
         {t('USDC. The seed is spent from your wallet.')}

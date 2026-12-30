@@ -35,9 +35,19 @@ export function ResultBanner({ kind: requested, net, final, finalizesAt, now, co
   const kind = requested === 'won' || requested === 'lost' ? (kindOfNet(net) === 'even' ? 'even' : requested) : requested
   const tone = TONE[kind]
   const title =
-    kind === 'won' ? t('You Won') : kind === 'lost' ? t('You Lost') : kind === 'refund' ? t('Stake refunded') : evenReason === 'creator' ? t('Creator liquidity') : t('Break-even')
-  const amount =
-    kind === 'won' ? `+$${formatCents(net)}` : kind === 'lost' ? `-$${formatCents(net)}` : kind === 'even' && evenReason !== 'creator' ? '$0.00' : null
+    kind === 'won'
+      ? t('You Won')
+      : kind === 'lost'
+        ? t('You Lost')
+        : kind === 'refund'
+          ? t('Stake refunded')
+          : evenReason === 'creator'
+            ? t('Creator liquidity')
+            : evenReason === 'alone'
+              ? t('Nobody bet against you, so your stake comes back.')
+              : t('No gain and no loss: your stake comes back.')
+  // A result of zero is explained in words, not shown as "$0.00".
+  const amount = kind === 'won' ? `+$${formatCents(net)}` : kind === 'lost' ? `-$${formatCents(net)}` : null
   const waitLeft = finalizesAt !== undefined ? Math.max(0, finalizesAt - now) : 0
 
   return (
@@ -56,7 +66,7 @@ export function ResultBanner({ kind: requested, net, final, finalizesAt, now, co
             {note}
           </p>
         )}
-        {kind === 'even' && evenReason && (
+        {kind === 'even' && evenReason === 'creator' && (
           <p className="mt-1 text-xs font-medium" style={{ color: 'var(--ink-2)' }}>
             {t(EVEN_TEXT[evenReason])}
           </p>

@@ -150,7 +150,7 @@ const STACK = [
   [T('Arc'), T('Settlement layer. USDC is the gas token, fees are predictable.')],
   [T('USDC'), T('Every bet, payout and refund.')],
   [T('Circle App Kit (CCTP)'), T('Onboarding liquidity from other chains. Goal: any network Circle connects to Arc.')],
-  [T('Circle Modular Wallets'), T('Passkey accounts with sponsored gas.')],
+  [T('Circle Modular Wallets'), T('Passkey accounts: sign with a fingerprint, face or device PIN, with no extension.')],
   [T('Circle Gateway'), T('Planned: one USDC balance across chains.')],
 ] as const
 
