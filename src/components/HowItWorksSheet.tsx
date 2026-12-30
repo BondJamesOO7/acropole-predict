@@ -16,7 +16,7 @@ const STEPS: { title: string; detail: string }[] = [
   },
   {
     title: T('Betting ends early'),
-    detail: T('Betting closes at least 2 hours before the result time, so nobody bets knowing the answer.'),
+    detail: T('Betting ends at least 2 hours before the result time, so nobody bets knowing the answer.'),
   },
   {
     title: T('The result is set'),

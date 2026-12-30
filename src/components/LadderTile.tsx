@@ -84,8 +84,8 @@ export function LadderTile({
   const rowsReserved = closedTab ? Math.max(shown.length, 1) : Math.max(slots, shown.length, 1)
   const rowHeight = closedTab ? CLOSED_ROW_HEIGHT : ROW_HEIGHT
   const tabs: Array<{ id: Tab; label: string; count: number }> = [
-    { id: 'open', label: t('Open'), count: openEntries.length },
-    { id: 'closed', label: t('Closed'), count: closedEntries.length },
+    { id: 'open', label: t('Betting open'), count: openEntries.length },
+    { id: 'closed', label: t('Betting ended'), count: closedEntries.length },
   ]
   const onTabKey = (e: React.KeyboardEvent<HTMLButtonElement>) => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' && e.key !== 'Home' && e.key !== 'End') return
@@ -113,7 +113,7 @@ export function LadderTile({
         </div>
       </header>
 
-      <div role="tablist" aria-label={t('Open or closed markets')} className="mt-3 grid grid-cols-2 gap-1 rounded-xl p-1" style={{ background: 'var(--surface-strong)' }}>
+      <div role="tablist" aria-label={t('Betting open or ended')} className="mt-3 grid grid-cols-2 gap-1 rounded-xl p-1" style={{ background: 'var(--surface-strong)' }}>
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -142,7 +142,7 @@ export function LadderTile({
       >
         {shown.length === 0 && (
           <li className="glass-inner flex items-center justify-center rounded-2xl p-4 text-center text-xs font-semibold" style={{ minHeight: rowHeight, color: 'var(--subtle)' }}>
-            {tab === 'open' ? t('No open markets in this ladder.') : t('No closed markets in this ladder yet.')}
+            {tab === 'open' ? t('No open markets in this ladder.') : t('No markets with betting ended in this ladder yet.')}
           </li>
         )}
         {shown.map(({ m, i, phase }) => {

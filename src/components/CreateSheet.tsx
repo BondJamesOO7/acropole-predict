@@ -744,7 +744,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
           )}
 
           <label htmlFor="buffer" className={`${label2} mt-4`} style={{ color: 'var(--subtle)' }}>
-            {t('Betting closes before the result')}
+            {t('Betting ends before the result')}
           </label>
           <select
             id="buffer"
@@ -761,7 +761,7 @@ function CreateForm({ onClose, onCreated, markets }: { onClose: () => void; onCr
           </select>
           {closeValid && (
             <p className="mt-1.5 text-xs" style={{ color: 'var(--subtle)' }}>
-              {t('Betting closes at {time}. No bets are accepted after that, so nobody can bet knowing the result.', { time: closeText })}
+              {t('Betting ends at {time}. No bets are accepted after that, so nobody can bet knowing the result.', { time: closeText })}
             </p>
           )}
         </div>
@@ -910,7 +910,7 @@ function MarketPreview({
       {showSource && <SourceNote kind={sourceKind} />}
       <div className="glass-inner mt-3 flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold tabular-nums">
         <Clock className="size-4" />
-        {secondsLeft === null ? t('Pick a closing time') : t('Betting ends in {time}', { time: formatCountdown(secondsLeft) })}
+        {secondsLeft === null ? t('Pick when betting ends') : t('Betting ends in {time}', { time: formatCountdown(secondsLeft) })}
       </div>
       {resultText && (
         <p className="mt-2 text-xs" style={{ color: 'var(--subtle)' }}>

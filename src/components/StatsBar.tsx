@@ -27,7 +27,7 @@ export function StatsBar({ markets }: { markets: MarketView[] }) {
         <dt
           className="text-[11px] font-semibold uppercase tracking-[0.08em]"
           style={{ color: 'var(--subtle)' }}
-          title={t('Every market listed on this page, open and closed. Hidden markets are not counted.')}
+          title={t('Every market listed on this page, with betting open or ended. Hidden markets are not counted.')}
         >
           {t('Markets')}
         </dt>

@@ -219,15 +219,15 @@ export function estimatePayout(
 }
 
 const KNOWN_ERRORS: Record<string, string> = {
-  BettingClosed: T('Betting is closed for this market.'),
-  MarketStillOpen: T('This market has not closed yet.'),
+  BettingClosed: T('Betting has ended for this market.'),
+  MarketStillOpen: T('The result time has not come yet.'),
   UnauthorizedResolver: T('Only the market creator can set the result.'),
   AlreadyResolved: T('This market already has a result.'),
   ResolutionDeadlinePassed: T('The result window ended. Everyone can now take a refund.'),
   AlreadyClaimed: T('You already claimed from this market.'),
   NothingToClaim: T('You have nothing to claim in this market.'),
   MarketNotSettled: T('This market is not settled yet.'),
-  InvalidCloseTime: T('The closing time must be in the future.'),
+  InvalidCloseTime: T('The time betting ends must be in the future.'),
   ZeroAmount: T('Enter an amount greater than zero.'),
 }
 

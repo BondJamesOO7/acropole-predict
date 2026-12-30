@@ -13,7 +13,7 @@ export function MarketStatus({ m, now, compact = false }: { m: MarketView; now: 
   const settled = m.resolved || m.proposed
   const style: Record<typeof phase, { label: string; color: string }> = {
     open: { label: t('Betting open'), color: 'var(--success)' },
-    closed: { label: t('Betting closed'), color: 'var(--accent)' },
+    closed: { label: t('Betting ended'), color: 'var(--accent)' },
     resolving: { label: t('Resolving...'), color: 'var(--accent)' },
     resolved: { label: settled ? `${t('Resolved')} · ${m.yesWins ? t('YES') : t('NO')}` : t('Resolved'), color: 'var(--ink-2)' },
     refund: { label: t('Refund available'), color: 'var(--accent)' },

@@ -202,11 +202,11 @@ function DailyBatchBody({
   const blockText = (block: StockBlock): string => {
     switch (block) {
       case 'weekend':
-        return t('The Nasdaq is closed at the weekend. No stock markets today.')
+        return t('The Nasdaq does not trade at the weekend. No stock markets today.')
       case 'holiday':
         return t('Today is a US market holiday. No stock markets today.')
       case 'early-close':
-        return t('The market closes early today, which leaves too little time for the 2 hour rule. No stock markets today.')
+        return t('The Nasdaq stops trading early today, which leaves too little time for the 2 hour rule. No stock markets today.')
       case 'before-open':
         return t('The Nasdaq opens at {time}. Stock markets can be created after the open.', { time: formatUtcLocal(session.open, lang) })
       case 'too-late':
@@ -605,7 +605,7 @@ function DailyBatchBody({
               <span className="min-w-0">
                 <span className="block font-semibold" style={{ color: 'var(--ink)' }}>{m.title}</span>
                 <span className="block tabular-nums" style={{ color: 'var(--subtle)' }}>
-                  {t('Betting closes {close}. Result {result}.', { close: formatUtcLocal(m.closeTime, lang, false), result: formatUtcLocal(m.resultTime, lang, false) })}
+                  {t('Betting ends {close}. Result {result}.', { close: formatUtcLocal(m.closeTime, lang, false), result: formatUtcLocal(m.resultTime, lang, false) })}
                 </span>
               </span>
             </li>

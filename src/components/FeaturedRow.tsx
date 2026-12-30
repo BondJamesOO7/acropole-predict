@@ -73,7 +73,7 @@ export function FeaturedRow({
             return (
               <article key={m.uid} className="glass flex flex-col rounded-3xl p-4">
                 <span className="inline-flex w-fit items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>
-                  <Timer className="size-3.5" /> {t('Closing soon')} · {formatCountdown(Math.max(0, m.closeTime - now))}
+                  <Timer className="size-3.5" /> {t('Betting ends soon')} · {formatCountdown(Math.max(0, m.closeTime - now))}
                 </span>
                 <button type="button" onClick={() => onOpen(m)} className="mt-2 text-left">
                   <h3 className="line-clamp-2 text-sm font-semibold leading-snug" style={{ color: 'var(--ink)' }}>
