@@ -35,15 +35,17 @@ export interface FeedBlock {
 }
 
 /**
- * Puts the horizons of each coin from the same batch together (shortest first), at the place of its first market.
- * Every other market stays on its own.
+ * Puts the horizons of each coin from the same batch together (shortest first), at the place of its first market, while
+ * they are still being bet on or waiting for a result. A horizon that has its final result (or a refund) leaves the group
+ * and becomes a tile of its own, the same size as every other market. Every other market stays on its own.
  */
 export function groupForFeed(markets: MarketView[], info: ReadonlyMap<string, BatchInfo | null>): FeedBlock[] {
   const blocks: FeedBlock[] = []
   const groups = new Map<string, FeedBlock>()
   for (const m of markets) {
     const b = info.get(m.uid) ?? null
-    if (b?.kind === 'ladder' && b.refTime !== null) {
+    const finished = m.resolved || m.refundable
+    if (b?.kind === 'ladder' && b.refTime !== null && !finished) {
       const key = `${b.pair}|${b.refTime}`
       const existing = groups.get(key)
       if (existing) {
