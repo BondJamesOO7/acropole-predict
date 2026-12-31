@@ -21,7 +21,6 @@ import {
 
 interface WalletPanelProps {
   markets: MarketView[]
-  total: number
   onCreate: () => void
   onDaily: () => void
   onLeaderboard: () => void
@@ -29,7 +28,7 @@ interface WalletPanelProps {
   onSetup: () => void
 }
 
-export function WalletPanel({ markets, total, onCreate, onDaily, onLeaderboard, onBridge, onSetup }: WalletPanelProps) {
+export function WalletPanel({ markets, onCreate, onDaily, onLeaderboard, onBridge, onSetup }: WalletPanelProps) {
   const t = useT()
   const faucet = useGetTestUsdc()
   const { address, isConnected, wrongChain } = useWallet()
@@ -139,7 +138,7 @@ export function WalletPanel({ markets, total, onCreate, onDaily, onLeaderboard, 
             <dt className="text-xs" style={{ color: 'var(--subtle)' }}>
               {t('Markets')}
             </dt>
-            <dd className="display mt-0.5 text-2xl font-semibold tabular-nums">{total}</dd>
+            <dd className="display mt-0.5 text-2xl font-semibold tabular-nums" title={t('Every market listed on this page, with betting open or ended. Hidden markets are not counted.')}>{markets.length}</dd>
           </div>
           <div>
             <dt className="text-xs" style={{ color: 'var(--subtle)' }}>

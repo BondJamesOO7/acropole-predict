@@ -4,6 +4,8 @@ A YES/NO prediction market on Arc Testnet. Anyone can create a market, bet test 
 
 Built with [Arc Studio](https://studio.arc.io)
 
+Source code: https://github.com/BondJamesOO7/acropole-predict
+
 **Testnet only.** It uses test USDC with no real value. Independent project, not affiliated with or endorsed by Circle or Arc.
 
 ## What you can do

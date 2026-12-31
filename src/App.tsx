@@ -486,10 +486,9 @@ export default function App() {
             onBack={() => setView('market')}
           />
         ) : (
-          <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
             <WalletPanel
               markets={notHidden}
-              total={total}
               onCreate={() => setCreating(true)}
               onDaily={() => setDaily(true)}
               onLeaderboard={() => setLeaderboard(true)}
@@ -497,7 +496,7 @@ export default function App() {
               onSetup={() => setSetupOpen(true)}
             />
 
-            <main>
+            <main className="min-w-0">
               <TestnetNotice />
               <StatsBar markets={notHidden} />
               <MarketDataStrip />

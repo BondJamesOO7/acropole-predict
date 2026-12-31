@@ -1,5 +1,5 @@
 import { Layers } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useId, useState, type CSSProperties } from 'react'
 import { useI18n } from '@/lib/i18n'
 import { getPhase, yesPercent, type MarketView } from '@/lib/market'
 import { formatRatio6, formatUsd2 } from '@/lib/priceSources'
@@ -137,8 +137,10 @@ export function LadderTile({
         role="tabpanel"
         id={`${uid}-panel`}
         aria-labelledby={`${uid}-${tab}`}
-        className="mt-2 flex-1 space-y-2"
-        style={{ minHeight: rowsReserved * rowHeight + (rowsReserved - 1) * ROW_GAP }}
+        // Tiles line up side by side only from the sm breakpoint. On a phone they are stacked, so there is no
+        // neighbour to match and the tile takes just the rows it has, instead of leaving an empty second row.
+        className="mt-2 flex-1 space-y-2 sm:min-h-[var(--rows-min)]"
+        style={{ '--rows-min': `${rowsReserved * rowHeight + (rowsReserved - 1) * ROW_GAP}px` } as CSSProperties}
       >
         {shown.length === 0 && (
           <li className="glass-inner flex items-center justify-center rounded-2xl p-4 text-center text-xs font-semibold" style={{ minHeight: rowHeight, color: 'var(--subtle)' }}>
